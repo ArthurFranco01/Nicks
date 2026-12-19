@@ -210,7 +210,7 @@ h2{font-size:30px;margin:8px 0 12px}
     <div><button class="ghost danger" id="wipe">Apagar toda a biblioteca</button></div>
     <h2>Sobre o app</h2>
     <p style="margin:0">Nicks <b id="ver"></b></p>
-    <div><button class="ghost" id="updBtn">Procurar atualização</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="updBtn">Procurar atualização</button><button class="ghost" id="tourBtn">Ver tutorial de novo</button></div>
   </div>
 </section>
 </main>
@@ -276,6 +276,22 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:95;display:none;place-items:center;color:#fff;font-weight:800;font-size:20px}
 #busy.on{display:grid}
 </style>
+<style>
+#delCol{text-align:center;width:min(400px,92vw)}
+#delCol .warn2{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:40px Bangers,Impact,sans-serif;border:3px solid #16131b;box-shadow:3px 3px 0 #16131b}
+#delCol p{margin:0}
+#delCol .dact{justify-content:center}
+#delCol .btn{background:var(--red)}
+</style>
+<dialog id="delCol" aria-labelledby="dcT">
+  <form method="dialog">
+    <div class="warn2" aria-hidden="true">!</div>
+    <h2 id="dcT">Excluir coleção?</h2>
+    <p id="dcMsg"></p>
+    <p style="color:var(--red);font-weight:800">Essa ação não pode ser desfeita.</p>
+    <div class="dact"><button value="cancel" class="ghost" autofocus>Cancelar</button><button value="ok" class="btn" id="dcOk">Sim, excluir tudo</button></div>
+  </form>
+</dialog>
 <dialog id="edit">
   <form method="dialog" id="eform">
     <h2>Editar HQ</h2>
@@ -289,6 +305,26 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
     </div>
   </form>
 </dialog>
+<style>
+#tour{position:fixed;inset:0;z-index:150;display:none}
+#tour.on{display:block}
+#tour .hole{position:fixed;border-radius:22px;box-shadow:0 0 0 200vmax rgba(10,8,14,.74);transition:all .35s cubic-bezier(.3,1.2,.4,1);pointer-events:none}
+#tour .hole.ring{outline:4px solid var(--yel);outline-offset:3px}
+#tour .tip{position:fixed;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 28px));background:var(--bg);color:var(--ink);border:3px solid #16131b;border-radius:18px;box-shadow:6px 6px 0 #16131b;padding:18px;display:grid;gap:10px;transition:top .35s,bottom .35s}
+#tour .tip h3{font-size:30px}
+#tour .tip p{margin:0}
+#tour .tdots{display:flex;gap:6px}#tour .tdots i{width:9px;height:9px;border-radius:50%;background:var(--line)}#tour .tdots i.on{background:var(--red);width:22px;border-radius:5px}
+#tour .tact{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+<div id="tour" role="dialog" aria-modal="true" aria-labelledby="tT">
+  <div class="hole" id="tHole"></div>
+  <div class="tip" id="tTip">
+    <div class="tdots" id="tDots"></div>
+    <h3 id="tT"></h3>
+    <p id="tP"></p>
+    <div class="tact"><button class="ghost" id="tSkip">Pular</button><button class="btn" id="tNext">Próximo</button></div>
+  </div>
+</div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden></button></div>
 <div id="busy"><span id="busyMsg">Abrindo…</span></div>
 <style>
@@ -511,6 +547,7 @@ async function importFiles(files){
   }
   let next=0;const worker=async()=>{while(next<list.length)await one(next++)};
   await Promise.all(Array.from({length:Math.min(3,list.length)},worker));
+  if(added.length)await removeDemos(true);
   render();
   ov.classList.add('fin');$('impEta').textContent='';
   $('impTitle').textContent=ok?`${ok} HQ${ok>1?'s':''} na estante!`:dupN===list.length?(dupN>1?'Essas HQs já estão na estante':'Essa HQ já está na estante'):'Nada foi importado';
@@ -540,10 +577,11 @@ function render(){
     const list=comics.filter(c=>colOf(c)===view.col).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
     if(!list.length){view.col=null;return render()}
     const r=list.filter(done).length;
-    el.innerHTML=`<div class="crumb"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span>${r} de ${list.length} lidas</span></div>
+    el.innerHTML=`<div class="crumb"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span style="flex:1">${r} de ${list.length} lidas</span><button class="ghost danger" id="delColBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Excluir coleção</button></div>
     ${list.some(c=>c.type==='demo')?'<p class="demo">HQ de demonstração, gerada pelo app.</p>':''}
     <div class="grid">${list.map(c=>`<div>${card(c,1)}<button class="ghost" style="margin-top:6px;width:100%" data-edit="${esc(c.id)}">Editar</button></div>`).join('')}</div>`;
-    $('up').onclick=()=>{view.col=null;render()};return;
+    $('up').onclick=()=>{view.col=null;render()};
+    $('delColBtn').onclick=()=>askDelCol(view.col,list);return;
   }
   const reading=comics.filter(c=>c.read&&!done(c)).sort((a,b)=>b.read-a.read);
   const groups={};for(const c of comics){if(q&&!(c.title+' '+colOf(c)).toLowerCase().includes(q))continue;(groups[colOf(c)]??=[]).push(c)}
@@ -560,6 +598,29 @@ $('libView').addEventListener('click',e=>{
 });
 $('q').oninput=render;$('sort').onchange=render;
 
+let delTarget=null;
+function askDelCol(name,list){
+  delTarget={name,list};
+  const n=list.length,mb=list.reduce((t,c)=>t+(c.size||0),0)/1048576;
+  $('dcMsg').innerHTML=`Você vai apagar <b>${n} ediç${n>1?'ões':'ão'}</b> de <b>${esc(name)}</b>${mb>=.1?` (${mb.toFixed(1).replace('.',',')} MB)`:''}, junto com o progresso de leitura.`;
+  $('dcOk').textContent=n>1?`Sim, excluir as ${n}`:'Sim, excluir';
+  $('delCol').showModal();
+}
+$('delCol').addEventListener('close',async()=>{
+  if($('delCol').returnValue!=='ok'||!delTarget)return;
+  const {name,list}=delTarget;delTarget=null;
+  for(const c of list){await DB.del('comics',c.id);await DB.del('files',c.id)}
+  const ids=new Set(list.map(c=>c.id));comics=comics.filter(c=>!ids.has(c.id));
+  view.col=null;render();toast(`Coleção “${name}” excluída.`);
+});
+async function removeDemos(silent){
+  const d=comics.filter(c=>c.type==='demo');if(!d.length)return;
+  for(const c of d)await DB.del('comics',c.id);
+  comics=comics.filter(c=>c.type!=='demo');
+  if(view.col&&!comics.some(c=>colOf(c)===view.col))view.col=null;
+  render();renderCont();
+  if(!silent)toast('A HQ de demonstração saiu da estante. Toque no + para importar as suas.');
+}
 async function addDemo(){
   for(const n of [1,2]){const c={id:'demo-'+n,type:'demo',title:'O Guardião da Estante #'+n,series:'O Guardião da Estante',num:n,pages:7,page:0,read:0,added:Date.now()};c.cover=await makeCover(demoPage(n,0,7));await DB.put('comics',c);comics.push(c)}
   render();
@@ -646,7 +707,7 @@ async function openReader(id){
 }
 function closeReader(fromPop){
   if(fromPop!==true&&history.state?.r){try{history.back();return}catch(e){}}
-  imm=false;setTimeout(renderCont);R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
+  imm=false;setTimeout(renderCont);if(cur?.type==='demo')setTimeout(()=>removeDemos(),350);R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
 function build(){
   io?.disconnect();Z.z=1;
   if(S.mode==='webtoon'){
@@ -821,7 +882,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 17';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 18';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
@@ -850,11 +911,35 @@ addEventListener('pointerup',goFull,true);
 const lockPortrait=()=>{try{screen.orientation?.lock?.('portrait')?.catch?.(()=>{})}catch(e){}};
 document.addEventListener('fullscreenchange',lockPortrait);document.addEventListener('webkitfullscreenchange',lockPortrait);
 lockPortrait();
+const TOUR=[
+ {t:'Bem-vindo ao Nicks!',p:'Sua estante de HQs no bolso. Em 30 segundos você conhece cada parte do app.'},
+ {sel:'.dock [data-tab=lib]',t:'Estante',p:'Suas HQs separadas por coleção e em ordem de edição. As que você está lendo aparecem em “Continuar lendo”.'},
+ {sel:'#impBtn',t:'Importar',p:'Toque no + para trazer arquivos CBR, CBZ ou PDF do celular. O Nicks descobre a série e o número sozinho e ignora as repetidas.'},
+ {sel:'.dock [data-tab=find]',t:'Buscar',p:'Fontes gratuitas e legais de quadrinhos, com prioridade para material em português.'},
+ {sel:'.dock [data-tab=cont]',t:'Continuar',p:'Mostra a última HQ que você leu e a página em que parou. Toque na capa para voltar à leitura.'},
+ {sel:'.dock [data-tab=cfg]',t:'Ajustes',p:'Filtro de luz azul, modo noturno, modo mangá e webtoon, tela cheia e mais conforto de leitura.'},
+ {t:'Dentro da HQ',p:'Toque nas bordas para virar a página, no centro para ver os controles, faça pinça para dar zoom e use Aa para os ajustes de leitura.'}
+];
+let tStep=0;
+function tourShow(){
+  const s=TOUR[tStep],h=$('tHole'),tip=$('tTip'),el=s.sel&&document.querySelector(s.sel);
+  $('tT').textContent=s.t;$('tP').textContent=s.p;
+  $('tDots').innerHTML=TOUR.map((_,i)=>`<i class="${i===tStep?'on':''}"></i>`).join('');
+  $('tNext').textContent=tStep===TOUR.length-1?'Começar':'Próximo';
+  if(el){const r=el.getBoundingClientRect(),pad=6;Object.assign(h.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px',borderRadius:el.id==='impBtn'?'50%':'22px'});h.classList.add('ring');tip.style.top='';tip.style.bottom=(innerHeight-r.top+22)+'px'}
+  else{Object.assign(h.style,{left:'50%',top:'50%',width:'0px',height:'0px'});h.classList.remove('ring');tip.style.bottom='';tip.style.top=Math.max(20,innerHeight/2-tip.offsetHeight/2)+'px'}
+}
+function startTour(){if(R.classList.contains('on'))return;tStep=0;$('tour').classList.add('on');tourShow();$('tNext').focus()}
+function endTour(){$('tour').classList.remove('on');ls.set('gib-tour',1)}
+$('tNext').onclick=()=>{if(++tStep>=TOUR.length)return endTour();tourShow()};
+$('tSkip').onclick=endTour;
+$('tourBtn').onclick=()=>{document.querySelector('.dock [data-tab=lib]').click();setTimeout(startTour,350)};
+addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()});
 const splashT=performance.now();
-const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>sp.remove(),400)},Math.max(0,3000-(performance.now()-splashT)));
+const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)},Math.max(0,3000-(performance.now()-splashT)));
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
 setTimeout(hideSplash,8000);
-$('splash')?.addEventListener('click',()=>{const sp=$('splash');if(sp&&performance.now()-splashT>1500){sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>sp.remove(),400)}});
+$('splash')?.addEventListener('click',()=>{const sp=$('splash');if(sp&&performance.now()-splashT>1500){sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)}});
 }
 </script>
 </body>
