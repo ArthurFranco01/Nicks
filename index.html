@@ -40,6 +40,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #splash .n{transform-origin:256px 240px;animation:slam .9s .5s cubic-bezier(.2,1.4,.4,1) both}
 #splash .pow{font:72px Bangers,Impact,sans-serif;fill:#fff;stroke:#16131b;stroke-width:6;paint-order:stroke;animation:pow .7s 1.5s cubic-bezier(.2,1.6,.4,1) both}
 #splash b{font:60px Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:4px 4px 0 #16131b;animation:rise .9s 1.8s cubic-bezier(.2,1.2,.4,1) both}
+#splash .ono{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#splash .ono span{position:absolute;font-family:Bangers,Impact,sans-serif;line-height:1;letter-spacing:.03em;color:var(--c,#fff);-webkit-text-stroke:var(--sw,2px) #16131b;paint-order:stroke fill;text-shadow:3px 3px 0 #16131b;transform:rotate(var(--r));animation:ono .55s var(--d) cubic-bezier(.2,1.8,.4,1) both,flo 2.4s calc(var(--d) + .6s) ease-in-out infinite alternate}
+#splash .ono .bx{padding:.18em .35em .1em;background:var(--yel);color:#e2302a;clip-path:polygon(0 18%,12% 0,30% 14%,50% 0,68% 12%,88% 0,100% 20%,92% 50%,100% 80%,86% 100%,66% 88%,48% 100%,30% 86%,12% 100%,0 82%,8% 50%)}
+@keyframes ono{from{opacity:0;transform:rotate(var(--r)) scale(.1)}70%{opacity:1}}
+@keyframes flo{to{translate:0 -6px}}
 @keyframes wob{0%{transform:scale(.85)}30%{transform:scale(1.1,.9)}55%{transform:scale(.95,1.05)}80%{transform:scale(1.02,.98)}100%{transform:scale(1)}}
 @keyframes bin{from{opacity:0;transform:scale(.4)}}
 @keyframes spin{to{rotate:360deg}}
@@ -53,6 +58,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @keyframes dots{to{background-position:22px 44px}}
 </style>
 <div id="splash" aria-label="Carregando Nicks" role="status">
+  <div class="ono" aria-hidden="true">
+    <span style="left:7%;top:10%;font-size:46px;--r:-14deg;--d:1.15s;--c:#ffd23f">BAM!</span>
+    <span class="bx" style="right:7%;top:6%;font-size:34px;--r:10deg;--d:1.35s">ZAP!</span>
+    <span style="left:5%;top:40%;font-size:30px;--r:-6deg;--d:1.55s">SOC!</span>
+    <span style="right:4%;top:21%;font-size:52px;--r:12deg;--d:1.25s;--c:#ffd23f;--sw:2.5px">BOOM!</span>
+    <span class="bx" style="left:8%;bottom:16%;font-size:40px;--r:8deg;--d:1.75s">KAPOW!</span>
+    <span style="right:9%;bottom:13%;font-size:36px;--r:-10deg;--d:1.95s">CRASH!</span>
+    <span style="left:40%;top:5%;font-size:26px;--r:4deg;--d:2.1s;--c:#ffd23f">TUM!</span>
+    <span style="left:38%;bottom:6%;font-size:28px;--r:-5deg;--d:2.25s">WHAM!</span>
+  </div>
   <div class="lg"><div class="burst" aria-hidden="true"></div>
   <svg viewBox="0 0 512 512" aria-hidden="true">
     <g class="bub"><g stroke="#16131b" stroke-width="16" stroke-linejoin="round"><path d="M196 352 L150 432 L262 376 Z" fill="#ffd23f"/><ellipse cx="256" cy="236" rx="176" ry="146" fill="#ffd23f"/></g><path d="M206 344 L172 404 L250 362 Z" fill="#ffd23f"/></g>
@@ -882,7 +897,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 19';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 20';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
