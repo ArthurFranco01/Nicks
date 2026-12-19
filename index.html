@@ -260,7 +260,7 @@ const DB={
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- preferências ---------- */
-const DEF={mode:'pagina',fit:'tela',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
+const DEF={mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
 const S=Object.assign({},DEF,ls.get('gib-prefs',{}));
 const saveS=()=>ls.set('gib-prefs',S);
 
