@@ -460,6 +460,8 @@ h2{font-size:30px;margin:8px 0 12px}
 .ot b{position:absolute;left:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#e2302a;color:#fff;font:800 13px/24px Nunito,sans-serif;text-align:center}
 .ot.drag{z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.4);border-color:var(--acc);cursor:grabbing}
 .ot.tgt{border-color:var(--acc);border-style:dashed}
+.ot .ox{position:absolute;right:-8px;top:-8px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:#16131b;color:#fff;font-size:12px;font-weight:800;border:2px solid var(--bg)}
+#ordSh .sh{align-items:flex-start;gap:10px}#ordSh h2{font-size:26px}#ordAuto{flex:none;padding:0 12px}
 .ordBt{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.ordBt button{min-height:50px}
 #sheet .in{max-width:640px;margin:auto}
 .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
@@ -488,7 +490,7 @@ h2{font-size:30px;margin:8px 0 12px}
     <button id="rNext" aria-label="Próxima página">›</button>
   </div>
   <div id="ordSh"><div class="in">
-    <div class="sh"><div><h2 style="margin:0">Ordem dos balões</h2><small style="color:var(--mut);font-weight:700">Toque e arraste para mudar a ordem</small></div><button class="ghost" id="ordAuto" style="font-size:14px">Automática</button></div>
+    <div class="sh"><div><h2 style="margin:0">Ordem dos balões</h2><small style="color:var(--mut);font-weight:700;font-size:13px;line-height:1.3;display:block">Arraste para reordenar · ✕ remove · toque num balão da página para adicionar</small></div><button class="ghost" id="ordAuto" style="font-size:14px">Automática</button></div>
     <div id="ordGrid"></div>
     <div class="ordBt"><button class="ghost" id="ordNo">Cancelar</button><button class="btn" id="ordOk">Salvar</button></div>
   </div></div>
@@ -1286,6 +1288,7 @@ const endPt=e=>{
 st.addEventListener('pointerup',endPt);st.addEventListener('pointercancel',endPt);
 function tapOrSwipe(e,G){
   const dx=e.clientX-G.x,dy=e.clientY-G.y,dt=Date.now()-G.t;
+  if(ordWork){if(Math.abs(dx)<10&&Math.abs(dy)<10)ordTap(e.clientX,e.clientY);return}
   if(S.mode!=='webtoon'&&(BZ.on||BZ.open||S.bal)){
     const rt=S.mode==='manga'!==S.swap,xx=e.clientX/innerWidth,small=Math.abs(dx)<10&&Math.abs(dy)<10;
     if(!small&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&!(Z.z>1.05)){if(BZ.on){bzStep((dx<0)!==rt?1:-1);return}if(BZ.open){shrinkGrow();return}}
@@ -1308,30 +1311,89 @@ function tapOrSwipe(e,G){
 
 /* ---------- balões que crescem: detecção, ordem de leitura e animação ---------- */
 function detectBalloons(px,W,H,rtl){
-  // px: RGBA reduzido; devolve balões (0..1) em ordem de leitura
+  // px: RGBA reduzido; devolve balões (0..1) em ordem de leitura, com a máscara do formato
   const N=W*H,lum=new Uint8Array(N),hist=new Uint32Array(256);
   for(let i=0,j=0;i<N;i++,j+=4){const l=(px[j]*54+px[j+1]*183+px[j+2]*19)>>8;lum[i]=l;hist[l]++}
   let acc=0,p95=255;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>=N*.05){p95=v;break}}
-  const T=Math.max(165,Math.min(222,Math.round(p95*.86)));
-  const lab=new Int32Array(N).fill(-1),st=new Int32Array(N);
-  const A=[],X0=[],Y0=[],X1=[],Y1=[],BD=[];
-  let nl=0;
-  for(let s=0;s<N;s++){
-    if(lab[s]>=0||lum[s]<T)continue;
-    let sp=0,a=0,x0=W,y0=H,x1=0,y1=0,bd=0;st[sp++]=s;lab[s]=nl;
-    while(sp){const p=st[--sp],x=p%W,y=(p-x)/W;a++;
-      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-      if(x===0||y===0||x===W-1||y===H-1)bd=1;
-      if(x>0){const q=p-1;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
-      if(x<W-1){const q=p+1;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
-      if(y>0){const q=p-W;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
-      if(y<H-1){const q=p+W;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}}
-    A.push(a);X0.push(x0);Y0.push(y0);X1.push(x1);Y1.push(y1);BD.push(bd);nl++;
+  const T0=Math.max(165,Math.min(222,Math.round(p95*.86)));
+  const st=new Int32Array(N);
+  function label(T){
+    const lab=new Int32Array(N).fill(-1),A=[],X0=[],Y0=[],X1=[],Y1=[],BD=[];let nl=0;
+    for(let s=0;s<N;s++){
+      if(lab[s]>=0||lum[s]<T)continue;
+      let sp=0,a=0,x0=W,y0=H,x1=0,y1=0,bd=0;st[sp++]=s;lab[s]=nl;
+      while(sp){const p=st[--sp],x=p%W,y=(p-x)/W;a++;
+        if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+        if(x===0||y===0||x===W-1||y===H-1)bd=1;
+        if(x>0){const q=p-1;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
+        if(x<W-1){const q=p+1;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
+        if(y>0){const q=p-W;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
+        if(y<H-1){const q=p+W;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}}
+      A.push(a);X0.push(x0);Y0.push(y0);X1.push(x1);Y1.push(y1);BD.push(bd);nl++;
+    }
+    return{lab,A,X0,Y0,X1,Y1,BD,nl};
   }
+  // avalia se uma região clara é um balão: fechada, lisa, com letras dentro
+  function judge(L,k,T){
+    const a=L.A[k],bw=L.X1[k]-L.X0[k]+1,bh=L.Y1[k]-L.Y0[k]+1;
+    if(a<N*.0010||a>N*.16||bw<10||bh<8||bw/bh>7||bh/bw>5)return null;
+    const lw=bw+2,lh=bh+2,ox=L.X0[k]-1,oy=L.Y0[k]-1,LN=lw*lh,m=new Uint8Array(LN);// 1=balão 2=fora 3=furo
+    let sl=0,sl2=0;
+    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&L.lab[gy*W+gx]===k){m[y*lw+x]=1;const v=lum[gy*W+gx];sl+=v;sl2+=v*v}}
+    const sd=Math.sqrt(Math.max(0,sl2/a-(sl/a)**2));
+    if(sd>20)return null;// branco com sombras e degradês (roupa, céu) não é balão
+    let sp=0;const ls=new Int32Array(LN);
+    for(let x=0;x<lw;x++){for(const y of [0,lh-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
+    for(let y=0;y<lh;y++){for(const x of [0,lw-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
+    while(sp){const p=ls[--sp],x=p%lw,y=(p-x)/lw;
+      if(x>0&&!m[p-1]){m[p-1]=2;ls[sp++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=2;ls[sp++]=p+1}
+      if(y>0&&!m[p-lw]){m[p-lw]=2;ls[sp++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=2;ls[sp++]=p+lw}}
+    let holes=0,hl=0,hmax=0;const HC=[];
+    for(let i=0;i<LN;i++){if(m[i])continue;
+      let s2=0,ha=0,hx0=lw,hy0=lh,hx1=0,hy1=0;ls[s2++]=i;m[i]=3;
+      while(s2){const p=ls[--s2],x=p%lw,y=(p-x)/lw;ha++;hl+=lum[(oy+y)*W+ox+x];
+        if(x<hx0)hx0=x;if(x>hx1)hx1=x;if(y<hy0)hy0=y;if(y>hy1)hy1=y;
+        if(x>0&&!m[p-1]){m[p-1]=3;ls[s2++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=3;ls[s2++]=p+1}
+        if(y>0&&!m[p-lw]){m[p-lw]=3;ls[s2++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=3;ls[s2++]=p+lw}}
+      holes+=ha;if(ha>hmax)hmax=ha;HC.push({a:ha,x:hx0,y:hy0,w:hx1-hx0+1,h:hy1-hy0+1})}
+    const solid=a+holes,fill=solid/(bw*bh),hr=holes/solid,hc=HC.length;
+    if(fill<.5||hr>.5||hc<2||hmax>solid*.22||hr<(hc>=3?.008:.02))return null;
+    if(hl/holes>T*.7)return null;
+    // letras: pedaços pequenos, nem compridos nem finos demais, alinhados em linhas ou colunas
+    const lim=Math.max(6,Math.min(bh*.4,H*.05));
+    const LT=HC.filter(c=>c.h>=3&&c.h<=lim&&c.w<=Math.max(lim*2.2,bw*.35)&&c.w/c.h<6&&c.h/c.w<8&&c.a/(c.w*c.h)>.1);
+    const lp=LT.reduce((s,c)=>s+c.a,0);
+    if(LT.length<2||lp<holes*.5)return null;
+    const hs=LT.map(c=>c.h).sort((p,q)=>p-q),hm=hs[hs.length>>1];
+    let nb=0;
+    for(const c of LT){const cx=c.x+c.w/2,cy=c.y+c.h/2;
+      if(LT.some(o=>o!==c&&((Math.abs(o.y+o.h/2-cy)<hm*.6&&Math.abs(o.x+o.w/2-cx)<hm*3)||(Math.abs(o.x+o.w/2-cx)<hm*.8&&Math.abs(o.y+o.h/2-cy)<hm*2.2))))nb++}
+    if(nb<Math.max(2,LT.length*.6))return null;
+    // formato: balões são "cheios", sem buracos laterais (braços, pernas)
+    let one=0;
+    for(let y=1;y<lh-1;y++){let runs=0,inr=false;for(let x=0;x<lw;x++){const v=m[y*lw+x]===1||m[y*lw+x]===3;if(v&&!inr)runs++;inr=v}if(runs<=1)one++}
+    if(one<(lh-2)*.8)return null;
+    // máscara do formato do balão (balão + letras), engordada para incluir o contorno
+    const R=2,mw=lw+2*R,mh=lh+2*R,mk=new Uint8Array(mw*mh),tmp=new Uint8Array(mw*lh);
+    for(let y=0;y<lh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sx=x-R+d;if(sx>=0&&sx<lw){const q=m[y*lw+sx];if(q===1||q===3)v=1}}tmp[y*mw+x]=v}
+    for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sy=y-R+d;if(sy>=0&&sy<lh&&tmp[sy*mw+x])v=1}mk[y*mw+x]=v}
+    return{x:L.X0[k],y:L.Y0[k],w:bw,h:bh,a:solid,mx:ox-R,my:oy-R,mw,mh,mk};
+  }
+  const L0=label(T0);
   // fundo = áreas claras grandes que encostam na borda (margens e calhas)
-  const isBg=new Uint8Array(nl);for(let k=0;k<nl;k++)if(BD[k]&&A[k]>N*.004)isBg[k]=1;
+  // (um balão encostado na borda da imagem continua sendo balão)
+  const isBg=new Uint8Array(L0.nl),out=[];
+  for(let k=0;k<L0.nl;k++){const b=judge(L0,k,T0);if(b)out.push(b);else if(L0.BD[k]&&L0.A[k]>N*.004)isBg[k]=1}
+  // segunda passada, mais tolerante, para balões acinzentados ou amarelados
+  const T1=T0-30,L1=label(T1);
+  for(let k=0;k<L1.nl;k++){
+    if(L1.BD[k]&&L1.A[k]>N*.004)continue;
+    const x0=L1.X0[k],y0=L1.Y0[k],x1=L1.X1[k],y1=L1.Y1[k];
+    if(out.some(b=>x0<b.x+b.w&&x1>=b.x&&y0<b.y+b.h&&y1>=b.y))continue;
+    const b=judge(L1,k,T1);if(b)out.push(b);
+  }
   // quadros = regiões que não são fundo
-  const pl=new Int32Array(N).fill(-1),P=[];
+  const pl=new Int32Array(N).fill(-1),P=[],lab=L0.lab;
   for(let s=0;s<N;s++){
     if(pl[s]>=0||(lab[s]>=0&&isBg[lab[s]]))continue;
     let sp=0,a=0,x0=W,y0=H,x1=0,y1=0;const id=P.length;st[sp++]=s;pl[s]=id;
@@ -1341,40 +1403,9 @@ function detectBalloons(px,W,H,rtl){
       for(const q of nb)if(q>=0&&pl[q]<0&&!(lab[q]>=0&&isBg[lab[q]])){pl[q]=id;st[sp++]=q}}
     P.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,a});
   }
-  // candidatos a balão: região clara fechada, com "furos" escuros (letras)
-  const out=[];
-  for(let k=0;k<nl;k++){
-    if(isBg[k]||BD[k])continue;
-    const a=A[k],bw=X1[k]-X0[k]+1,bh=Y1[k]-Y0[k]+1;
-    if(a<N*.0010||a>N*.16||bw<10||bh<8||bw/bh>7||bh/bw>5)continue;
-    const lw=bw+2,lh=bh+2,ox=X0[k]-1,oy=Y0[k]-1,LN=lw*lh,m=new Uint8Array(LN);// 1=balão 2=fora 3=furo
-    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&lab[gy*W+gx]===k)m[y*lw+x]=1}
-    let sp=0;const ls=new Int32Array(LN);
-    for(let x=0;x<lw;x++){for(const y of [0,lh-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
-    for(let y=0;y<lh;y++){for(const x of [0,lw-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
-    while(sp){const p=ls[--sp],x=p%lw,y=(p-x)/lw;
-      if(x>0&&!m[p-1]){m[p-1]=2;ls[sp++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=2;ls[sp++]=p+1}
-      if(y>0&&!m[p-lw]){m[p-lw]=2;ls[sp++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=2;ls[sp++]=p+lw}}
-    let holes=0,hl=0,hc=0,hmax=0;
-    for(let i=0;i<LN;i++){if(m[i])continue;// furo novo
-      let s2=0,ha=0;ls[s2++]=i;m[i]=3;
-      while(s2){const p=ls[--s2],x=p%lw,y=(p-x)/lw;ha++;hl+=lum[(oy+y)*W+ox+x];
-        if(x>0&&!m[p-1]){m[p-1]=3;ls[s2++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=3;ls[s2++]=p+1}
-        if(y>0&&!m[p-lw]){m[p-lw]=3;ls[s2++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=3;ls[s2++]=p+lw}}
-      holes+=ha;hc++;if(ha>hmax)hmax=ha}
-    const solid=a+holes,fill=solid/(bw*bh),hr=holes/solid;
-    if(fill<.5||hr>.5||hc<2||hmax>solid*.22||hr<(hc>=3?.008:.02))continue;
-    if(hl/holes>T*.7)continue;
-    // máscara do formato do balão (balão + letras), engordada para incluir o contorno
-    const R=2,mw=lw+2*R,mh=lh+2*R,mk=new Uint8Array(mw*mh),tmp=new Uint8Array(mw*lh);
-    for(let y=0;y<lh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sx=x-R+d;if(sx>=0&&sx<lw){const q=m[y*lw+sx];if(q===1||q===3)v=1}}tmp[y*mw+x]=v}
-    for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sy=y-R+d;if(sy>=0&&sy<lh&&tmp[sy*mw+x])v=1}mk[y*mw+x]=v}
-    out.push({x:X0[k],y:Y0[k],w:bw,h:bh,a:solid,mx:ox-R,my:oy-R,mw,mh,mk});
-  }
-  // tira caixas dentro de outras
   const keep=out.filter(b=>!out.some(o=>o!==b&&o.a>b.a&&b.x>=o.x&&b.y>=o.y&&b.x+b.w<=o.x+o.w&&b.y+b.h<=o.y+o.h));
   // ordem de leitura: quadros em linhas, depois balões dentro de cada quadro
-  const rows=(L)=>{const r=[...L].sort((a,b)=>a.y-b.y),o=[];
+  const rows=(Lst)=>{const r=[...Lst].sort((a,b)=>a.y-b.y),o=[];
     while(r.length){const f=r.reduce((m,b)=>b.y<m.y?b:m),lim=f.y+f.h*.5;
       const row=r.filter(b=>b.y<lim).sort((a,b)=>rtl?(b.x+b.w)-(a.x+a.w):a.x-b.x);
       for(const b of row){o.push(b);r.splice(r.indexOf(b),1)}}return o};
@@ -1414,7 +1445,8 @@ async function balForPage(){
   const i=idx,im=$('pimg');if(!im||!cur||S.mode==='webtoon')return;
   const L=await getBal(i,im);
   if(i!==idx||!R.classList.contains('on'))return;
-  BZ.list=ordApply(L,i);BZ.page=i;BZ.i=-1;
+  const LL=await ordApply(L,i,im);if(i!==idx)return;
+  BZ.list=LL;BZ.page=i;BZ.i=-1;
   if(BZ.on){
     if(!L.length){toast('Nenhum balão nesta página. Toque na borda para seguir.');BZ.wantLast=false}
     else{const k=BZ.wantLast?L.length-1:0;BZ.wantLast=false;setTimeout(()=>{if(idx===i&&BZ.on)growBal(k)},180)}
@@ -1488,7 +1520,31 @@ $('rBal').onclick=()=>{setBal(!BZ.on);if(!BZ.on)showUI()};
 /* ---- ordem dos balões (editável e salva por página) ---- */
 const ORD=ls.get('nicks-ord',{});
 const ordKey=i=>cur.id+':'+i+':'+(S.mode==='manga'?1:0);
-function ordApply(L,i){const o=ORD[ordKey(i)];if(!o||o.length!==L.length)return L;return o.map(k=>L[k]).filter(Boolean)}
+async function ordApply(L,i,im){const o=ORD[ordKey(i)];if(!o)return L;const r=[];
+  for(const it of o){if(Array.isArray(it)){const b=await regionAt(im,it[0],it[1]);if(b)r.push(b)}else if(L[it])r.push(L[it])}return r}
+// acha o balão no ponto tocado (para adicionar à mão um balão que o detector não viu)
+async function regionAt(im,nx,ny){
+  const W=720,H=Math.max(1,Math.round(im.naturalHeight*W/im.naturalWidth)),N=W*H;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data,L=i=>(d[i*4]*54+d[i*4+1]*183+d[i*4+2]*19)>>8;
+  let sx=Math.round(nx*W),sy=Math.round(ny*H),best=-1,bl=-1;
+  for(let y=Math.max(0,sy-14);y<=Math.min(H-1,sy+14);y++)for(let x=Math.max(0,sx-14);x<=Math.min(W-1,sx+14);x++){const l=L(y*W+x);if(l>bl){bl=l;best=y*W+x}}
+  if(best<0)return null;
+  const r0=d[best*4],g0=d[best*4+1],b0=d[best*4+2],ok=i=>Math.abs(d[i*4]-r0)<=42&&Math.abs(d[i*4+1]-g0)<=42&&Math.abs(d[i*4+2]-b0)<=42;
+  const m0=new Uint8Array(N),stk=[best];m0[best]=1;let a=0,x0=W,y0=H,x1=0,y1=0;
+  while(stk.length){const p=stk.pop(),x=p%W,y=(p-x)/W;a++;if(a>N*.2)return null;
+    if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+    for(const q of [x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1])if(q>=0&&!m0[q]&&ok(q)){m0[q]=1;stk.push(q)}}
+  if(a<N*.0004)return null;
+  const bw=x1-x0+1,bh=y1-y0+1,lw=bw+2,lh=bh+2,ox=x0-1,oy=y0-1,m=new Uint8Array(lw*lh);
+  for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&m0[gy*W+gx])m[y*lw+x]=1}
+  const out=[];for(let x=0;x<lw;x++){for(const y of [0,lh-1]){const i=y*lw+x;if(!m[i]){m[i]=2;out.push(i)}}}
+  for(let y=0;y<lh;y++){for(const x of [0,lw-1]){const i=y*lw+x;if(!m[i]){m[i]=2;out.push(i)}}}
+  while(out.length){const p=out.pop(),x=p%lw,y=(p-x)/lw;for(const q of [x>0?p-1:-1,x<lw-1?p+1:-1,y>0?p-lw:-1,y<lh-1?p+lw:-1])if(q>=0&&!m[q]){m[q]=2;out.push(q)}}
+  const R=2,mw=lw+2*R,mh=lh+2*R,mk=new Uint8Array(mw*mh);
+  for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){let v=0;for(let dy=-R;dy<=R&&!v;dy++)for(let dx=-R;dx<=R&&!v;dx++){const X=x-R+dx,Y=y-R+dy;if(X>=0&&Y>=0&&X<lw&&Y<lh&&m[Y*lw+X]!==2)v=1}mk[y*mw+x]=v}
+  return{x:(ox-R)/W,y:(oy-R)/H,w:mw/W,h:mh/H,mw,mh,mk,man:[+nx.toFixed(4),+ny.toFixed(4)]};
+}
 let ordWork=null,ordBase=null;
 function ordMarks(){
   const mk=$('bmk');const L=ordWork||[];
@@ -1500,7 +1556,8 @@ function ordThumbs(){
   ordWork.forEach((b,n)=>{const d=document.createElement('div');d.className='ot';d.dataset.o=n;
     const r=b.w*im.naturalWidth/(b.h*im.naturalHeight),h=Math.min(54,Math.round(70/Math.max(r,.01))),w=Math.round(h*r);
     const cv=document.createElement('canvas');paintBal(cv,im,b,Math.max(8,w*2),Math.max(8,h*2));cv.style.width=w+'px';cv.style.height=h+'px';
-    d.appendChild(cv);d.insertAdjacentHTML('beforeend',`<b>${n+1}</b>`);g.appendChild(d)});
+    d.appendChild(cv);d.insertAdjacentHTML('beforeend',`<b>${n+1}</b><button class="ox" aria-label="Remover balão ${n+1}">✕</button>`);g.appendChild(d)});
+  if(!ordWork.length)g.innerHTML='<p style="grid-column:1/-1;margin:0;color:var(--mut);font-weight:700">Nenhum balão. Toque num balão da página para adicionar.</p>';
 }
 async function openOrd(){
   if(BZ.page!==idx||!BZ.list.length)return toast('Nenhum balão encontrado nesta página.');
@@ -1512,16 +1569,25 @@ async function openOrd(){
 }
 function closeOrd(){ordWork=null;$('bmk').classList.remove('on');$('ordSh').classList.remove('on');showUI()}
 $('rOrd').onclick=openOrd;
+async function ordTap(cx,cy){
+  const r=st.getBoundingClientRect(),px=(cx-r.left-Z.x)/(Z.bw*Z.z),py=(cy-r.top-Z.y)/(Z.bh*Z.z);
+  if(px<0||py<0||px>1||py>1)return;
+  const hit=ordWork.findIndex(b=>px>=b.x&&py>=b.y&&px<=b.x+b.w&&py<=b.y+b.h&&b.mk[Math.min(b.mh-1,Math.floor((py-b.y)/b.h*b.mh))*b.mw+Math.min(b.mw-1,Math.floor((px-b.x)/b.w*b.mw))]);
+  if(hit>=0){$('bmk').querySelectorAll('i').forEach(i=>i.classList.toggle('hl',+i.dataset.o===hit));setTimeout(()=>$('bmk').querySelectorAll('i').forEach(i=>i.classList.remove('hl')),700);return}
+  const b=await regionAt($('pimg'),px,py);
+  if(!b)return toast('Não achei um balão aí. Toque no meio do balão, fora das letras.');
+  ordWork.push(b);ordMarks();ordThumbs();toast(`Balão ${ordWork.length} adicionado. Arraste para mudar a posição.`);
+}
 $('ordNo').onclick=closeOrd;
 $('ordAuto').onclick=()=>{ordWork=[...ordBase];ordMarks();ordThumbs()};
 $('ordOk').onclick=()=>{
-  const k=ordKey(idx),perm=ordWork.map(b=>ordBase.indexOf(b));
-  if(perm.every((v,n)=>v===n))delete ORD[k];else ORD[k]=perm;
+  const k=ordKey(idx),perm=ordWork.map(b=>b.man||ordBase.indexOf(b));
+  if(perm.length===ordBase.length&&perm.every((v,n)=>v===n))delete ORD[k];else ORD[k]=perm;
   ls.set('nicks-ord',ORD);BZ.list=[...ordWork];BZ.i=-1;closeOrd();toast('Ordem dos balões salva para esta página.');
 };
 // arrastar miniaturas
 let od=null;
-$('ordGrid').addEventListener('pointerdown',e=>{const t=e.target.closest('.ot');if(!t)return;od={t,x:e.clientX,y:e.clientY,on:false,from:+t.dataset.o};try{t.setPointerCapture(e.pointerId)}catch(_){}
+$('ordGrid').addEventListener('pointerdown',e=>{const x=e.target.closest('.ox');if(x){e.preventDefault();ordWork.splice(+x.parentElement.dataset.o,1);ordMarks();ordThumbs();return}const t=e.target.closest('.ot');if(!t)return;od={t,x:e.clientX,y:e.clientY,on:false,from:+t.dataset.o};try{t.setPointerCapture(e.pointerId)}catch(_){}
   $('bmk').querySelectorAll('i').forEach(i=>i.classList.toggle('hl',+i.dataset.o===od.from))});
 $('ordGrid').addEventListener('pointermove',e=>{if(!od)return;const dx=e.clientX-od.x,dy=e.clientY-od.y;
   if(!od.on&&Math.hypot(dx,dy)>6){od.on=true;od.t.classList.add('drag')}
@@ -1696,7 +1762,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 39';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 40';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
