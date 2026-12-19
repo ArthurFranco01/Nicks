@@ -1376,11 +1376,13 @@ function detectBalloons(px,W,H,rtl,opt){
       if(L.reg&&tch){edge+=ha;for(const q of cl)m[q]=4;continue}// contorno colado na região (modo região)
       holes+=ha;hl+=sl3;hcx+=sx3;hcy+=sy3;if(ha>hmax)hmax=ha;HC.push({a:ha,x:hx0,y:hy0,w:hx1-hx0+1,h:hy1-hy0+1})}
     const solid=a+holes,fill=solid/(bw*bh),hr=holes/solid;
-    if(!force&&(!holes||fill<.4||hr>.6||hmax>solid*.3||solid>N*.2))return why(k,L,`forma fill${fill.toFixed(2)} hr${hr.toFixed(2)} hmax${(hmax/solid).toFixed(2)}`);
+    let bigH=null;for(const c of HC)if(!bigH||c.a>bigH.a)bigH=c;
+    const blobHole=hmax>solid*.3&&!(hmax<solid*.45&&bigH&&((bigH.h<bh*.4&&bigH.w>bigH.h*2)||(bigH.x-1>bw*.04&&1+bw-(bigH.x+bigH.w)>bw*.04&&(bigH.y-1>bh*.08||1+bh-(bigH.y+bigH.h)>bh*.08))));// buraco grande só é problema se não for uma linha de texto grudada
+    if(!force&&(!holes||fill<.4||hr>.6||blobHole||solid>N*.2))return why(k,L,`forma fill${fill.toFixed(2)} hr${hr.toFixed(2)} hmax${(hmax/solid).toFixed(2)} big${bigH?[bigH.x,bigH.y,bigH.w,bigH.h,bw,bh]:''}`);
     const hd=holes?(hl/holes)/Math.max(1,ml):1;
     if(!force&&hd>.8)return why(k,L,'hd');
     let one=0;
-    for(let y=1;y<lh-1;y++){let runs=0,inr=false;for(let x=0;x<lw;x++){const q=m[y*lw+x],v=q===1||q===3||q===4;if(v&&!inr)runs++;inr=v}if(runs<=1)one++}
+    for(let y=1;y<lh-1;y++){let runs=0,inr=false,fx=-1,lx=-1,on=0;for(let x=0;x<lw;x++){const q=m[y*lw+x],v=q===1||q===3||q===4;if(v){if(fx<0)fx=x;lx=x;on++}if(v&&!inr)runs++;inr=v}if(runs<=1||(lx>fx&&on>=(lx-fx+1)*.8))one++}// letras encostadas na borda abrem pequenas falhas: tudo bem
     const orr=one/Math.max(1,lh-2);
     if(!force&&orr<(L.txt?.3:.35))return why(k,L,'orr '+orr.toFixed(2));
     // letras
@@ -1413,27 +1415,74 @@ function detectBalloons(px,W,H,rtl,opt){
       if(!ring||dk/ring<.6||s<thr+.4||f.lh<.006||hr<.05||lpr<.5)return why(k,L,'reg anel '+(dk/Math.max(1,ring)).toFixed(2)+' s'+s.toFixed(1))}
     if(!force&&s<thr)return null;
     // máscara do formato: engorda para pegar o contorno e letras que encostam na borda, depois preenche o miolo
-    const R=Math.max(4,Math.round(Math.min(bw,bh)*.04),Math.round(hm*(fill>.85?1.4:.8))),mw=lw+2*R,mh=lh+2*R,mk=new Uint8Array(mw*mh),tmp=new Uint8Array(mw*lh);
-    if(fill>.85){mk.fill(1);// caixa retangular (legenda): recorta o retângulo inteiro com folga de uma linha
-      return{x:L.X0[k],y:L.Y0[k],w:bw,h:bh,a:solid,mx:ox-R,my:oy-R,mw,mh,mk,f,s:+s.toFixed(2),force:!!force}}
-    for(let y=0;y<lh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sx=x-R+d;if(sx>=0&&sx<lw){const q=m[y*lw+sx];if(q===1||q===3||q===4)v=1}}tmp[y*mw+x]=v}
-    for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sy=y-R+d;if(sy>=0&&sy<lh&&tmp[sy*mw+x])v=1}mk[y*mw+x]=v}
-    {const q=[];for(let x=0;x<mw;x++)for(const y of [0,mh-1]){const i=y*mw+x;if(!mk[i]){mk[i]=2;q.push(i)}}
-     for(let y=0;y<mh;y++)for(const x of [0,mw-1]){const i=y*mw+x;if(!mk[i]){mk[i]=2;q.push(i)}}
-     while(q.length){const p=q.pop(),x=p%mw,y=(p-x)/mw;for(const n of [x>0?p-1:-1,x<mw-1?p+1:-1,y>0?p-mw:-1,y<mh-1?p+mw:-1])if(n>=0&&!mk[n]){mk[n]=2;q.push(n)}}
-     for(let i=0;i<mk.length;i++)mk[i]=mk[i]===2?0:1}
-    // inclui sempre o bloco de texto inteiro (letras que passam do contorno não ficam de fora)
-    if(LT.length){let tx0=1e9,ty0=1e9,tx1=-1,ty1=-1;for(const c of LT){tx0=Math.min(tx0,c.x);ty0=Math.min(ty0,c.y);tx1=Math.max(tx1,c.x+c.w);ty1=Math.max(ty1,c.y+c.h)}
-      const px_=Math.round(hm*1.3),py_=Math.round(hm*.5),X0=Math.max(0,tx0+R-px_),X1=Math.min(mw,tx1+R+px_),Y0=Math.max(0,ty0+R-py_),Y1=Math.min(mh,ty1+R+py_);
-      for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++)mk[y*mw+x]=1}
-    return{x:L.X0[k],y:L.Y0[k],w:bw,h:bh,a:solid,mx:ox-R,my:oy-R,mw,mh,mk,f,s:+s.toFixed(2),force:!!force};
+    // balões ligados: se há falas separadas com um "pescoço" estreito entre elas, corta ali
+    const blocks=[];{const used=new Array(LT.length).fill(-1);
+      for(let i=0;i<LT.length;i++){if(used[i]>=0)continue;const st2=[i];used[i]=blocks.length;const B=[];
+        while(st2.length){const c=LT[st2.pop()];B.push(c);
+          LT.forEach((o,j)=>{if(used[j]>=0)return;const mh=Math.min(Math.max(c.h,o.h),hm*1.3),sm=c.h<=o.h?c:o,bg=sm===c?o:c,scy=sm.y+sm.h/2,same=scy>bg.y-hm*.3&&scy<bg.y+bg.h+hm*.3&&(bg.h>hm*1.6||Math.abs(scy-(bg.y+bg.h/2))<mh*.6)&&Math.max(c.x,o.x)-Math.min(c.x+c.w,o.x+o.w)<hm*1.0,
+            xo=Math.min(c.x+c.w,o.x+o.w)-Math.max(c.x,o.x),vg=Math.max(c.y,o.y)-Math.min(c.y+c.h,o.y+o.h);
+            if(same||(xo>-mh*.3&&vg<mh*.75&&vg>-mh*.5)){used[j]=blocks.length;st2.push(j)}})}
+        let x0=1e9,y0=1e9,x1=-1,y1=-1;for(const c of B){x0=Math.min(x0,c.x);y0=Math.min(y0,c.y);x1=Math.max(x1,c.x+c.w);y1=Math.max(y1,c.y+c.h)}
+        blocks.push({x0,y0,x1,y1,B})}}
+    const inside=q=>q===1||q===3||q===4;
+    // cada pixel do balão vai para a fala (bloco de texto) mais próxima; se a fronteira entre duas falas é um "pescoço" estreito, são balões ligados
+    const nb2=blocks.length,dist=(B,x,y)=>Math.max(0,B.x0-x,x-B.x1)+Math.max(0,B.y0-y,y-B.y1);
+    const near=(x,y)=>{let bi=0,bd=1e9;for(let i=0;i<nb2;i++){const d=dist(blocks[i],x,y);if(d<bd){bd=d;bi=i}}return bi};
+    let grp=null,ng=1;
+    if(nb2>1&&!force&&fill<=.85){
+      const cell=new Int8Array(LN).fill(-1),area=new Array(nb2).fill(0);
+      for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const i=y*lw+x;if(inside(m[i])){const c=near(x,y);cell[i]=c;area[c]++}}
+      const bnd=new Map();
+      for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const i=y*lw+x,c=cell[i];if(c<0)continue;
+        for(const n of [x<lw-1?i+1:-1,y<lh-1?i+lw:-1]){if(n<0)continue;const d=cell[n];if(d>=0&&d!==c){const key=Math.min(c,d)*64+Math.max(c,d);bnd.set(key,(bnd.get(key)||0)+1)}}}
+      // extensão de cada fala na direção da fronteira (largura típica do balão)
+      const ext=c=>{let mxw=0;for(let y=0;y<lh;y++){let n=0;for(let x=0;x<lw;x++)if(cell[y*lw+x]===c)n++;if(n>mxw)mxw=n}let mxh=0;for(let x=0;x<lw;x++){let n=0;for(let y=0;y<lh;y++)if(cell[y*lw+x]===c)n++;if(n>mxh)mxh=n}return[mxw,mxh]};
+      const E=blocks.map((_,c)=>ext(c));
+      const uf=blocks.map((_,i)=>i),fd=i=>{while(uf[i]!==i)i=uf[i]=uf[uf[i]];return i};
+      for(const [key,len] of bnd){const a2=key>>6,b2=key&63,A=blocks[a2],B=blocks[b2];
+        const vert=Math.min(A.y1,B.y1)<=Math.max(A.y0,B.y0)+hm*.5;// uma fala acima da outra
+        const span=vert?Math.min(E[a2][0],E[b2][0]):Math.min(E[a2][1],E[b2][1]);
+        const gV=Math.max(A.y0,B.y0)-Math.min(A.y1,B.y1),gH=Math.max(A.x0,B.x0)-Math.min(A.x1,B.x1),gap=vert?gV:gH,apart=gV>=hm*.9||gH>=hm*.8||(gV>=-hm*.3&&gH>=hm*.8);
+        if(len>=span*.8||area[a2]<hm*hm*4||area[b2]<hm*hm*4||A.B.length<3||B.B.length<3||!apart)uf[fd(a2)]=fd(b2)}// fronteira larga: é o mesmo balão
+      const gid=new Map();grp=new Int8Array(LN).fill(-1);
+      for(let i=0;i<LN;i++)if(cell[i]>=0){const r=fd(cell[i]);if(!gid.has(r))gid.set(r,gid.size);grp[i]=gid.get(r)}
+      ng=gid.size;blocks.forEach((B,i)=>B.g=gid.get(fd(i)));
+    }
+    const parts=[];
+    for(let g=0;g<ng;g++){
+      let px0=1e9,py0=1e9,px1=-1,py1=-1,pa=0;
+      for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const i=y*lw+x;if(inside(m[i])&&(!grp||grp[i]===g)){pa++;if(x<px0)px0=x;if(x>px1)px1=x;if(y<py0)py0=y;if(y>py1)py1=y}}
+      if(!pa)continue;
+      const plw=px1-px0+3,plh=py1-py0+3,pm=new Uint8Array(plw*plh).fill(2);
+      for(let y=py0;y<=py1;y++)for(let x=px0;x<=px1;x++){const i=y*lw+x;if(inside(m[i])&&(!grp||grp[i]===g))pm[(y-py0+1)*plw+(x-px0+1)]=m[i]}
+      const pLT=grp?blocks.filter(B=>B.g===g).flatMap(B=>B.B):LT;
+      const pox=ox+px0-1,poy=oy+py0-1,pbw=px1-px0+1,pbh=py1-py0+1;
+      const R=Math.max(4,Math.round(Math.min(pbw,pbh)*.04),Math.round(hm*(fill>.85?1.4:.8))),mw=plw+2*R,mh=plh+2*R,mk=new Uint8Array(mw*mh);
+      if(fill>.85){mk.fill(1);// caixa retangular (legenda): recorta o retângulo inteiro com folga de uma linha
+        parts.push({x:pox+1,y:poy+1,w:pbw,h:pbh,a:pa,mx:pox-R,my:poy-R,mw,mh,mk,f,s:+s.toFixed(2),force:!!force});continue}
+      const tmp=new Uint8Array(mw*plh);
+      for(let y=0;y<plh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sx=x-R+d;if(sx>=0&&sx<plw){const q=pm[y*plw+sx];if(q!==2)v=1}}tmp[y*mw+x]=v}
+      for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sy=y-R+d;if(sy>=0&&sy<plh&&tmp[sy*mw+x])v=1}mk[y*mw+x]=v}
+      {const q=[];for(let x=0;x<mw;x++)for(const y of [0,mh-1]){const i=y*mw+x;if(!mk[i]){mk[i]=2;q.push(i)}}
+       for(let y=0;y<mh;y++)for(const x of [0,mw-1]){const i=y*mw+x;if(!mk[i]){mk[i]=2;q.push(i)}}
+       while(q.length){const p=q.pop(),x=p%mw,y=(p-x)/mw;for(const n of [x>0?p-1:-1,x<mw-1?p+1:-1,y>0?p-mw:-1,y<mh-1?p+mw:-1])if(n>=0&&!mk[n]){mk[n]=2;q.push(n)}}
+       for(let i=0;i<mk.length;i++)mk[i]=mk[i]===2?0:1}
+      if(grp&&ng>1)// a máscara engordada não invade o balão vizinho
+        for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){if(!mk[y*mw+x])continue;const lx=x-R+px0-1,ly=y-R+py0-1;if(blocks[near(lx,ly)].g!==g)mk[y*mw+x]=0}
+      if(pLT.length){let tx0=1e9,ty0=1e9,tx1=-1,ty1=-1;for(const c of pLT){tx0=Math.min(tx0,c.x);ty0=Math.min(ty0,c.y);tx1=Math.max(tx1,c.x+c.w);ty1=Math.max(ty1,c.y+c.h)}
+        const px_=Math.round(hm*1.3),py_=Math.round(hm*.5),X0=Math.max(0,tx0-px0+1+R-px_),X1=Math.min(mw,tx1-px0+1+R+px_),Y0=Math.max(0,ty0-py0+1+R-py_),Y1=Math.min(mh,ty1-py0+1+R+py_);
+        for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++)mk[y*mw+x]=1}
+      parts.push({x:pox+1,y:poy+1,w:pbw,h:pbh,a:pa,mx:pox-R,my:poy-R,mw,mh,mk,f:Object.assign({},f,{nL:pLT.length}),s:+s.toFixed(2),force:!!force,link:ng>1?1:0});
+    }
+    if(!parts.length)return null;
+    return parts.length===1?parts[0]:{multi:parts,x:L.X0[k],y:L.Y0[k],w:bw,h:bh,a:solid};
   }
-  const out=[],ov=(x0,y0,x1,y1)=>out.some(b=>x0<b.x+b.w&&x1>=b.x&&y0<b.y+b.h&&y1>=b.y);
+  const out=[],push=b=>{if(b.multi)out.push(...b.multi);else out.push(b)},ov=(x0,y0,x1,y1)=>out.some(b=>{const iw=Math.min(x1+1,b.x+b.w)-Math.max(x0,b.x),ih=Math.min(y1+1,b.y+b.h)-Math.max(y0,b.y);if(iw<=0||ih<=0)return false;return iw*ih>.25*Math.min((x1-x0+1)*(y1-y0+1),b.w*b.h)});// só conta como repetido se cobrir boa parte
   function pass(msk,isFirst){
     const L=label(msk),bg=new Uint8Array(L.nl);
     for(let k=0;k<L.nl;k++){
       if(!isFirst&&ov(L.X0[k],L.Y0[k],L.X1[k],L.Y1[k]))continue;
-      const b=judge(L,k,false);if(b)out.push(b);else if(L.BD[k]&&L.A[k]>N*.004)bg[k]=1}
+      const b=judge(L,k,false);if(b)push(b);else if(L.BD[k]&&L.A[k]>N*.004)bg[k]=1}
     return{L,bg};
   }
   // 1) branco  2) branco mais tolerante  3) cores aprendidas da série
@@ -1448,7 +1497,7 @@ function detectBalloons(px,W,H,rtl,opt){
    for(let y=0;y<H;y++){let c=0;for(let x=-r;x<W;x++){if(x+r<W&&!a2[y*W+x+r])c++;if(x-r-1>=0&&!a2[y*W+x-r-1])c--;if(x>=0)a1[y*W+x]=c>0?0:1}}
    for(let x=0;x<W;x++){let c=0;for(let y=-r;y<H;y++){if(y+r<H&&!a1[(y+r)*W+x])c++;if(y-r-1>=0&&!a1[(y-r-1)*W+x])c--;if(y>=0)a2[y*W+x]=c>0?0:1}}
    const L=label(a2);L.reg=T0;
-   for(let k=0;k<L.nl;k++){if(L.BD[k]&&L.A[k]>N*.004)continue;if(ov(L.X0[k],L.Y0[k],L.X1[k],L.Y1[k]))continue;const b=judge(L,k,false);if(b)out.push(b)}}
+   for(let k=0;k<L.nl;k++){if(L.BD[k]&&L.A[k]>N*.004)continue;if(ov(L.X0[k],L.Y0[k],L.X1[k],L.Y1[k]))continue;const b=judge(L,k,false);if(b)push(b)}}
 
   // ===== TEXTO PRIMEIRO: acha as letras, junta em falas e cresce até a borda do balão =====
   {
@@ -1492,7 +1541,7 @@ function detectBalloons(px,W,H,rtl,opt){
       if(P2.length<N*.0002)continue;
       let x0=W,y0=H,x1=0,y1=0,bd=0;for(const i of P2){const x=i%W,y=(i-x)/W;reg[i]=0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(x===0||y===0||x===W-1||y===H-1)bd=1}
       const L={lab:reg,A:[P2.length],X0:[x0],Y0:[y0],X1:[x1],Y1:[y1],BD:[bd],nl:1,txt:true};
-      if(!ov(x0,y0,x1,y1)){const b=judge(L,0,false);if(b){b.txt=1;out.push(b)}}
+      if(!ov(x0,y0,x1,y1)){const b=judge(L,0,false);if(b){b.txt=1;push(b)}}
       for(const i of P2)reg[i]=-1;
     }
   }
@@ -1513,6 +1562,11 @@ function detectBalloons(px,W,H,rtl,opt){
     const L=label(ms);let k=0;for(let i=1;i<L.nl;i++)if(L.A[i]>L.A[k])k=i;
     const b=L.nl?judge(L,k,true):null;if(b){b.seed=sd;for(let i=out.length-1;i>=0;i--){const o=out[i];if(o.x<b.x+b.w&&o.x+o.w>b.x&&o.y<b.y+b.h&&o.y+o.h>b.y)out.splice(i,1)}out.push(b)}
   }
+  // regra da página: os balões de uma HQ têm o miolo liso do mesmo jeito; o que é bem mais "texturizado" é arte
+  {const st=out.filter(b=>!b.force&&b.s>=7&&b.f.nL>=3),strong=st.map(b=>b.f.sd).sort((x,y)=>x-y),lhs=st.map(b=>b.f.lh).sort((x,y)=>x-y);
+   const lim=strong.length>=2?Math.max(5.5,strong[strong.length>>1]*2.6):99,lhm=lhs.length>=3?lhs[lhs.length>>1]:0;
+   for(let i=out.length-1;i>=0;i--){const b=out[i];if(b.force||b.seed)continue;
+     if((b.f.sd>lim&&!(b.f.nL>=12&&b.f.fill>=.6))||(b.f.nL<=1&&(b.f.a<.0006||b.f.fill<.6))||(lhm&&b.f.lh<lhm*.55&&b.f.nL<6)||(lhm&&b.f.lh>lhm*2.2&&b.f.nL<3&&b.f.hr<.2))out.splice(i,1)}}// letra bem menor que a do letreiro da HQ: é detalhe da arte
   // quadros por cortes nas calhas (XY-cut): calhas claras ou escuras, tolerando arte que vaza
   const bgm=new Uint8Array(N),lab=P0.L.lab;
   for(let i=0;i<N;i++)if(lab[i]>=0&&P0.bg[lab[i]])bgm[i]=1;
@@ -1965,7 +2019,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 47';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 48';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
