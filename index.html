@@ -31,54 +31,63 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </head>
 <body>
 <style>
-#splash{position:fixed;inset:0;z-index:200;background:#e2302a;display:grid;place-items:center;align-content:center;gap:14px;color:#fff;overflow:hidden;transition:opacity .35s,visibility .35s;background-image:radial-gradient(rgba(255,255,255,.18) 2px,transparent 2.4px);background-size:22px 22px;animation:dots 6s linear infinite,shk .45s 2.62s both}
+#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 46%,#ff5a45 0,#e2302a 38%,#a3121a 100%);transition:opacity .4s,visibility .4s;animation:shk .5s 2.55s both}
 #splash.out{opacity:0;visibility:hidden}
-#splash .lg{position:relative;display:grid;place-items:center}
-#splash .burst{position:absolute;width:min(120vw,600px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(rgba(255,210,63,.6) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 28%,transparent 70%);mask:radial-gradient(circle,#000 28%,transparent 70%);animation:bin .6s 2.6s cubic-bezier(.2,1.3,.4,1) both,spin 18s linear infinite}
-#splash .ring{position:absolute;width:220px;height:220px;border-radius:50%;border:10px solid #fff;opacity:0;animation:ring .6s 2.6s ease-out forwards}
-#splash svg{position:relative;width:min(50vw,230px);height:auto;overflow:visible;animation:slam .5s 2.15s cubic-bezier(.55,0,.75,.2) both,land .45s 2.65s cubic-bezier(.2,1.8,.4,1) forwards}
-#splash b{position:relative;font:64px Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:4px 4px 0 #16131b;animation:name .6s 2.9s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes slam{from{transform:scale(7) rotate(-18deg);opacity:0;filter:blur(6px)}25%{opacity:1}to{transform:scale(1) rotate(0);filter:blur(0)}}
-@keyframes land{0%{transform:scale(1.18,.82)}50%{transform:scale(.94,1.06)}100%{transform:scale(1)}}
-@keyframes ring{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.6);border-width:2px}}
-@keyframes shk{0%,100%{translate:0 0}15%{translate:-10px 6px}30%{translate:9px -7px}45%{translate:-7px -4px}60%{translate:6px 5px}80%{translate:-3px 2px}}
-@keyframes bin{from{opacity:0;transform:scale(.3)}}
-@keyframes spin{to{rotate:360deg}}
-@keyframes name{from{opacity:0;transform:translateY(24px) scale(.4)}}
-@keyframes dots{to{background-position:22px 44px}}
-/* onomatopeias: cada uma com sua animação */
-#splash .ono{position:absolute;inset:0;pointer-events:none}
-#splash .ono span{position:absolute;font-family:Bangers,Impact,sans-serif;line-height:1;letter-spacing:.03em;color:var(--c,#fff);-webkit-text-stroke:var(--sw,2px) #16131b;paint-order:stroke fill;text-shadow:3px 3px 0 #16131b;rotate:var(--r);animation:var(--a) .6s var(--d) both,flo 1.8s calc(var(--d) + .7s) ease-in-out infinite alternate}
-#splash .ono .bx{padding:.18em .35em .1em;background:var(--yel);color:#e2302a;clip-path:polygon(0 18%,12% 0,30% 14%,50% 0,68% 12%,88% 0,100% 20%,92% 50%,100% 80%,86% 100%,66% 88%,48% 100%,30% 86%,12% 100%,0 82%,8% 50%)}
+#splash::before{content:"";position:absolute;inset:-40px;background:radial-gradient(rgba(255,255,255,.16) 1.6px,transparent 2px) 0 0/16px 16px;-webkit-mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);animation:dots 8s linear infinite}
+#splash::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 55%,rgba(40,0,6,.45));pointer-events:none}
+#splash .stage{position:relative;width:100%;height:100%;display:grid;place-items:center}
+/* onomatopeias em explosões de gibi */
+#splash .ono{position:absolute;inset:0;pointer-events:none;animation:blow .55s 2.58s cubic-bezier(.4,0,.6,1) forwards}
+#splash .bz{position:absolute;display:grid;place-items:center;width:var(--s);aspect-ratio:1;rotate:var(--r);animation:var(--a) .65s var(--d) both,flo 2s calc(var(--d) + .7s) ease-in-out infinite alternate}
+#splash .bz::before,#splash .bz::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,61% 18%,82% 6%,79% 29%,100% 32%,86% 50%,100% 68%,79% 71%,82% 94%,61% 82%,50% 100%,39% 82%,18% 94%,21% 71%,0 68%,14% 50%,0 32%,21% 29%,18% 6%,39% 18%)}
+#splash .bz::before{background:#16131b;translate:5px 6px}
+#splash .bz::after{inset:4px;background:var(--bc,#ffd23f);box-shadow:inset 0 -10px 0 rgba(0,0,0,.08)}
+#splash .bz i{position:relative;z-index:1;font:normal calc(var(--s)*var(--f,.26))/1 Bangers,Impact,sans-serif;letter-spacing:.03em;color:var(--c,#e2302a);-webkit-text-stroke:2px #16131b;paint-order:stroke fill;text-shadow:2px 2px 0 #16131b}
+@keyframes blow{to{transform:scale(1.7);opacity:0;filter:blur(3px)}}
 @keyframes flo{to{translate:0 -6px}}
-@keyframes aBam{0%{opacity:0;transform:scale(3)}55%{opacity:1;transform:scale(.85)}75%{transform:scale(1.1)}100%{transform:scale(1)}}
-@keyframes aZap{0%{opacity:0;transform:scale(.4) skewX(-30deg)}20%{opacity:1}30%,50%,70%{opacity:.3;transform:scale(1.1) skewX(10deg)}40%,60%,80%{opacity:1;transform:scale(1) skewX(-6deg)}100%{opacity:1;transform:none}}
-@keyframes aSoc{0%{opacity:0;transform:translateX(-160px) scaleX(1.6)}60%{opacity:1;transform:translateX(12px) scaleX(.8)}80%{transform:translateX(-4px) scaleX(1.1)}100%{transform:none}}
-@keyframes aBoom{0%{opacity:0;transform:scale(0)}40%{opacity:1;transform:scale(1.5)}55%{transform:scale(1.5) translate(-4px,3px)}65%{transform:scale(1.3) translate(4px,-3px)}100%{transform:scale(1)}}
-@keyframes aKapow{0%{opacity:0;transform:scale(0) rotate(-540deg)}70%{opacity:1;transform:scale(1.15) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
-@keyframes aCrash{0%{opacity:0;transform:translateY(-260px)}55%{opacity:1;transform:translateY(0) scaleY(.7) scaleX(1.25)}70%{transform:translateY(-18px) scale(.95,1.05)}85%{transform:translateY(0) rotate(-6deg)}100%{transform:none}}
-@keyframes aTum{0%{opacity:0;transform:translateY(80px) scale(.6)}40%{opacity:1;transform:translateY(-22px)}60%{transform:translateY(0) scale(1.15,.85)}80%{transform:translateY(-8px)}100%{transform:none}}
-@keyframes aWham{0%{opacity:0;transform:translateX(200px) skewX(-25deg)}60%{opacity:1;transform:translateX(-14px) skewX(15deg)}80%{transform:translateX(6px) skewX(-5deg)}100%{transform:none}}
-@keyframes aPow{0%{opacity:0;transform:scale(.2) rotate(40deg)}50%{opacity:1;transform:scale(1.35) rotate(-8deg)}70%{transform:scale(.9)}100%{transform:scale(1)}}
+@keyframes aBam{0%{opacity:0;transform:scale(3)}55%{opacity:1;transform:scale(.85)}75%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes aZap{0%{opacity:0;transform:scale(.4) skewX(-30deg)}20%{opacity:1}30%,50%,70%{opacity:.35;transform:scale(1.1) skewX(10deg)}40%,60%,80%{opacity:1;transform:scale(1) skewX(-6deg)}100%{opacity:1;transform:none}}
+@keyframes aPow{0%{opacity:0;transform:scale(.2) rotate(60deg)}50%{opacity:1;transform:scale(1.3) rotate(-8deg)}70%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes aBoom{0%{opacity:0;transform:scale(0)}40%{opacity:1;transform:scale(1.4)}55%{transform:scale(1.4) translate(-4px,3px)}65%{transform:scale(1.25) translate(4px,-3px)}100%{transform:scale(1)}}
+@keyframes aKapow{0%{opacity:0;transform:scale(0) rotate(-540deg)}70%{opacity:1;transform:scale(1.12) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes aCrash{0%{opacity:0;transform:translateY(-280px)}55%{opacity:1;transform:translateY(0) scale(1.2,.75)}70%{transform:translateY(-16px) scale(.95,1.05)}85%{transform:translateY(0) rotate(-6deg)}100%{transform:none}}
+@keyframes aWham{0%{opacity:0;transform:translateX(220px) skewX(-25deg)}60%{opacity:1;transform:translateX(-14px) skewX(14deg)}80%{transform:translateX(6px) skewX(-5deg)}100%{transform:none}}
+/* logo: vem da frente da tela e bate no centro */
+#splash .lg{position:relative;display:grid;place-items:center}
+#splash .rays{position:absolute;width:min(150vw,720px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,80,.55) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 66%);mask:radial-gradient(circle,#000 20%,transparent 66%);animation:rin .7s 2.58s cubic-bezier(.2,1.3,.4,1) both,spin 22s linear infinite}
+#splash .glow{position:absolute;width:300px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,236,150,.75),rgba(255,210,63,0) 65%);animation:rin .6s 2.6s ease-out both,pulse 1.6s 3.2s ease-in-out infinite}
+#splash .ring{position:absolute;width:200px;aspect-ratio:1;border-radius:50%;border:12px solid #fff;opacity:0;animation:ring .7s 2.58s ease-out forwards}
+#splash .ring.r2{animation-delay:2.7s;border-color:#ffd23f}
+#splash .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash .35s 2.56s ease-out forwards}
+#splash svg{position:relative;width:min(56vw,250px);height:auto;overflow:visible;filter:drop-shadow(0 18px 22px rgba(60,0,10,.45));animation:slam .5s 2.1s cubic-bezier(.55,0,.75,.2) both,land .5s 2.6s cubic-bezier(.2,1.8,.4,1) forwards}
+@keyframes slam{from{transform:scale(8) rotate(-16deg);opacity:0;filter:blur(8px)}20%{opacity:1}to{transform:scale(1) rotate(0);filter:blur(0) drop-shadow(0 18px 22px rgba(60,0,10,.45))}}
+@keyframes land{0%{transform:scale(1.2,.8)}45%{transform:scale(.93,1.07)}75%{transform:scale(1.03,.97)}100%{transform:scale(1)}}
+@keyframes ring{0%{opacity:.95;transform:scale(.7)}100%{opacity:0;transform:scale(3.2);border-width:2px}}
+@keyframes flash{0%{opacity:.7}100%{opacity:0}}
+@keyframes rin{from{opacity:0;transform:scale(.3)}}
+@keyframes pulse{50%{transform:scale(1.12);opacity:.8}}
+@keyframes shk{0%,100%{translate:0 0}12%{translate:-12px 7px}26%{translate:10px -8px}40%{translate:-8px -5px}55%{translate:7px 6px}75%{translate:-3px 2px}}
+@keyframes spin{to{rotate:360deg}}
+@keyframes dots{to{background-position:16px 32px}}
 </style>
 <div id="splash" aria-label="Carregando Nicks" role="status">
+ <div class="stage">
   <div class="ono" aria-hidden="true">
-    <span style="left:7%;top:11%;font-size:48px;--r:-14deg;--d:.15s;--a:aBam;--c:#ffd23f">BAM!</span>
-    <span class="bx" style="right:7%;top:7%;font-size:34px;--r:10deg;--d:.35s;--a:aZap">ZAP!</span>
-    <span style="left:5%;top:41%;font-size:32px;--r:-6deg;--d:.55s;--a:aSoc">SOC!</span>
-    <span style="right:4%;top:24%;font-size:54px;--r:12deg;--d:.75s;--a:aBoom;--c:#ffd23f;--sw:2.5px">BOOM!</span>
-    <span style="left:9%;top:27%;font-size:40px;--r:-10deg;--d:.95s;--a:aPow">POW!</span>
-    <span class="bx" style="left:8%;bottom:16%;font-size:40px;--r:8deg;--d:1.15s;--a:aKapow">KAPOW!</span>
-    <span style="right:9%;bottom:12%;font-size:38px;--r:-10deg;--d:1.35s;--a:aCrash">CRASH!</span>
-    <span style="left:40%;top:4%;font-size:28px;--r:4deg;--d:1.55s;--a:aTum;--c:#ffd23f">TUM!</span>
-    <span style="left:36%;bottom:6%;font-size:30px;--r:-5deg;--d:1.75s;--a:aWham">WHAM!</span>
+    <span class="bz" style="left:4%;top:9%;--s:118px;--r:-12deg;--d:.15s;--a:aBam"><i>BAM!</i></span>
+    <span class="bz" style="right:5%;top:6%;--s:100px;--r:10deg;--d:.4s;--a:aZap;--bc:#3ec7ff;--c:#fff"><i>ZAP!</i></span>
+    <span class="bz" style="left:6%;top:36%;--s:96px;--r:8deg;--d:.65s;--a:aPow;--bc:#fff"><i>POW!</i></span>
+    <span class="bz" style="right:3%;top:30%;--s:128px;--r:-8deg;--d:.9s;--a:aBoom;--f:.22"><i>BOOM!</i></span>
+    <span class="bz" style="left:5%;bottom:12%;--s:132px;--r:-6deg;--d:1.15s;--a:aKapow;--f:.19;--bc:#3ec7ff;--c:#ffd23f"><i>KAPOW!</i></span>
+    <span class="bz" style="right:6%;bottom:16%;--s:120px;--r:12deg;--d:1.4s;--a:aCrash;--f:.2;--bc:#fff"><i>CRASH!</i></span>
+    <span class="bz" style="left:34%;bottom:3%;--s:104px;--r:4deg;--d:1.65s;--a:aWham;--f:.22"><i>WHAM!</i></span>
   </div>
-  <div class="lg"><div class="burst" aria-hidden="true"></div><div class="ring" aria-hidden="true"></div>
+  <div class="lg"><div class="rays" aria-hidden="true"></div><div class="glow" aria-hidden="true"></div><div class="ring" aria-hidden="true"></div><div class="ring r2" aria-hidden="true"></div>
   <svg viewBox="0 0 512 512" aria-hidden="true">
     <g stroke="#16131b" stroke-width="16" stroke-linejoin="round"><path d="M196 352 L150 432 L262 376 Z" fill="#ffd23f"/><ellipse cx="256" cy="236" rx="176" ry="146" fill="#ffd23f"/></g><path d="M206 344 L172 404 L250 362 Z" fill="#ffd23f"/>
     <g transform="translate(256 240) skewX(-12) translate(-256 -240)"><path transform="translate(12 12)" d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#16131b"/><path d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#e2302a" stroke="#16131b" stroke-width="10" stroke-linejoin="round"/></g>
   </svg></div>
-  <b>Nicks</b>
+  <div class="flash" aria-hidden="true"></div>
+ </div>
 </div>
 
 <style>
@@ -901,7 +910,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 21';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 22';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
@@ -963,7 +972,7 @@ $('tSkip').onclick=endTour;
 $('tourBtn').onclick=()=>{document.querySelector('.dock [data-tab=lib]').click();setTimeout(startTour,350)};
 addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()});
 const splashT=performance.now();
-const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)},Math.max(0,3900-(performance.now()-splashT)));
+const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)},Math.max(0,4100-(performance.now()-splashT)));
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
 setTimeout(hideSplash,8000);
 $('splash')?.addEventListener('click',()=>{const sp=$('splash');if(sp&&performance.now()-splashT>1500){sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)}});
