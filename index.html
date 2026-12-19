@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nicks</title>
+<meta name="claude:search" content="Nicks é um aplicativo de biblioteca e leitor de HQs em português. A pessoa importa arquivos CBR, CBZ, RAR, ZIP e PDF, que são separados automaticamente em coleções por série e edição, e lê com modos página, mangá e webtoon, filtro de luz azul, brilho, modo noturno e toque nas bordas para virar a página. Inclui uma aba com fontes gratuitas e legais de quadrinhos. Lembra leitores como ComiQuest e CDisplay.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e2302a">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nicks">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121016);--card:light-dark(#f3f1ee,#1d1a23);--ink:light-dark(#16131b,#f2eff6);--mut:light-dark(#5f5a66,#a8a2b2);--red:#e2302a;--blue:#2459d6;--yel:#ffd23f;--line:light-dark(#e2dfdb,#2e2a35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:0 14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{background:var(--red);color:#fff;font-weight:800}.ghost{background:var(--card);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;padding:18px 16px 0;background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px}
+.hwrap{max-width:1240px;margin:auto}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:48px;text-shadow:3px 3px 0 #16131b}
+.top p{margin:0;flex:1 1 200px;font-weight:600;opacity:.95}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav button{color:#fff;font-weight:800;border-radius:12px 12px 0 0;padding:0 18px;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:20px 16px 80px}
+section[hidden]{display:none}
+</style>
+<header>
+  <div class="hwrap">
+    <div class="top">
+      <img src="icons/icon-96.png" alt="" width="56" height="56" style="border-radius:14px;border:3px solid #16131b"><h1>Nicks</h1>
+      <p>Sua estante de HQs: importe, organize por coleção e leia com conforto.</p>
+      <button class="btn" id="instBtn" hidden style="background:#ffd23f;color:#16131b">Instalar app</button>
+      <button class="btn" id="impBtn" style="background:#16131b">+ Importar HQs</button>
+      <input type="file" id="imp" multiple hidden>
+    </div>
+    <nav role="tablist">
+      <button role="tab" data-tab="lib" aria-selected="true">Biblioteca</button>
+      <button role="tab" data-tab="find" aria-selected="false">Buscar HQs</button>
+      <button role="tab" data-tab="cfg" aria-selected="false">Ajustes</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<style>
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.bar input,.bar select{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+.bar input{flex:1 1 220px}
+h2{font-size:30px;margin:8px 0 12px}
+.row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-bottom:22px}
+.row .cv{flex:0 0 132px;scroll-snap-align:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.cv{text-align:left;padding:0;border-radius:10px;background:none;display:block;width:100%}
+.cv .img{aspect-ratio:2/3;border-radius:10px;background:var(--card) center/cover no-repeat;border:3px solid #16131b;box-shadow:4px 4px 0 #16131b;position:relative;overflow:hidden}
+.cv .stack{box-shadow:4px 4px 0 #16131b,9px 9px 0 var(--yel),12px 12px 0 #16131b}
+.cv b{display:block;margin-top:10px;line-height:1.25;font-size:15px}
+.cv small{color:var(--mut);font-size:13px}
+.prog{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.35)}.prog i{display:block;height:100%;background:var(--yel)}
+.badge{position:absolute;top:6px;right:6px;background:var(--red);color:#fff;font-weight:800;font-size:13px;border-radius:8px;padding:1px 8px}
+.empty{border:3px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mut)}
+.crumb{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.crumb h2{margin:0;flex:1}
+.demo{font-size:13px;color:var(--mut);margin:-6px 0 14px}
+</style>
+<section id="lib">
+  <div class="bar">
+    <input id="q" type="search" placeholder="Buscar na sua estante" aria-label="Buscar na sua estante">
+    <select id="sort" aria-label="Ordenar">
+      <option value="name">Nome A–Z</option><option value="recent">Lidas recentemente</option><option value="added">Adicionadas recentemente</option>
+    </select>
+  </div>
+  <div id="libView"></div>
+</section>
+
+<style>
+.find{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.sbox{background:var(--blue);color:#fff;border-radius:18px;padding:20px;display:grid;gap:12px}
+.sbox h2{margin:0;font-size:34px}
+.sbox form{display:flex;gap:8px;flex-wrap:wrap}
+.sbox input[type=search]{flex:1 1 220px;min-height:48px;border-radius:12px;border:0;padding:0 14px;font-size:16px;color:#16131b;background:#fff}
+.sbox label{display:flex;gap:8px;align-items:center;font-weight:700}
+.sbox input[type=checkbox]{width:22px;height:22px}
+.slinks{display:flex;gap:8px;flex-wrap:wrap}
+.slinks a{background:#fff;color:#16131b;font-weight:800;text-decoration:none;border-radius:10px;padding:10px 14px}
+.srcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.src{border:3px solid #16131b;border-radius:14px;padding:16px;display:grid;gap:8px;align-content:start;background:var(--bg)}
+.src h3{font-size:24px}
+.src p{margin:0;font-size:15px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tags span{font-size:13px;font-weight:700;background:var(--card);border-radius:8px;padding:2px 8px}
+.tags .ok{background:#1f9d55;color:#fff}
+.src a{justify-self:start;background:var(--red);color:#fff;font-weight:800;text-decoration:none;border-radius:10px;padding:10px 14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;counter-reset:s}
+.steps div{background:var(--card);border-radius:14px;padding:14px 14px 14px 58px;position:relative}
+.steps div::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;font:30px Bangers,sans-serif;color:var(--red)}
+.warn{border-left:6px solid var(--red);padding:10px 14px;background:var(--card);border-radius:0 12px 12px 0}
+</style>
+<section id="find" hidden>
+  <div class="find">
+    <div class="sbox">
+      <h2>Ache HQs gratuitas e legais</h2>
+      <form id="sform">
+        <input type="search" id="sq" placeholder="Ex.: Tico-Tico, faroeste, terror" aria-label="O que procurar">
+        <label><input type="checkbox" id="spt" checked> Só em português</label>
+      </form>
+      <div class="slinks" id="slinks"></div>
+    </div>
+    <div class="steps">
+      <div><b>Escolha uma fonte</b><br>Todas abaixo oferecem quadrinhos de domínio público ou com licença aberta.</div>
+      <div><b>Baixe o arquivo</b><br>CBR, CBZ e PDF funcionam. O download acontece no navegador, fora do Nicks.</div>
+      <div><b>Importe no Nicks</b><br>Toque em “+ Importar HQs”. A série e o número da edição são detectados pelo nome do arquivo.</div>
+    </div>
+    <div class="srcs" id="srcs"></div>
+    <p class="warn">Fuja de sites de “scan” com anúncios agressivos: além de não pagarem os autores, costumam esconder downloads falsos e malware.</p>
+  </div>
+</section>
+
+<style>
+.cfg{display:grid;gap:22px;max-width:760px}
+.set{display:grid;gap:16px}
+.set fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+.set legend{font-weight:800;margin-bottom:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:var(--card);font-weight:700;flex:1 1 auto}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sl{display:flex;align-items:center;gap:12px}.sl input{flex:1;accent-color:var(--red);min-height:44px}.sl output{width:3.5em;text-align:right;font-weight:700}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.tg input{width:48px;height:28px;accent-color:var(--red)}
+.tg small{display:block;color:var(--mut)}
+.danger{color:var(--red);border:2px solid var(--red)}
+</style>
+<section id="cfg" hidden>
+  <div class="cfg">
+    <h2>Conforto de leitura</h2>
+    <div class="set" id="setMain"></div>
+    <h2>Armazenamento</h2>
+    <p id="store" style="margin:0">Calculando…</p>
+    <div><button class="ghost danger" id="wipe">Apagar toda a biblioteca</button></div>
+  </div>
+</section>
+</main>
+
+<style>
+#reader{position:fixed;inset:0;z-index:50;background:var(--rbg,#000);display:none;overflow:hidden;touch-action:pan-x pan-y}
+#reader.on{display:block}
+#stage{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;scrollbar-width:none}
+#stage img{display:block;user-select:none;-webkit-user-drag:none;filter:var(--tone);transition:opacity .15s}
+.f-tela #stage img{max-width:100vw;max-height:100dvh}
+.f-largura #stage img{width:100vw;height:auto}
+.f-altura #stage img{height:100dvh;width:auto;max-width:none}
+.f-esticar #stage{overflow:hidden}.f-esticar #stage img{width:100vw;height:100dvh;max-width:none;max-height:none;object-fit:fill}
+.f-esticar #stage.zoom{overflow:auto}
+#stage.zoom img{width:200vw!important;height:auto!important;max-height:none!important;max-width:none!important}
+#stage.zoom{place-items:start}
+.m-webtoon #stage{display:block}
+.m-webtoon #stage img{width:min(100vw,900px);max-width:none;max-height:none;height:auto;margin:0 auto;min-height:40vh;background:#222}
+#blue,#dim{position:absolute;inset:0;pointer-events:none}
+#blue{background:#ff8a00;mix-blend-mode:multiply;opacity:0}
+#dim{background:#000;opacity:0}
+.rui{position:absolute;left:0;right:0;background:rgba(18,16,22,.92);color:#fff;display:flex;align-items:center;gap:6px;padding:6px 8px;transition:transform .2s,opacity .2s;z-index:2}
+.rui.t{top:0;padding-top:max(6px,env(safe-area-inset-top))}.rui.b{bottom:0;flex-wrap:wrap;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#reader.hide .rui.t{transform:translateY(-110%);opacity:0}#reader.hide .rui.b{transform:translateY(110%);opacity:0}
+.rui .tt{flex:1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rui button{color:#fff;font-weight:800;font-size:18px}
+#slider{flex:1 1 160px;accent-color:var(--yel);min-height:44px}
+#pg{font-weight:800;min-width:5.5em;text-align:center}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;padding:18px 16px max(24px,env(safe-area-inset-bottom));z-index:3;transform:translateY(105%);transition:transform .25s}
+#sheet.on{transform:none}
+#sheet .in{max-width:640px;margin:auto}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.zones{position:absolute;inset:0;display:none;pointer-events:none;z-index:1}
+.zones.on{display:grid;grid-template-columns:30% 40% 30%}
+.zones div{display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;border:2px dashed rgba(255,255,255,.6);background:rgba(36,89,214,.35)}
+.zones div:nth-child(2){background:rgba(0,0,0,.25)}
+</style>
+<div id="reader" aria-modal="true" role="dialog" aria-label="Leitor">
+  <div id="stage"></div>
+  <div id="blue"></div><div id="dim"></div>
+  <div class="zones" id="zones"><div id="zL"></div><div>Mostrar controles</div><div id="zR"></div></div>
+  <div class="rui t">
+    <button id="rBack" aria-label="Voltar">←</button>
+    <span class="tt" id="rTitle"></span>
+    <button id="rFull" aria-label="Tela cheia">⛶</button>
+    <button id="rSet" aria-label="Ajustes de leitura">Aa</button>
+  </div>
+  <div class="rui b">
+    <button id="rPrev" aria-label="Página anterior">‹</button>
+    <input type="range" id="slider" min="1" max="1" value="1" aria-label="Ir para página">
+    <span id="pg">1 / 1</span>
+    <button id="rNext" aria-label="Próxima página">›</button>
+  </div>
+  <div id="sheet"><div class="in">
+    <div class="sh"><h2 style="margin:0">Ajustes de leitura</h2><button class="ghost" id="shClose">Fechar</button></div>
+    <div class="set" id="setReader"></div>
+  </div></div>
+</div>
+
+<style>
+dialog{border:3px solid #16131b;border-radius:16px;background:var(--bg);color:var(--ink);padding:20px;width:min(460px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog form{display:grid;gap:12px}
+dialog label{display:grid;gap:4px;font-weight:700}
+dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+.dact{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16131b;color:#fff;border-radius:12px;padding:12px 16px;z-index:90;display:none;gap:12px;align-items:center;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#toast.on{display:flex}#toast button{color:var(--yel);font-weight:800;padding:0 8px}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:95;display:none;place-items:center;color:#fff;font-weight:800;font-size:20px}
+#busy.on{display:grid}
+</style>
+<dialog id="edit">
+  <form method="dialog" id="eform">
+    <h2>Editar HQ</h2>
+    <label>Título<input id="eTitle"></label>
+    <label>Coleção<input id="eSeries" list="seriesList"></label>
+    <datalist id="seriesList"></datalist>
+    <label>Número da edição<input id="eNum" inputmode="numeric"></label>
+    <div class="dact">
+      <button type="button" class="ghost danger" id="eDel">Excluir</button>
+      <span style="display:flex;gap:8px"><button value="cancel" class="ghost">Cancelar</button><button value="ok" class="btn" id="eSave">Salvar</button></span>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden></button></div>
+<div id="busy"><span id="busyMsg">Importando…</span></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nat=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
+
+/* ---------- armazenamento (IndexedDB com reserva em memória) ---------- */
+const mem={comics:new Map(),files:new Map()};
+let idb=null;
+const openDB=()=>new Promise(res=>{try{const r=indexedDB.open('gibiteca',1);r.onupgradeneeded=()=>{r.result.createObjectStore('comics',{keyPath:'id'});r.result.createObjectStore('files',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+const tx=(st,mode,fn)=>new Promise((res,rej)=>{const t=idb.transaction(st,mode),s=t.objectStore(st),r=fn(s);t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error)});
+const DB={
+  all:async st=>idb?(await tx(st,'readonly',s=>s.getAll()))||[]:[...mem[st].values()],
+  get:async(st,id)=>idb?tx(st,'readonly',s=>s.get(id)):mem[st].get(id),
+  put:async(st,v)=>{if(idb){try{return await tx(st,'readwrite',s=>s.put(v))}catch(e){toast('Sem espaço para salvar no navegador.')}}else mem[st].set(v.id,v)},
+  del:async(st,id)=>idb?tx(st,'readwrite',s=>s.delete(id)):mem[st].delete(id)
+};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- preferências ---------- */
+const DEF={mode:'pagina',fit:'tela',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
+const S=Object.assign({},DEF,ls.get('gib-prefs',{}));
+const saveS=()=>ls.set('gib-prefs',S);
+
+/* ---------- bibliotecas externas sob demanda ---------- */
+const loaded={};
+const lib=src=>loaded[src]||(loaded[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Falha ao carregar '+src));document.head.appendChild(s)}));
+const needZip=()=>lib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+const needPdf=async()=>{await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'};
+const IMG=/\.(jpe?g|png|gif|webp|bmp|avif)$/i;
+
+/* ---------- detecção de série e número pelo nome do arquivo ---------- */
+function parseName(fn){
+  let n=fn.replace(/\.[^.]+$/,'').replace(/_/g,' ').replace(/(\w)\.(?=\w)/g,'$1 ').replace(/\b(\d{1,4})\s*(?:de|of|\/)\s*\d{1,4}\b/i,'#$1').replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g,' ').replace(/\s+/g,' ').trim();
+  let num=null,series=n;
+  const k=n.match(/^(.*?)[\s-]*(?:#|n[ºo°]\.?\s*|ed(?:i[cç][aã]o)?\.?\s*|cap(?:[ií]tulo)?\.?\s*|vol(?:ume)?\.?\s*|v)(\d{1,4})\b/i);
+  const t=n.match(/^(.*?)[\s#-]+(\d{1,4})(?:\s*-.*)?$/);
+  if(k&&k[1].trim()){series=k[1];num=+k[2]}else if(t&&t[1].trim()){series=t[1];num=+t[2]}
+  series=series.replace(/[\s#:-]+$/,'').trim()||n;
+  return{title:num!=null?`${series} #${num}`:n,series,num};
+}
+
+/* ---------- abrir arquivos como fonte de páginas ---------- */
+async function sourceFor(c){
+  if(c.type==='demo')return{count:c.pages,get:async i=>demoPage(c.num||1,i,c.pages)};
+  const f=await DB.get('files',c.id);
+  if(!f)throw new Error('Arquivo não encontrado');
+  return c.type==='pdf'?pdfSource(f.blob):c.type==='rar'?rarSource(f.blob):zipSource(f.blob);
+}
+async function zipSource(blob){
+  await needZip();
+  const z=await JSZip.loadAsync(blob);
+  const names=Object.keys(z.files).filter(n=>IMG.test(n)&&!z.files[n].dir&&!/__MACOSX|\/\./.test(n)).sort(nat.compare);
+  const cache={};
+  return{count:names.length,get:i=>cache[i]||(cache[i]=z.file(names[i]).async('blob').then(b=>URL.createObjectURL(b)))};
+}
+const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',avif:'image/avif'};
+async function rarSource(blob){
+  try{await lib('https://cdn.jsdelivr.net/npm/unrarit@0.0.6/dist/unrarit.umd.min.js')}catch(e){await lib('https://unpkg.com/unrarit@0.0.6/dist/unrarit.umd.min.js')}
+  if(!window.unrarit)throw new Error('não consegui carregar o leitor de CBR');
+  const {entries}=await unrarit.unrar(blob);
+  const names=Object.keys(entries).filter(n=>IMG.test(n)&&!entries[n].isDirectory&&!/__MACOSX|(^|\/)\./.test(n)).sort(nat.compare);
+  if(names.some(n=>entries[n].encrypted))throw new Error('protegido por senha');
+  const cache={};
+  return{count:names.length,get:i=>cache[i]||(cache[i]=entries[names[i]].blob(MIME[names[i].split('.').pop().toLowerCase()]).then(b=>URL.createObjectURL(b)))};
+}
+async function pdfSource(blob){
+  await needPdf();
+  const doc=await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;
+  const cache={};
+  return{count:doc.numPages,get:i=>cache[i]||(cache[i]=(async()=>{
+    const p=await doc.getPage(i+1),v0=p.getViewport({scale:1});
+    const w=Math.min(2200,Math.max(innerWidth,innerHeight)*(devicePixelRatio||1)),v=p.getViewport({scale:w/v0.width});
+    const cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
+    await p.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;
+    return URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/jpeg',.9)));
+  })())};
+}
+async function makeCover(url){
+  const im=new Image();im.src=url;await im.decode();
+  const cv=document.createElement('canvas'),w=300;cv.width=w;cv.height=Math.round(w*im.naturalHeight/im.naturalWidth);
+  cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',.72);
+}
+
+/* ---------- HQ de demonstração ---------- */
+const DEMO=[
+ ['Que silêncio… dá pra ouvir as páginas respirando.','Toque na borda direita para virar.'],
+ ['Quem mexeu na coleção do Capitão Trovão?!','As edições estão fora de ordem!'],
+ ['Calma. O Nicks separa tudo por série e número.','Ufa.'],
+ ['Está tarde. Liga o filtro de luz azul, vai.','Botão Aa, lá em cima.'],
+ ['E se eu ler de trás pra frente?','Use o modo Mangá.'],
+ ['Tira longa? Modo Webtoon, rolando pra baixo.','Genial.'],
+ ['Fim da edição!','Continua…']
+];
+function demoPage(issue,i,count){
+  const [a,b]=DEMO[(i+issue*2)%DEMO.length],hue=[8,220,45,280,150,190][(i+issue)%6];
+  const wrap=(s,x,y)=>{const w=s.split(' '),L=[];let l='';for(const t of w){if((l+' '+t).length>22){L.push(l);l=t}else l=(l?l+' ':'')+t}L.push(l);return L.map((t,k)=>`<text x="${x}" y="${y+k*38}" font-size="32" font-family="Nunito,Arial" font-weight="800">${esc(t)}</text>`).join('')};
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#fff"/>
+  <rect x="30" y="30" width="740" height="520" fill="hsl(${hue},75%,62%)" stroke="#16131b" stroke-width="8"/>
+  <circle cx="560" cy="380" r="120" fill="hsl(${hue+30},80%,82%)" stroke="#16131b" stroke-width="8"/><circle cx="525" cy="360" r="14"/><circle cx="600" cy="360" r="14"/><path d="M520 425 q40 30 80 0" stroke="#16131b" stroke-width="8" fill="none"/>
+  <path d="M70 70 h420 a30 30 0 0 1 30 30 v140 a30 30 0 0 1 -30 30 h-260 l-60 60 l10 -60 h-110 a30 30 0 0 1 -30 -30 v-140 a30 30 0 0 1 30 -30z" fill="#fff" stroke="#16131b" stroke-width="6"/>
+  ${wrap(a,95,130)}
+  <rect x="30" y="580" width="360" height="590" fill="hsl(${hue+120},60%,55%)" stroke="#16131b" stroke-width="8"/>
+  <rect x="410" y="580" width="360" height="590" fill="#ffd23f" stroke="#16131b" stroke-width="8"/>
+  <rect x="80" y="760" width="260" height="300" rx="20" fill="#fff" stroke="#16131b" stroke-width="6"/>${wrap(b,100,830)}
+  <text x="590" y="900" text-anchor="middle" font-size="150" font-family="Bangers,Impact" fill="#e2302a" stroke="#16131b" stroke-width="5">${i+1}</text>
+  <text x="590" y="1130" text-anchor="middle" font-size="26" font-family="Nunito,Arial" font-weight="800">Edição ${issue} · pág. ${i+1}/${count}</text></svg>`;
+  return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+
+/* ---------- estado ---------- */
+let comics=[],view={col:null};
+const colOf=c=>c.series||'Sem coleção';
+const pct=c=>c.pages?Math.round(((c.page||0)+1)/c.pages*100):0;
+const done=c=>c.pages&&(c.page||0)>=c.pages-1;
+
+async function load(){comics=await DB.all('comics');render()}
+
+/* ---------- importação ---------- */
+async function importFiles(files){
+  if(!files.length)return;
+  $('busy').classList.add('on');let ok=0,bad=[];
+  for(const [k,f] of [...files].entries()){
+    $('busyMsg').textContent=`Importando ${k+1} de ${files.length}: ${f.name}`;
+    try{
+      const head=new Uint8Array(await f.slice(0,4).arrayBuffer()),sig=String.fromCharCode(...head);
+      let type=sig.startsWith('%PDF')?'pdf':sig.startsWith('PK')?'zip':sig.startsWith('Rar!')?'rar':null;
+            if(!type){bad.push(f.name);continue}
+      const src=type==='pdf'?await pdfSource(f):type==='rar'?await rarSource(f):await zipSource(f);
+      if(!src.count){bad.push(f.name+' (sem imagens)');continue}
+      const p=parseName(f.name),id=(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
+      const c={id,type,title:p.title,series:p.series,num:p.num,pages:src.count,page:0,added:Date.now(),read:0,size:f.size,cover:await makeCover(await src.get(0))};
+      await DB.put('files',{id,blob:f});await DB.put('comics',c);comics.push(c);ok++;
+    }catch(e){console.error(f.name,e);bad.push(f.name+' ('+(/senha|encrypted/i.test(e?.message)?'protegido por senha':(e?.message||'erro desconhecido'))+')')}
+  }
+  $('busy').classList.remove('on');render();
+  toast(`${ok} HQ${ok===1?'':'s'} importada${ok===1?'':'s'}`+(bad.length?`. Não abriu: ${bad.join(', ')}`:''));
+}
+$('impBtn').onclick=()=>$('imp').click();
+$('imp').onchange=e=>{importFiles(e.target.files);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();importFiles(e.dataTransfer.files)});
+
+/* ---------- biblioteca ---------- */
+function card(c,inCol){
+  return`<button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}">
+    <div class="img" style="background-image:url('${c.cover?esc(c.cover):''}')">${done(c)?'<span class="badge">Lida</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>
+    <b>${esc(inCol&&c.num!=null?'#'+c.num+' · '+c.title.replace(/\s#\d+$/,''):c.title)}</b><small>${c.pages} pág.${c.read?' · '+pct(c)+'%':''}</small></button>`;
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase(),sort=$('sort').value,el=$('libView');
+  $('seriesList').innerHTML=[...new Set(comics.map(colOf))].map(s=>`<option value="${esc(s)}">`).join('');
+  if(!comics.length){el.innerHTML=`<div class="empty"><h2>Estante vazia</h2><p>Importe arquivos CBR, CBZ, RAR, ZIP ou PDF, ou veja a aba “Buscar HQs”.</p><button class="btn" id="addDemo">Carregar HQ de demonstração</button></div>`;$('addDemo').onclick=addDemo;return}
+  if(view.col!=null){
+    const list=comics.filter(c=>colOf(c)===view.col).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
+    if(!list.length){view.col=null;return render()}
+    const r=list.filter(done).length;
+    el.innerHTML=`<div class="crumb"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span>${r} de ${list.length} lidas</span></div>
+    ${list.some(c=>c.type==='demo')?'<p class="demo">HQ de demonstração, gerada pelo app.</p>':''}
+    <div class="grid">${list.map(c=>`<div>${card(c,1)}<button class="ghost" style="margin-top:6px;width:100%" data-edit="${esc(c.id)}">Editar</button></div>`).join('')}</div>`;
+    $('up').onclick=()=>{view.col=null;render()};return;
+  }
+  const reading=comics.filter(c=>c.read&&!done(c)).sort((a,b)=>b.read-a.read);
+  const groups={};for(const c of comics){if(q&&!(c.title+' '+colOf(c)).toLowerCase().includes(q))continue;(groups[colOf(c)]??=[]).push(c)}
+  let cols=Object.entries(groups).map(([n,l])=>({n,l:l.sort((a,b)=>(a.num??1e9)-(b.num??1e9)),read:Math.max(0,...l.map(c=>c.read||0)),added:Math.max(...l.map(c=>c.added||0))}));
+  cols.sort(sort==='name'?(a,b)=>nat.compare(a.n,b.n):(a,b)=>b[sort]-a[sort]);
+  el.innerHTML=(reading.length&&!q?`<h2>Continuar lendo</h2><div class="row">${reading.map(c=>card(c)).join('')}</div>`:'')+
+   `<h2>Coleções</h2>`+(cols.length?`<div class="grid">${cols.map(g=>{const r=g.l.filter(done).length;return`<button class="cv" data-col="${esc(g.n)}"><div class="img ${g.l.length>1?'stack':''}" style="background-image:url('${esc(g.l[0].cover||'')}')"><span class="badge">${g.l.length}</span><div class="prog"><i style="width:${Math.round(r/g.l.length*100)}%"></i></div></div><b>${esc(g.n)}</b><small>${g.l.length} ediç${g.l.length>1?'ões':'ão'} · ${r} lida${r===1?'':'s'}</small></button>`}).join('')}</div>`:'<p>Nada encontrado.</p>');
+}
+$('libView').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]'),c=e.target.closest('[data-col]'),ed=e.target.closest('[data-edit]');
+  if(ed)return openEdit(ed.dataset.edit);
+  if(o)return openReader(o.dataset.open);
+  if(c){view.col=c.dataset.col;render();scrollTo(0,0)}
+});
+$('q').oninput=render;$('sort').onchange=render;
+
+async function addDemo(){
+  for(const n of [1,2]){const c={id:'demo-'+n,type:'demo',title:'O Guardião da Estante #'+n,series:'O Guardião da Estante',num:n,pages:7,page:0,read:0,added:Date.now()};c.cover=await makeCover(demoPage(n,0,7));await DB.put('comics',c);comics.push(c)}
+  render();
+}
+
+/* ---------- edição ---------- */
+let editing=null;
+function openEdit(id){editing=comics.find(c=>c.id===id);$('eTitle').value=editing.title;$('eSeries').value=colOf(editing);$('eNum').value=editing.num??'';$('edit').showModal()}
+$('eform').addEventListener('submit',async e=>{
+  if(e.submitter?.value!=='ok'||!editing)return;
+  editing.title=$('eTitle').value.trim()||editing.title;editing.series=$('eSeries').value.trim()||'Sem coleção';
+  const n=parseInt($('eNum').value,10);editing.num=isNaN(n)?null:n;
+  await DB.put('comics',editing);view.col=editing.series;render();
+});
+$('eDel').onclick=async()=>{
+  if(!editing)return;const c=editing;$('edit').close();
+  await DB.del('comics',c.id);await DB.del('files',c.id);comics=comics.filter(x=>x!==c);render();toast(`“${c.title}” excluída`);
+};
+
+/* ---------- busca de fontes ---------- */
+const SRC=[
+ {n:'Internet Archive',u:'https://archive.org/search?query=quadrinhos',d:'Acervo enorme com gibis, revistas e álbuns digitalizados, incluindo material em português.',t:['Domínio público e acervos','PDF · CBZ','Sem cadastro'],pt:1},
+ {n:'Hemeroteca Digital Brasileira',u:'https://bndigital.bn.gov.br/hemeroteca-digital/',d:'Da Biblioteca Nacional. Revistas históricas brasileiras, como O Tico-Tico, a primeira revista de quadrinhos do país.',t:['Biblioteca Nacional','Leitura online','Sem cadastro'],pt:1},
+ {n:'Pepper&Carrot',u:'https://www.peppercarrot.com/',d:'Webcomic de fantasia de David Revoy, com tradução para português e arquivos liberados para baixar.',t:['Creative Commons','Imagens · PDF','Sem cadastro'],pt:1},
+ {n:'Digital Comic Museum',u:'https://digitalcomicmuseum.com/',d:'Quadrinhos americanos da Era de Ouro que caíram em domínio público. Em inglês.',t:['Domínio público','CBZ · CBR','Cadastro gratuito'],pt:0},
+ {n:'Comic Book Plus',u:'https://comicbookplus.com/',d:'Grande biblioteca de HQs antigas, majoritariamente em inglês, com algum material em outros idiomas.',t:['Domínio público','CBZ · PDF','Sem cadastro'],pt:0}
+];
+function renderFind(){
+  const pt=$('spt').checked,q=$('sq').value.trim();
+  $('srcs').innerHTML=SRC.filter(s=>!pt||s.pt).map(s=>`<article class="src"><h3>${esc(s.n)}</h3><div class="tags">${s.t.map((t,i)=>`<span class="${i?'':'ok'}">${esc(t)}</span>`).join('')}${s.pt?'<span>Tem português</span>':'<span>Inglês</span>'}</div><p>${esc(s.d)}</p><a href="${esc(s.u)}" target="_blank" rel="noopener">Abrir ${esc(s.n)}</a></article>`).join('');
+  const term=q||'quadrinhos OR gibi OR "história em quadrinhos"';
+  const ia='https://archive.org/search?query='+encodeURIComponent(term+(pt?' AND language:(Portuguese OR Português OR por)':''));
+  const g='https://www.google.com/search?q='+encodeURIComponent((q||'quadrinhos')+' (cbz OR pdf) "domínio público"');
+  $('slinks').innerHTML=`<a href="${esc(ia)}" target="_blank" rel="noopener">Procurar no Internet Archive</a><a href="${esc(g)}" target="_blank" rel="noopener">Procurar no Google (domínio público)</a>`;
+}
+$('sform').addEventListener('submit',e=>e.preventDefault());
+$('sq').oninput=renderFind;$('spt').onchange=renderFind;
+
+/* ---------- painel de ajustes (reaproveitado) ---------- */
+const OPT={
+ mode:['Modo de leitura',[['pagina','Página →'],['manga','Mangá ←'],['webtoon','Webtoon ↓']]],
+ fit:['Ajuste da página',[['tela','Inteira'],['esticar','Preencher tela'],['largura','Largura'],['altura','Altura']]],
+ tone:['Tom da imagem',[['normal','Normal'],['sepia','Sépia'],['cinza','Cinza'],['contraste','Contraste']]],
+ bg:['Fundo',[['preto','Preto'],['cinza','Cinza'],['branco','Branco']]]
+};
+const SL={blue:['Filtro de luz azul','Deixa a tela mais quente à noite'],dim:['Escurecer (modo noturno)','Reduz o brilho além do mínimo do aparelho']};
+const TG={edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar',''],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave entre páginas','']};
+function setHTML(){
+  return Object.entries(OPT).map(([k,[l,o]])=>`<fieldset><legend>${l}</legend><div class="seg">${o.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}</div></fieldset>`).join('')+
+  Object.entries(SL).map(([k,[l,h]])=>`<fieldset><legend>${l}</legend><div class="sl"><input type="range" min="0" max="80" step="5" data-k="${k}" value="${S[k]}" aria-label="${l}"><output>${S[k]}%</output></div><small style="color:var(--mut)">${h}</small></fieldset>`).join('')+
+  Object.entries(TG).map(([k,[l,h]])=>`<label class="tg"><span>${l}${h?`<small>${h}</small>`:''}</span><input type="checkbox" data-k="${k}" ${S[k]?'checked':''}></label>`).join('');
+}
+function drawSets(){$('setMain').innerHTML=setHTML();$('setReader').innerHTML=setHTML()}
+for(const box of ['setMain','setReader']){
+  $(box).addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const prev=S.mode;S[b.dataset.k]=b.dataset.v;saveS();drawSets();applyS(prev!==S.mode)});
+  $(box).addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;S[t.dataset.k]=t.type==='checkbox'?t.checked:+t.value;if(t.nextElementSibling)t.nextElementSibling.textContent=t.value+'%';saveS();applyS();if(box==='setMain')$('setReader').innerHTML=setHTML();else $('setMain').innerHTML=setHTML()});
+}
+
+/* ---------- leitor ---------- */
+const R=$('reader'),st=$('stage');
+let cur=null,src=null,idx=0,hideT=null,wl=null,io=null;
+const TONES={normal:'none',sepia:'sepia(.55) brightness(.97)',cinza:'grayscale(1)',contraste:'contrast(1.25) saturate(1.1)'};
+const BGS={preto:'#000',cinza:'#3a3a40',branco:'#fff'};
+function applyS(rebuild){
+  R.className=(R.classList.contains('on')?'on ':'')+(R.classList.contains('hide')?'hide ':'')+'m-'+S.mode+' f-'+S.fit;
+  R.style.setProperty('--tone',TONES[S.tone]);R.style.setProperty('--rbg',BGS[S.bg]);
+  $('blue').style.opacity=S.blue/100*.55;$('dim').style.opacity=S.dim/100;
+  const rtl=S.mode==='manga'!==S.swap;$('zL').textContent=S.mode==='webtoon'?'Subir':rtl?'Avançar':'Voltar';$('zR').textContent=S.mode==='webtoon'?'Descer':rtl?'Voltar':'Avançar';
+  if(rebuild&&cur)build();
+}
+async function openReader(id){
+  cur=comics.find(c=>c.id===id);if(!cur)return;
+  $('busy').classList.add('on');$('busyMsg').textContent='Abrindo…';
+  try{src=await sourceFor(cur)}catch(e){$('busy').classList.remove('on');return toast('Não foi possível abrir esta HQ.')}
+  $('busy').classList.remove('on');
+  idx=Math.min(cur.page||0,src.count-1);$('rTitle').textContent=cur.title;
+  $('slider').max=src.count;R.classList.add('on');applyS();build();showUI();
+  document.body.style.overflow='hidden';
+  if(S.wake)try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+  if(!ls.get('gib-zones',0)){ls.set('gib-zones',1);$('zones').classList.add('on');setTimeout(()=>$('zones').classList.remove('on'),2600)}
+}
+function closeReader(){imm=false;R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});render()}
+function build(){
+  io?.disconnect();st.classList.remove('zoom');
+  if(S.mode==='webtoon'){
+    st.innerHTML=Array.from({length:src.count},(_,i)=>`<img data-i="${i}" alt="Página ${i+1}">`).join('');
+    const imgs=[...st.querySelectorAll('img')];
+    io=new IntersectionObserver(es=>{for(const e of es){const im=e.target,i=+im.dataset.i;if(e.isIntersecting&&!im.src)src.get(i).then(u=>im.src=u);if(e.isIntersecting&&e.intersectionRatio>0)setIdx(i,true)}},{root:st,rootMargin:'1200px 0px'});
+    const vis=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)setIdx(+e.target.dataset.i,true)},{root:st,threshold:.5});
+    imgs.forEach(im=>{io.observe(im);vis.observe(im)});
+    const prevIo=io;io={disconnect(){prevIo.disconnect();vis.disconnect()}};
+    requestAnimationFrame(()=>imgs[idx]?.scrollIntoView());
+  }else{st.innerHTML='<img id="pimg" alt="">';show()}
+  updUI();
+}
+async function show(){
+  const im=$('pimg');if(!im)return;
+  if(S.anim)im.style.opacity=.25;
+  const i=idx,u=await src.get(i);if(i!==idx)return;
+  im.src=u;im.alt='Página '+(i+1);await im.decode?.().catch(()=>{});im.style.opacity=1;st.scrollTo(0,0);
+  for(const k of [1,2])if(idx+k<src.count)src.get(idx+k);
+  save();
+}
+function setIdx(i,fromScroll){idx=Math.max(0,Math.min(src.count-1,i));updUI();if(fromScroll)save();}
+let sT=null;
+function save(){clearTimeout(sT);sT=setTimeout(()=>{cur.page=idx;cur.read=Date.now();DB.put('comics',cur)},400)}
+function updUI(){$('slider').value=idx+1;$('pg').textContent=`${idx+1} / ${src.count}`}
+function go(d){
+  if(S.mode==='webtoon'){st.scrollBy({top:d*st.clientHeight*.85,behavior:S.anim?'smooth':'auto'});return}
+  const n=idx+d;
+  if(n>=src.count){save();cur.page=src.count-1;return endOf()}
+  if(n<0)return toast('Esta é a primeira página.');
+  idx=n;updUI();show();
+}
+function endOf(){
+  const list=comics.filter(c=>colOf(c)===colOf(cur)).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
+  const nx=list[list.indexOf(cur)+1];
+  if(nx)toast(`Fim! Próxima: ${nx.title}`,'Ler agora',()=>openReader(nx.id));else toast('Fim da coleção!');
+}
+function showUI(){R.classList.remove('hide');clearTimeout(hideT);if(S.autohide||imm)hideT=setTimeout(()=>{if(!$('sheet').classList.contains('on'))R.classList.add('hide')},3000)}
+function toggleUI(){R.classList.contains('hide')?showUI():(R.classList.add('hide'),clearTimeout(hideT))}
+function zoomAt(e){
+  if(S.mode==='webtoon')return;
+  const on=st.classList.toggle('zoom');
+  if(on){const r=st.getBoundingClientRect();requestAnimationFrame(()=>st.scrollTo((e.clientX-r.left)/r.width*(st.scrollWidth-st.clientWidth),(e.clientY-r.top)/r.height*(st.scrollHeight-st.clientHeight)))}
+}
+let p0=null,lastTap=0,tapT=null;
+st.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY,t:Date.now()}});
+st.addEventListener('pointerup',e=>{
+  if(!p0)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y,dt=Date.now()-p0.t;p0=null;
+  const rtl=S.mode==='manga'!==S.swap,zoomed=st.classList.contains('zoom');
+  if(S.swipe&&!zoomed&&S.mode!=='webtoon'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&dt<600){go((dx<0)!==rtl?1:-1);return}
+  if(Math.abs(dx)>10||Math.abs(dy)>10)return;
+  const x=e.clientX/innerWidth,now=Date.now();
+  if(now-lastTap<300){clearTimeout(tapT);lastTap=0;zoomAt(e);return}
+  lastTap=now;
+  if(S.edges&&!zoomed&&(x<.3||x>.7)){lastTap=0;const fwd=(x>.7)!==rtl;go(S.mode==='webtoon'?(x>.7?1:-1):fwd?1:-1);return}
+  tapT=setTimeout(toggleUI,300);
+});
+$('rBack').onclick=closeReader;
+$('rPrev').onclick=()=>{go(S.mode==='manga'?1:-1);showUI()};
+$('rNext').onclick=()=>{go(S.mode==='manga'?-1:1);showUI()};
+$('slider').oninput=e=>{const i=e.target.value-1;if(S.mode==='webtoon'){st.querySelectorAll('img')[i]?.scrollIntoView();setIdx(i,true)}else{idx=i;updUI();show()}showUI()};
+$('rSet').onclick=()=>{$('sheet').classList.add('on');clearTimeout(hideT)};
+$('shClose').onclick=()=>{$('sheet').classList.remove('on');showUI()};
+let imm=false;
+function setImm(on){imm=on;$('rFull').setAttribute('aria-pressed',on);if(on){R.classList.add('hide');clearTimeout(hideT);toast('Modo imersivo: toque no centro da tela para ver os controles.')}else showUI()}
+$('rFull').onclick=async()=>{
+  const fsEl=document.fullscreenElement||document.webkitFullscreenElement;
+  if(fsEl){try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}return}
+  if(imm)return setImm(false);
+  const req=R.requestFullscreen||R.webkitRequestFullscreen;
+  if(req&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){try{await req.call(R);return}catch(e){}}
+  setImm(true);
+};
+addEventListener('keydown',e=>{
+  if(!R.classList.contains('on'))return;
+  const rtl=S.mode==='manga';
+  if(e.key==='ArrowRight'){go(rtl?-1:1)}else if(e.key==='ArrowLeft'){go(rtl?1:-1)}else if(e.key===' '||e.key==='PageDown'){e.preventDefault();go(1)}else if(e.key==='PageUp')go(-1);else if(e.key==='Escape')closeReader();else if(e.key==='f')$('rFull').click();
+});
+
+/* ---------- abas, avisos, armazenamento ---------- */
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='cfg')storeInfo()});
+let toT=null;
+function toast(m,act,fn){$('tMsg').textContent=m;const a=$('tAct');a.hidden=!act;if(act){a.textContent=act;a.onclick=()=>{$('toast').classList.remove('on');fn()}}$('toast').classList.add('on');clearTimeout(toT);toT=setTimeout(()=>$('toast').classList.remove('on'),act?7000:4500)}
+async function storeInfo(){
+  const mb=comics.reduce((s,c)=>s+(c.size||0),0)/1048576;
+  let q='';try{const e=await navigator.storage?.estimate();if(e)q=` Espaço disponível estimado: ${(e.quota/1073741824).toFixed(1)} GB.`}catch(e){}
+  $('store').textContent=(idb?`${comics.length} HQs salvas neste navegador, ocupando ${mb.toFixed(1)} MB.`:'Este navegador não permite salvar: as HQs ficam só até fechar a página.')+q;
+}
+let wipeArm=0;
+$('wipe').onclick=async()=>{
+  if(!wipeArm){wipeArm=1;$('wipe').textContent='Toque de novo para confirmar';setTimeout(()=>{wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca'},4000);return}
+  for(const c of comics){await DB.del('comics',c.id);await DB.del('files',c.id)}
+  comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
+};
+
+drawSets();renderFind();applyS();
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instBtn').hidden=false});
+$('instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('instBtn').hidden=true};
+addEventListener('appinstalled',()=>{$('instBtn').hidden=true;toast('Nicks instalado na tela inicial!')});
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+openDB().then(db=>{idb=db;load()});
+}
+</script>
+</body>
+</html>
