@@ -353,6 +353,13 @@ h2{font-size:30px;margin:8px 0 12px}
     <div class="cfgHero"><div><h2>Ajustes</h2><p>Deixe o Nicks do seu jeito</p></div><img src="img/nick-guia.png" alt=""></div>
 
     <div class="grp">
+      <h3 class="gh">Seu progresso</h3>
+      <div class="gcard">
+        <button class="srow" id="statOpen2"><span class="ri"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="rt"><b>Estatísticas de leitura</b><small id="statSum2">Páginas, tempo, calendário e sequência</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="grp">
       <h3 class="gh">Aparência</h3>
       <div class="gcard">
         <button class="drawer srow" id="lookOpen"><span class="dsw" id="lookSw"></span><span class="dtx rt"><b>Tema e visual</b><small id="lookSum"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -560,6 +567,59 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
       <fieldset><legend>Capas na estante</legend><div class="seg"><button type="button" data-look="cv" data-v="gibi">Moldura de gibi</button><button type="button" data-look="cv" data-v="simples">Simples</button></div></fieldset>
     </div>
   </div>
+</div>
+<style>
+#statPg{position:fixed;inset:0;z-index:70;background:var(--bg);overflow:auto;display:none;padding-bottom:40px}
+#statPg.on{display:block;animation:pgin .28s cubic-bezier(.2,1,.4,1)}
+.stHero{display:flex;align-items:center;gap:6px;background:var(--red);color:#fff;border:3px solid #16131b;border-radius:22px;padding:14px 16px;box-shadow:5px 5px 0 #16131b;background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px}
+.stHero img{width:96px;height:96px;object-fit:contain;flex:none;margin:-14px -4px -14px -8px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3));animation:nkfl 2.4s ease-in-out infinite alternate}
+.stHero b{display:block;font:30px/1 Bangers,Impact,sans-serif;letter-spacing:.02em;text-shadow:2px 2px 0 #16131b}
+.stHero span{display:block;font-weight:700;font-size:14.5px;margin-top:4px;opacity:.95}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{--c:var(--blue);position:relative;border:3px solid #16131b;border-radius:18px;padding:12px 10px 10px;background:color-mix(in srgb,var(--c) 14%,var(--bg));box-shadow:3px 3px 0 #16131b;overflow:hidden}
+.tile b{display:block;font:36px/1 Bangers,Impact,sans-serif;letter-spacing:.02em;color:var(--c)}
+.tile small{display:block;margin-top:6px;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);line-height:1.25}
+.tile svg{position:absolute;right:8px;top:10px;width:22px;height:22px;fill:none;stroke:var(--c);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.tile.lg b{font-size:26px;padding-top:6px}
+.tile.t2{--c:#1f9d55}.tile.t3{--c:#ff8a3d}.tile.t4{--c:var(--red)}.tile.t5{--c:#d4a106}.tile.t6{--c:#e84393}
+:root[data-th=manga] .tile.t4{--c:#e2302a}
+.stCard{background:var(--card);border-radius:20px;padding:16px}
+.stCard h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:24px;margin:0 0 12px}
+.stCard h3 small{display:block;font:700 13.5px Nunito,sans-serif;color:var(--mut);letter-spacing:0;margin-top:2px}
+.stCard h3 em{font-style:normal;color:var(--red);font-size:28px}
+:root[data-th=manga] .stCard h3 em{color:var(--ink)}
+.calH{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calH b{font:24px Bangers,Impact,sans-serif;letter-spacing:.03em}
+.calH button{width:44px;padding:0;font-size:22px;font-weight:800;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.calH button:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .wd{text-align:center;font-size:12px;font-weight:800;color:var(--mut);padding-bottom:2px}
+.cal button{min-height:0;aspect-ratio:1/1.15;padding:5px 0 0 7px;border-radius:11px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--mut);position:relative}
+.cal button.on{background:var(--yel);color:#16131b;box-shadow:inset 0 0 0 2px #16131b}
+.cal button.on i{font-style:normal;font-size:11px;font-weight:800;align-self:center;margin:0 0 4px -7px;background:#16131b;color:var(--yel);border-radius:6px;padding:0 5px;line-height:1.5}
+.cal button.today{outline:3px solid var(--red);outline-offset:-1px}
+.cal button.sel{transform:scale(1.06);box-shadow:inset 0 0 0 2px #16131b,0 4px 10px rgba(0,0,0,.25)}
+.cal button.fut{opacity:.45}
+.calD{margin:12px 2px 0;font-weight:700;color:var(--mut);font-size:14.5px;min-height:1.5em}
+.calD b{color:var(--ink)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:140px}
+.bars i{flex:1;min-width:0;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--ink) 8%,transparent);height:100%;position:relative;overflow:hidden}
+.bars i u{position:absolute;left:0;right:0;bottom:0;background:var(--red);border-radius:5px 5px 2px 2px;text-decoration:none}
+.bars i.td{box-shadow:inset 0 0 0 2px var(--red)}
+.bx{display:flex;gap:3px;margin-top:6px}.bx span{flex:1;font-size:11.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:visible}
+.bars.m{gap:8px;height:150px}.bars.m i{border-radius:10px}.bars.m i u{background:var(--blue);border-radius:10px}
+.bars.m i s{position:absolute;left:0;right:0;text-align:center;font:18px Bangers,Impact,sans-serif;text-decoration:none;color:var(--ink);z-index:1}
+.bx.m{gap:8px}.bx.m span{text-align:center;text-transform:capitalize;font-size:13px}
+.stNote{text-align:center;color:var(--mut);font-size:13px;font-weight:600;margin:0 10px}
+.stBan{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--yel);color:#16131b;border:3px solid #16131b;border-radius:18px;padding:10px 14px;box-shadow:4px 4px 0 #16131b;margin-bottom:22px;min-height:64px}
+.stBan .fl{font-size:30px;line-height:1}
+.stBan>span:not(.fl){flex:1;display:grid}.stBan b{font-size:17px;font-weight:800}.stBan small{font-weight:700;opacity:.8}
+.stBan svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:360px){.tile b{font-size:30px}.tile small{font-size:10.5px}}
+</style>
+<div id="statPg" role="dialog" aria-modal="true" aria-labelledby="statT">
+  <div class="pgh"><button class="ghost" id="statBack" aria-label="Voltar">←</button><h2 id="statT">Estatísticas</h2></div>
+  <div class="pgb" id="statBody"></div>
 </div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden></button></div>
 <div id="busy"><span id="busyMsg">Abrindo…</span></div>
@@ -902,7 +962,7 @@ function askFinished(c,p){
 }
 $('finQ').addEventListener('close',async()=>{
   if(!finT)return;const {c,p}=finT;finT=null;
-  if($('finQ').returnValue==='undo'){c.finished=false;c.finishedAt=null;c.page=p}else{c.page=c.pages-1}
+  if($('finQ').returnValue==='undo'){c.finished=false;c.finishedAt=null;c.page=p;delete FIN[c.id];ls.set('nicks-fin',FIN)}else{c.page=c.pages-1}
   await DB.put('comics',c);render();renderCont();
 });
 async function addDemo(){
@@ -1006,6 +1066,7 @@ async function openReader(id){
   if(done(cur)&&!cur.finished){cur.finished=true;cur.finishedAt=cur.finishedAt||cur.read||Date.now()}
   sess={open:Date.now(),wasDone:done(cur),turned:0,justDone:false};
   idx=cur.finished?0:Math.min(cur.page||0,src.count-1);$('rTitle').textContent=cur.title;
+  sess.max=idx;sess.lastAct=Date.now();clearInterval(tick);tick=setInterval(()=>{if(sess&&!document.hidden&&Date.now()-sess.lastAct<180000)logAdd('s',15)},15000);
   if(cur.finished)toast('Você já leu esta HQ: abrindo do início.');
   $('slider').max=src.count;R.classList.add('on');applyS();build();showUI();
   try{if(!history.state?.r)history.pushState({r:1},'')}catch(e){}
@@ -1013,14 +1074,21 @@ async function openReader(id){
   if(S.wake)try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   if(!ls.get('gib-zones',0)){ls.set('gib-zones',1);$('zones').classList.add('on');setTimeout(()=>$('zones').classList.remove('on'),2600)}
 }
-let sess=null;
+let sess=null,tick=null;
+R.addEventListener('pointerdown',()=>{if(sess)sess.lastAct=Date.now()},{passive:true});
+/* ---------- registro de leitura (estatísticas) ---------- */
+const LOG=ls.get('nicks-log',{}),FIN=ls.get('nicks-fin',{});
+const dk=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function logAdd(k,n){if(!cur||cur.type==='demo'||!n)return;const o=LOG[dk()]||(LOG[dk()]={p:0,s:0});o[k]=(o[k]||0)+n;ls.set('nicks-log',LOG)}
+function logFin(c){if(!c||c.type==='demo')return;FIN[c.id]=c.finishedAt||Date.now();ls.set('nicks-fin',FIN)}
+function trackPg(){if(!sess)return;sess.lastAct=Date.now();if(idx>sess.max){logAdd('p',idx-sess.max);sess.max=idx}}
 function closeReader(fromPop){
   if(fromPop!==true&&history.state?.r){try{history.back();return}catch(e){}}
   if(cur&&sess&&cur.finished&&!sess.justDone&&src&&idx<src.count-1){
     const quick=Date.now()-sess.open<15000&&sess.turned<=3;
     if(!quick){const c=cur,p=idx;setTimeout(()=>askFinished(c,p),300)}
   }
-  sess=null;
+  sess=null;clearInterval(tick);
   imm=false;setTimeout(renderCont);if(cur?.type==='demo')setTimeout(()=>removeDemos(),350);R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
 function build(){
   io?.disconnect();Z.z=1;
@@ -1046,13 +1114,13 @@ async function show(){
 function setIdx(i,fromScroll){const o=idx;idx=Math.max(0,Math.min(src.count-1,i));if(sess&&o!==idx)sess.turned++;updUI();if(fromScroll)save();}
 let sT=null;
 function save(){
-  if(cur&&src&&idx>=src.count-1&&!cur.finished){cur.finished=true;cur.finishedAt=Date.now();if(sess)sess.justDone=true}
+  if(cur&&src&&idx>=src.count-1&&!cur.finished){cur.finished=true;cur.finishedAt=Date.now();if(sess)sess.justDone=true;logFin(cur)}
   clearTimeout(sT);sT=setTimeout(()=>{if(!cur)return;cur.page=idx;cur.read=Date.now();DB.put('comics',cur)},400)}
-function updUI(){$('slider').value=idx+1;$('pg').textContent=`${idx+1} / ${src.count}`}
+function updUI(){trackPg();$('slider').value=idx+1;$('pg').textContent=`${idx+1} / ${src.count}`}
 function go(d){
   if(S.mode==='webtoon'){st.scrollBy({top:d*st.clientHeight*.85,behavior:S.anim?'smooth':'auto'});return}
   const n=idx+d;
-  if(n>=src.count){save();cur.page=src.count-1;if(!cur.finished){cur.finished=true;cur.finishedAt=Date.now();if(sess)sess.justDone=true;DB.put('comics',cur)}return endOf()}
+  if(n>=src.count){if(sess&&sess.max<src.count){logAdd('p',src.count-sess.max);sess.max=src.count}save();cur.page=src.count-1;if(!cur.finished){cur.finished=true;cur.finishedAt=Date.now();if(sess)sess.justDone=true;logFin(cur);DB.put('comics',cur)}return endOf()}
   if(n<0)return toast('Esta é a primeira página.');
   idx=n;if(sess)sess.turned++;updUI();show();
 }
@@ -1188,16 +1256,105 @@ function bigCard(c){
 }
 const smallRow=(c,n,fin)=>`<button class="histRow" data-open="${esc(c.id)}"><span class="hn">${fin?'✓':n}</span><span class="img" style="background-image:url('${esc(c.cover||'')}')"></span><span class="hi"><b>${esc(c.title)}</b><small>${fin?'Leitura finalizada · 100%':`Página ${(c.page||0)+1} de ${c.pages} · ${pct(c)}%`}</small><small class="ht">${fin?'Terminada '+hora(c.finishedAt||c.read):hora(c.read)}</small></span></button>`;
 function renderCont(){
-  const all=comics.filter(c=>c.read).sort((a,b)=>b.read-a.read),el=$('contView');
-  if(!all.length){el.innerHTML='<div style="text-align:center;padding:8px 0"><img class="nick" src="img/nick-guia.png" alt="Nick, o mascote, apontando" width="190" height="190"><div class="speech">Você ainda não leu nenhuma HQ. Abra uma na Estante que eu guardo a página pra você!</div></div>';return}
+  const all=comics.filter(c=>c.read).sort((a,b)=>b.read-a.read),el=$('contView');const ban=statBanner();
+  if(!all.length){el.innerHTML=ban+'<div style="text-align:center;padding:8px 0"><img class="nick" src="img/nick-guia.png" alt="Nick, o mascote, apontando" width="190" height="190"><div class="speech">Você ainda não leu nenhuma HQ. Abra uma na Estante que eu guardo a página pra você!</div></div>';return}
   const lendo=all.filter(c=>!done(c)),fin=all.filter(done).sort((a,b)=>(b.finishedAt||b.read)-(a.finishedAt||a.read));
   const top=lendo.slice(0,5),rest=lendo.slice(5);
-  el.innerHTML=(top.length?`<div class="bigs">${top.map(bigCard).join('')}</div>`:'<p class="demo">Nenhuma HQ em andamento. Que tal começar uma nova?</p>')+
+  el.innerHTML=ban+(top.length?`<div class="bigs">${top.map(bigCard).join('')}</div>`:'<p class="demo">Nenhuma HQ em andamento. Que tal começar uma nova?</p>')+
     (rest.length?`<h2 style="margin-top:26px">Leituras anteriores</h2><div class="hist">${rest.map((c,i)=>smallRow(c,i+6)).join('')}</div>`:'')+
     (fin.length?`<h2 style="margin-top:26px">Leituras finalizadas</h2><div class="hist">${fin.map(c=>smallRow(c,0,1)).join('')}</div>`:'');
 }
-$('contView').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openReader(o.dataset.open)});
+$('contView').addEventListener('click',e=>{if(e.target.closest('#statOpen'))return openStats();const o=e.target.closest('[data-open]');if(o)openReader(o.dataset.open)});
 document.querySelector('.dock').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;scrollTo({top:0,behavior:'smooth'});document.querySelectorAll('.dock [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='cfg')storeInfo();if(b.dataset.tab==='cont')renderCont();if(b.dataset.tab==='lib')render()});
+
+/* ---------- tela de estatísticas ---------- */
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function statData(){
+  const real=comics.filter(c=>c.type!=='demo');
+  const fin=Object.assign({},FIN);for(const c of real)if(done(c)&&c.finishedAt&&!fin[c.id])fin[c.id]=c.finishedAt;
+  const act=new Set(Object.entries(LOG).filter(([,o])=>o.p>0||o.s>=60).map(([d])=>d));
+  for(const c of real)if(c.read)act.add(dk(c.read));
+  for(const t of Object.values(fin))act.add(dk(t));
+  const finDay={};for(const t of Object.values(fin)){const k=dk(t);finDay[k]=(finDay[k]||0)+1}
+  let streak=0;const d=new Date();if(!act.has(dk(d)))d.setDate(d.getDate()-1);
+  while(act.has(dk(d))){streak++;d.setDate(d.getDate()-1)}
+  const ds=[...act].sort();let best=0,run=0,prev=null;
+  for(const k of ds){const t=new Date(k+'T12:00');run=prev&&Math.round((t-prev)/864e5)===1?run+1:1;best=Math.max(best,run);prev=t}
+  const pages=Object.values(LOG).reduce((s,o)=>s+(o.p||0),0),secs=Object.values(LOG).reduce((s,o)=>s+(o.s||0),0);
+  return{real,fin,act,finDay,streak,best:Math.max(best,streak),pages,secs,
+    done:real.filter(done).length,going:real.filter(c=>c.read&&!done(c)).length};
+}
+const tempo=s=>{const m=Math.round(s/60);if(m<60)return m+'m';const h=Math.floor(m/60);return h+'h'+(m%60?' '+(m%60)+'m':'')};
+function statBanner(){
+  const D=statData();if(!D.real.length)return'';
+  const w=Object.entries(LOG).filter(([k])=>k>=dk(Date.now()-6*864e5)).reduce((s,[,o])=>s+(o.p||0),0);
+  return`<button class="stBan" id="statOpen"><span class="fl" aria-hidden="true">${D.streak?'🔥':'📊'}</span><span><b>${D.streak?`${D.streak} ${D.streak===1?'dia seguido':'dias seguidos'} lendo!`:'Suas estatísticas de leitura'}</b><small>${w} ${w===1?'página':'páginas'} na semana · ver tudo</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+}
+const SV={
+ lib:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15-3.5 1z"/>',
+ ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/>',
+ go:'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',
+ pg:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>',
+ tm:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ fire:'<path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.4-6-4-8 0 2.5-1.3 4-3 4 .5-3-1-6.5-4-9 0 4-4 6.5-4 12 0 4.2 3.5 8 8 8z"/>'
+};
+let calM=null,calSel=null;
+function nickFala(D){
+  if(!D.real.length)return['Bora começar?','Importe uma HQ e eu conto cada página que você ler.'];
+  if(D.streak>=7)return[`${D.streak} dias sem parar!`,'Você é um leitor lendário. O Nick tá impressionado!'];
+  if(D.streak>=2)return[`${D.streak} dias seguidos!`,`Leia hoje também e chegue a ${D.streak+1}. Seu recorde é ${D.best}.`];
+  if(D.act.has(dk()))return['Leu hoje, boa!','Volte amanhã para começar uma sequência de dias.'];
+  return['Que tal ler hoje?',D.best?`Seu recorde é de ${D.best} ${D.best===1?'dia':'dias'} seguidos.`:'Cada dia lendo vira uma chama 🔥 na sua sequência.'];
+}
+function renderStats(){
+  const D=statData(),now=new Date();
+  if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);
+  const [t1,t2]=nickFala(D);
+  const tile=(cl,v,l,ic)=>`<div class="tile ${cl}${String(v).length>4?' lg':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${SV[ic]}</svg><b>${v}</b><small>${l}</small></div>`;
+  // calendário
+  const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate();
+  let cal=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(first);
+  for(let i=1;i<=nd;i++){const k=dk(new Date(y,m,i)),o=LOG[k],on=D.act.has(k),p=o?.p||0;
+    cal+=`<button data-d="${k}" class="${on?'on':''}${k===dk()?' today':''}${k===calSel?' sel':''}${k>dk()?' fut':''}" aria-label="${i} de ${MES[m]}${on?', dia de leitura':''}">${i}${on?`<i>${p||'✓'}</i>`:''}</button>`}
+  const isNow=y===now.getFullYear()&&m===now.getMonth();
+  let det='Toque em um dia para ver os detalhes.';
+  if(calSel){const o=LOG[calSel]||{},dt=new Date(calSel+'T12:00'),f=D.finDay[calSel]||0;
+    det=D.act.has(calSel)?`<b>${dt.getDate()} de ${MES[dt.getMonth()]}:</b> ${o.p||0} ${o.p===1?'página':'páginas'} · ${tempo(o.s||0)} de leitura${f?` · ${f} ${f===1?'HQ terminada':'HQs terminadas'} 🏆`:''}`:`<b>${dt.getDate()} de ${MES[dt.getMonth()]}:</b> nenhuma leitura neste dia.`}
+  // 30 dias
+  const days=[...Array(30)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-29+i);return d});
+  const pv=days.map(d=>LOG[dk(d)]?.p||0),mx=Math.max(1,...pv),p30=pv.reduce((a,b)=>a+b,0);
+  const bars=pv.map((v,i)=>`<i class="${i===29?'td':''}" title="${days[i].getDate()}/${days[i].getMonth()+1}: ${v} pág."><u style="height:${v?Math.max(6,v/mx*100):0}%"></u></i>`).join('');
+  const bx=days.map((d,i)=>`<span>${i%5===0||i===29?d.getDate():''}</span>`).join('');
+  // 6 meses
+  const ms=[...Array(6)].map((_,i)=>new Date(now.getFullYear(),now.getMonth()-5+i,1));
+  const mv=ms.map(d=>Object.values(D.fin).filter(t=>{const x=new Date(t);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()}).length);
+  const mm=Math.max(1,...mv),m6=mv.reduce((a,b)=>a+b,0);
+  const mbars=mv.map(v=>{const h=v?Math.max(10,v/mm*100):0;return`<i><u style="height:${h}%"></u>${v?`<s style="${h>78?`top:4px;color:#fff`:`bottom:calc(${h}% + 2px)`}">${v}</s>`:''}</i>`}).join('');
+  $('statBody').innerHTML=`
+    <div class="stHero"><img src="img/nick-voando.png" alt=""><div><b>${t1}</b><span>${t2}</span></div></div>
+    <div class="tiles">
+      ${tile('t1',D.real.length,'HQs na estante','lib')}${tile('t2',D.done,'Concluídas','ok')}${tile('t3',D.going,'Em andamento','go')}
+      ${tile('t4',D.pages,'Páginas lidas','pg')}${tile('t5',tempo(D.secs),'Tempo de leitura','tm')}${tile('t6',D.streak,D.streak===1?'Dia seguido':'Dias seguidos','fire')}
+    </div>
+    <div class="stCard">
+      <div class="calH"><button id="calP" aria-label="Mês anterior">‹</button><b>${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][m]} ${y}</b><button id="calN" aria-label="Próximo mês" ${isNow?'disabled':''}>›</button></div>
+      <div class="cal" id="cal">${cal}</div>
+      <p class="calD">${det}</p>
+    </div>
+    <div class="stCard"><h3><span>Páginas lidas<small>últimos 30 dias</small></span><em>${p30}</em></h3><div class="bars">${bars}</div><div class="bx">${bx}</div></div>
+    <div class="stCard"><h3><span>HQs concluídas<small>últimos 6 meses</small></span><em>${m6}</em></h3><div class="bars m">${mbars}</div><div class="bx m">${ms.map(d=>`<span>${MES[d.getMonth()]}</span>`).join('')}</div></div>
+    <p class="stNote">Páginas e tempo contam a partir desta versão do app. Tudo fica salvo só no seu aparelho.</p>`;
+}
+function openStats(){calM=null;calSel=dk();renderStats();$('statPg').classList.add('on');$('statPg').scrollTop=0;try{history.pushState({pg:2},'')}catch(e){}$('statBack').focus()}
+const closeStats=()=>{$('statPg').classList.remove('on');renderCont()};
+$('statBack').onclick=()=>{if(history.state?.pg)history.back();else closeStats()};
+addEventListener('popstate',()=>{if($('statPg').classList.contains('on'))closeStats()});
+$('statOpen2').onclick=openStats;
+$('statBody').addEventListener('click',e=>{
+  if(e.target.closest('#calP')){calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);return renderStats()}
+  if(e.target.closest('#calN')){calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);return renderStats()}
+  const b=e.target.closest('[data-d]');if(b){calSel=b.dataset.d;renderStats()}
+});
 let toT=null;
 function toast(m,act,fn){$('tMsg').textContent=m;const a=$('tAct');a.hidden=!act;if(act){a.textContent=act;a.onclick=()=>{$('toast').classList.remove('on');fn()}}$('toast').classList.add('on');clearTimeout(toT);toT=setTimeout(()=>$('toast').classList.remove('on'),act?7000:4500)}
 async function storeInfo(){
@@ -1215,7 +1372,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 33';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 34';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
