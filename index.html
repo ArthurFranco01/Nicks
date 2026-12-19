@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" style="background:#e2302a">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -32,25 +32,36 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <style>
 #splash{position:fixed;inset:0;z-index:200;background:#e2302a;display:grid;place-items:center;align-content:center;gap:18px;color:#fff;transition:opacity .35s,visibility .35s;background-image:radial-gradient(rgba(255,255,255,.18) 2px,transparent 2.4px);background-size:22px 22px;animation:dots 6s linear infinite}
 #splash.out{opacity:0;visibility:hidden}
-#splash svg{width:min(46vw,220px);height:auto;overflow:visible}
-#splash .bub{transform-origin:256px 250px;animation:pop .55s cubic-bezier(.2,1.6,.4,1) both}
-#splash .n{transform-origin:256px 240px;animation:slam .45s .35s cubic-bezier(.2,1.5,.4,1) both}
-#splash b{font:56px Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:4px 4px 0 #16131b;animation:rise .4s .6s both}
+#splash .lg{position:relative;display:grid;place-items:center}
+#splash .burst{position:absolute;width:min(110vw,560px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(rgba(255,210,63,.55) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:bin .5s .7s both,spin 14s linear infinite}
+#splash svg{position:relative;width:min(50vw,240px);height:auto;overflow:visible}
+#splash .bub{transform-origin:256px 250px;animation:wob .9s cubic-bezier(.3,1.6,.5,1) both}
+#splash .n{transform-origin:256px 240px;animation:slam .5s .45s cubic-bezier(.2,1.5,.4,1) both}
+#splash .pow{font:72px Bangers,Impact,sans-serif;fill:#fff;stroke:#16131b;stroke-width:6;paint-order:stroke;animation:pow .5s 1s both}
+#splash b{font:60px Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:4px 4px 0 #16131b;animation:rise .45s .95s both}
+#splash .bar3{width:min(56vw,240px);height:14px;border:3px solid #16131b;border-radius:9px;background:#fff;overflow:hidden;animation:rise .4s 1.2s both}
+#splash .bar3 i{display:block;height:100%;width:100%;background:repeating-linear-gradient(-45deg,#ffd23f 0 10px,#ffbf00 10px 20px);transform-origin:left;animation:fill 2.6s .2s cubic-bezier(.4,0,.2,1) both}
+@keyframes wob{0%{transform:scale(1)}25%{transform:scale(1.12,.88)}50%{transform:scale(.94,1.06)}75%{transform:scale(1.03,.97)}}
+@keyframes bin{from{opacity:0;transform:scale(.4)}}
+@keyframes spin{to{rotate:360deg}}
+@keyframes pow{from{opacity:0;transform:translate(0,10px) scale(.3)}}
+@keyframes fill{from{transform:scaleX(0)}}
 #splash .ld{display:flex;gap:8px}#splash .ld i{width:12px;height:12px;border-radius:50%;background:#ffd23f;border:2px solid #16131b;animation:bop .8s infinite both}
 #splash .ld i:nth-child(2){animation-delay:.15s}#splash .ld i:nth-child(3){animation-delay:.3s}
-@keyframes pop{from{transform:scale(0) rotate(-12deg)}}
 @keyframes slam{from{transform:scale(2.6);opacity:0}}
 @keyframes rise{from{transform:translateY(16px);opacity:0}}
 @keyframes bop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
 @keyframes dots{to{background-position:22px 44px}}
 </style>
 <div id="splash" aria-label="Carregando Nicks" role="status">
+  <div class="lg"><div class="burst" aria-hidden="true"></div>
   <svg viewBox="0 0 512 512" aria-hidden="true">
     <g class="bub"><g stroke="#16131b" stroke-width="16" stroke-linejoin="round"><path d="M196 352 L150 432 L262 376 Z" fill="#ffd23f"/><ellipse cx="256" cy="236" rx="176" ry="146" fill="#ffd23f"/></g><path d="M206 344 L172 404 L250 362 Z" fill="#ffd23f"/></g>
     <g class="n"><g transform="translate(256 240) skewX(-12) translate(-256 -240)"><path transform="translate(12 12)" d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#16131b"/><path d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#e2302a" stroke="#16131b" stroke-width="10" stroke-linejoin="round"/></g></g>
-  </svg>
+    <text class="pow" x="360" y="96" transform="rotate(14 420 96)">POW!</text>
+  </svg></div>
   <b>Nicks</b>
-  <div class="ld" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="bar3" aria-hidden="true"><i></i></div>
 </div>
 
 <style>
@@ -289,11 +300,12 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 #impRows .wait{opacity:.55}
 @keyframes rot{to{transform:rotate(360deg)}}
 #impDone{margin:10px 14px max(14px,env(safe-area-inset-bottom))}
+#impX{width:44px;height:44px;padding:0;flex:none;border-radius:50%;background:#fff;color:#16131b;border:3px solid #16131b;font-size:20px;font-weight:800;box-shadow:2px 2px 0 #16131b}
 </style>
 <div id="impOv" role="dialog" aria-modal="true" aria-labelledby="impTitle">
   <div class="pn">
     <div class="ih">
-      <div class="ttl"><div class="flip" aria-hidden="true"><i></i><i></i></div><h2 id="impTitle">Importando HQs</h2></div>
+      <div class="ttl"><div class="flip" aria-hidden="true"><i></i><i></i></div><h2 id="impTitle">Importando HQs</h2><button id="impX" aria-label="Fechar" hidden>✕</button></div>
       <div class="bar2"><div id="impFill"></div></div>
       <div class="meta"><span id="impCount" aria-live="polite"></span><span id="impEta"></span></div>
     </div>
@@ -322,7 +334,7 @@ const DB={
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- preferências ---------- */
-const DEF={mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
+const DEF={appFull:true,mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
 const S=Object.assign({},DEF,ls.get('gib-prefs',{}));
 const saveS=()=>ls.set('gib-prefs',S);
 
@@ -442,7 +454,7 @@ async function importFiles(files){
   const ov=$('impOv'),rows=$('impRows');let ok=0,fail=0,doneN=0,added=[];
   const total=list.reduce((t,f)=>t+f.size,0);let doneBytes=0;const t0=performance.now();
   rows.innerHTML=list.map((f,k)=>`<li id="ir${k}" class="wait"><span class="th"></span><span class="nm"><b>${esc(parseName(f.name).title)}</b><small>${fmtMB(f.size)} · na fila</small></span><span class="st" aria-hidden="true"></span></li>`).join('');
-  $('impTitle').textContent='Importando HQs';$('impDone').hidden=true;$('impFill').style.width='0%';
+  $('impTitle').textContent='Importando HQs';$('impDone').hidden=true;$('impX').hidden=true;$('impFill').style.width='0%';
   ov.classList.add('on');ov.classList.remove('fin');
   const upd=()=>{
     const pc=total?doneBytes/total*100:doneN/list.length*100;
@@ -477,6 +489,7 @@ async function importFiles(files){
   const cols=[...new Set(added.map(colOf))];
   $('impDone').hidden=false;$('impDone').textContent=cols.length===1?`Abrir ${cols[0]}`:'Ver estante';
   $('impDone').onclick=()=>{ov.classList.remove('on');if(cols.length===1){view.col=cols[0];render();scrollTo(0,0)}};
+  $('impX').hidden=false;$('impX').onclick=()=>{ov.classList.remove('on');view.col=null;render();scrollTo(0,0)};$('impX').focus();
 }
 $('impBtn').onclick=()=>$('imp').click();
 $('imp').onchange=e=>{importFiles(e.target.files);e.target.value=''};
@@ -563,7 +576,7 @@ const OPT={
  bg:['Fundo',[['preto','Preto'],['cinza','Cinza'],['branco','Branco']]]
 };
 const SL={blue:['Filtro de luz azul','Deixa a tela mais quente à noite'],dim:['Escurecer (modo noturno)','Reduz o brilho além do mínimo do aparelho']};
-const TG={edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar',''],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave entre páginas','']};
+const TG={appFull:['Tela cheia no app todo','No app instalado, usa a tela inteira, inclusive a área da câmera'],edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar',''],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave entre páginas','']};
 function setHTML(){
   return Object.entries(OPT).map(([k,[l,o]])=>`<fieldset><legend>${l}</legend><div class="seg">${o.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}</div></fieldset>`).join('')+
   Object.entries(SL).map(([k,[l,h]])=>`<fieldset><legend>${l}</legend><div class="sl"><input type="range" min="0" max="80" step="5" data-k="${k}" value="${S[k]}" aria-label="${l}"><output>${S[k]}%</output></div><small style="color:var(--mut)">${h}</small></fieldset>`).join('')+
@@ -585,6 +598,7 @@ function applyS(rebuild){
   R.style.setProperty('--tone',TONES[S.tone]);R.style.setProperty('--rbg',BGS[S.bg]);
   $('blue').style.opacity=S.blue/100*.55;$('dim').style.opacity=S.dim/100;
   const rtl=S.mode==='manga'!==S.swap;$('zL').textContent=S.mode==='webtoon'?'Subir':rtl?'Avançar':'Voltar';$('zR').textContent=S.mode==='webtoon'?'Descer':rtl?'Voltar':'Avançar';
+  if(!S.appFull&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
   if(rebuild&&cur)build();else if(cur&&$('pimg')){Z.fresh=1;layout()}
 }
 async function openReader(id){
@@ -598,7 +612,7 @@ async function openReader(id){
   if(S.wake)try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   if(!ls.get('gib-zones',0)){ls.set('gib-zones',1);$('zones').classList.add('on');setTimeout(()=>$('zones').classList.remove('on'),2600)}
 }
-function closeReader(){imm=false;R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});render()}
+function closeReader(){imm=false;R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
 function build(){
   io?.disconnect();Z.z=1;
   if(S.mode==='webtoon'){
@@ -727,7 +741,8 @@ let imm=false;
 function setImm(on){imm=on;$('rFull').setAttribute('aria-pressed',on);if(on){R.classList.add('hide');clearTimeout(hideT);toast('Modo imersivo: toque no centro da tela para ver os controles.')}else showUI()}
 $('rFull').onclick=async()=>{
   const fsEl=document.fullscreenElement||document.webkitFullscreenElement;
-  if(fsEl){try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}return}
+  if(fsEl===R){try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}return}
+  if(fsEl)return setImm(!imm);
   if(imm)return setImm(false);
   const req=R.requestFullscreen||R.webkitRequestFullscreen;
   if(req&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){try{await req.call(R);return}catch(e){}}
@@ -761,10 +776,18 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instBt
 $('instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('instBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('instBtn').hidden=true;toast('Nicks instalado na tela inicial!')});
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+/* app instalado: tela cheia em todas as seções, inclusive a área da câmera */
+const installed=()=>matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches||navigator.standalone;
+const goFull=()=>{
+  if(!S.appFull||!installed()||document.fullscreenElement||document.webkitFullscreenElement)return;
+  const el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
+  try{const r=req?.call(el,{navigationUI:'hide'});r?.catch?.(()=>{})}catch(e){}
+};
+addEventListener('pointerup',goFull,true);
 const splashT=performance.now();
-const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),400)},Math.max(0,1300-(performance.now()-splashT)));
+const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),400)},Math.max(0,2900-(performance.now()-splashT)));
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
-setTimeout(hideSplash,5000);
+setTimeout(hideSplash,6000);
 }
 </script>
 </body>

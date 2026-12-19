@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <circle cx="11" cy="11" r="4" fill="#ffffff" fill-opacity=".18"/>
+    </pattern>
+  </defs>
+      <g stroke="#16131b" stroke-width="16" stroke-linejoin="round">
+    <path d="M196 352 L150 432 L262 376 Z" fill="#ffd23f"/>
+    <ellipse cx="256" cy="236" rx="176" ry="146" fill="#ffd23f"/>
+  </g>
+  <path d="M206 344 L172 404 L250 362 Z" fill="#ffd23f"/>
+  <g transform="translate(256 240) skewX(-12) translate(-256 -240)">
+    <path transform="translate(12 12)" d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#16131b"/>
+    <path d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#e2302a" stroke="#16131b" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+</svg>
