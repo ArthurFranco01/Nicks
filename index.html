@@ -426,6 +426,22 @@ h2{font-size:30px;margin:8px 0 12px}
 <style>
 #reader{position:fixed;inset:0;height:100vh;height:100lvh;z-index:50;background:var(--rbg,#000);display:none;overflow:hidden;touch-action:pan-x pan-y}
 #reader.on{display:block}
+#bmk{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.bm{position:absolute;width:30px;height:30px;margin:-12px 0 0 -12px;padding:0;min-height:0;border-radius:50%;background:var(--yel);color:#16131b;border:3px solid #16131b;font:800 14px/1 Nunito,sans-serif;display:grid;place-items:center;transform:scale(calc(1/var(--z,1)));transform-origin:12px 12px;pointer-events:auto;box-shadow:2px 2px 0 #16131b}
+.bm.cur{background:var(--red);color:var(--on-red)}
+#bzv{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:72px 10px 96px;background:rgba(10,8,14,.74);touch-action:none;user-select:none}
+#bzv.on{display:flex}
+.bzTop{display:flex;align-items:center;gap:10px}
+#bzN{background:var(--yel);color:#16131b;border:3px solid #16131b;border-radius:99px;padding:3px 16px;font:24px/1.2 Bangers,Impact,sans-serif;letter-spacing:.04em;box-shadow:3px 3px 0 #16131b}
+#bzX{width:44px;padding:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:18px;font-weight:800}
+.bzBox{background:#fff;border:3px solid #16131b;border-radius:22px;box-shadow:6px 6px 0 #16131b;padding:6px;max-width:100%;animation:bzin .22s cubic-bezier(.2,1.3,.4,1)}
+#bzC{display:block;border-radius:16px;filter:var(--tone);max-width:100%}
+.bzNav{display:flex;gap:12px}
+.bzNav button{background:#fff;color:#16131b;border:3px solid #16131b;border-radius:99px;min-width:60px;font-size:26px;font-weight:800;box-shadow:3px 3px 0 #16131b}
+#bzPage{font-size:15px;padding:0 18px}
+@keyframes bzin{from{transform:scale(.55);opacity:0}}
+#rBal[aria-pressed=true]{background:var(--yel);color:#16131b}
+.m-webtoon #rBal{opacity:.35}
 #stage{position:absolute;inset:0;overflow:hidden;touch-action:none;scrollbar-width:none}
 #stage img{display:block;user-select:none;-webkit-user-drag:none;filter:var(--tone);transition:opacity .15s}
 #pimg{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;max-height:none;will-change:transform}
@@ -452,11 +468,13 @@ h2{font-size:30px;margin:8px 0 12px}
 </style>
 <div id="reader" aria-modal="true" role="dialog" aria-label="Leitor">
   <div id="stage"></div>
+  <div id="bzv" aria-live="polite"><div class="bzTop"><span id="bzN"></span><button id="bzX" aria-label="Fechar zoom do balão">✕</button></div><div class="bzBox"><canvas id="bzC" aria-label="Balão ampliado"></canvas></div><div class="bzNav"><button id="bzP" aria-label="Balão anterior">‹</button><button id="bzPage">Ver página</button><button id="bzF" aria-label="Próximo balão">›</button></div></div>
   <div id="blue"></div><div id="dim"></div>
   <div class="zones" id="zones"><div id="zL"></div><div>Mostrar controles</div><div id="zR"></div></div>
   <div class="rui t">
     <button id="rBack" aria-label="Voltar">←</button>
     <span class="tt" id="rTitle"></span>
+    <button id="rBal" aria-label="Zoom nos balões" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4 20l1.3-4C3.8 14.7 3 13 3 11c0-4 4-7 9-7z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg></button>
     <button id="rFull" aria-label="Tela cheia">⛶</button>
     <button id="rSet" aria-label="Ajustes de leitura">Aa</button>
   </div>
@@ -723,7 +741,7 @@ const DB={
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- preferências ---------- */
-const DEF={fullOn:true,mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
+const DEF={bal:false,fullOn:true,mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
 const S=Object.assign({},DEF,ls.get('gib-prefs',{}));
 const saveS=()=>ls.set('gib-prefs',S);
 
@@ -813,7 +831,7 @@ const DEMO=[
 function demoPage(issue,i,count){
   const [a,b]=DEMO[(i+issue*2)%DEMO.length],hue=[8,220,45,280,150,190][(i+issue)%6];
   const wrap=(s,x,y)=>{const w=s.split(' '),L=[];let l='';for(const t of w){if((l+' '+t).length>22){L.push(l);l=t}else l=(l?l+' ':'')+t}L.push(l);return L.map((t,k)=>`<text x="${x}" y="${y+k*38}" font-size="32" font-family="Nunito,Arial" font-weight="800">${esc(t)}</text>`).join('')};
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#fff"/>
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" width="800" height="1200" preserveAspectRatio="none"><rect width="800" height="1200" fill="#fff"/>
   <rect x="30" y="30" width="740" height="520" fill="hsl(${hue},75%,62%)" stroke="#16131b" stroke-width="8"/>
   <circle cx="560" cy="380" r="120" fill="hsl(${hue+30},80%,82%)" stroke="#16131b" stroke-width="8"/><circle cx="525" cy="360" r="14"/><circle cx="600" cy="360" r="14"/><path d="M520 425 q40 30 80 0" stroke="#16131b" stroke-width="8" fill="none"/>
   <path d="M70 70 h420 a30 30 0 0 1 30 30 v140 a30 30 0 0 1 -30 30 h-260 l-60 60 l10 -60 h-110 a30 30 0 0 1 -30 -30 v-140 a30 30 0 0 1 30 -30z" fill="#fff" stroke="#16131b" stroke-width="6"/>
@@ -1061,9 +1079,10 @@ const OPT={
  bg:['Fundo',[['preto','Preto'],['cinza','Cinza'],['branco','Branco']]]
 };
 const SL={blue:['Filtro de luz azul','Deixa a tela mais quente à noite'],dim:['Escurecer (modo noturno)','Reduz o brilho além do mínimo do aparelho']};
-const TG={fullOn:['Tela cheia forçada','Usa até a área da câmera. Para sair, puxe a borda duas vezes'],edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar','Arraste o dedo para os lados'],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave','Animação ao trocar de página']};
+const TG={bal:['Zoom nos balões ao abrir','Começa cada HQ ampliando balão por balão, na ordem de leitura'],fullOn:['Tela cheia forçada','Usa até a área da câmera. Para sair, puxe a borda duas vezes'],edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar','Arraste o dedo para os lados'],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave','Animação ao trocar de página']};
 const ICO={
  mode:'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',
+ bal:'<path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4 20l1.3-4C3.8 14.7 3 13 3 11c0-4 4-7 9-7z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/>',
  fit:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8l-2 2 2 2M15 12l2 2-2 2"/>',
  blue:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
  dim:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -1077,7 +1096,7 @@ const ICO={
  wake:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
  anim:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'
 };
-const GRP=[['Como ler',['mode','fit']],['Conforto dos olhos',['blue','dim','tone','bg']],['Toques e gestos',['edges','swap','swipe']],['Tela',['fullOn','autohide','wake','anim']]];
+const GRP=[['Como ler',['mode','fit','bal']],['Conforto dos olhos',['blue','dim','tone','bg']],['Toques e gestos',['edges','swap','swipe']],['Tela',['fullOn','autohide','wake','anim']]];
 const HINT={mode:'Direção em que as páginas avançam',fit:'Como a página se encaixa na tela',tone:'Cor aplicada às páginas',bg:'Cor atrás da página'};
 function ic(k){return `<span class="ri"><svg viewBox="0 0 24 24">${ICO[k]||''}</svg></span>`}
 function rowHTML(k){
@@ -1097,6 +1116,7 @@ for(const box of ['setMain','setReader']){
 /* ---------- leitor ---------- */
 const R=$('reader'),st=$('stage');
 let cur=null,src=null,idx=0,hideT=null,wl=null,io=null;
+const BZ={on:false,list:[],i:0,open:false,wantLast:false};
 const TONES={normal:'none',sepia:'sepia(.55) brightness(.97)',cinza:'grayscale(1)',contraste:'contrast(1.25) saturate(1.1)'};
 const BGS={preto:'#000',cinza:'#3a3a40',branco:'#fff'};
 function applyS(rebuild){
@@ -1106,6 +1126,7 @@ function applyS(rebuild){
   const rtl=S.mode==='manga'!==S.swap;$('zL').textContent=S.mode==='webtoon'?'Subir':rtl?'Avançar':'Voltar';$('zR').textContent=S.mode==='webtoon'?'Descer':rtl?'Voltar':'Avançar';
   if(!S.fullOn&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
   if(window.Capacitor)nativeFull();
+  if(S.mode==='webtoon'&&BZ.on)setBal(false);
   if(rebuild&&cur)build();else if(cur&&$('pimg')){Z.fresh=1;layout()}
 }
 async function openReader(id){
@@ -1118,6 +1139,7 @@ async function openReader(id){
   idx=cur.finished?0:Math.min(cur.page||0,src.count-1);$('rTitle').textContent=cur.title;
   sess.max=idx;sess.lastAct=Date.now();clearInterval(tick);tick=setInterval(()=>{if(sess&&!document.hidden&&Date.now()-sess.lastAct<180000)logAdd('s',15)},15000);
   if(cur.finished)toast('Você já leu esta HQ: abrindo do início.');
+  BZ.on=!!S.bal&&S.mode!=='webtoon';BZ.open=false;BZ.list=[];BZ.wantLast=false;$('bzv').classList.remove('on');$('rBal').setAttribute('aria-pressed',BZ.on);
   $('slider').max=src.count;R.classList.add('on');applyS();build();showUI();
   try{if(!history.state?.r)history.pushState({r:1},'')}catch(e){}
   document.body.style.overflow='hidden';
@@ -1138,7 +1160,7 @@ function closeReader(fromPop){
     const quick=Date.now()-sess.open<15000&&sess.turned<=3;
     if(!quick){const c=cur,p=idx;setTimeout(()=>askFinished(c,p),300)}
   }
-  sess=null;clearInterval(tick);
+  sess=null;clearInterval(tick);BZ.on=false;BZ.open=false;$('bzv').classList.remove('on');
   imm=false;setTimeout(renderCont);if(cur?.type==='demo')setTimeout(()=>removeDemos(),350);R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
 function build(){
   io?.disconnect();Z.z=1;
@@ -1150,7 +1172,7 @@ function build(){
     imgs.forEach(im=>{io.observe(im);vis.observe(im)});
     const prevIo=io;io={disconnect(){prevIo.disconnect();vis.disconnect()}};
     requestAnimationFrame(()=>imgs[idx]?.scrollIntoView());
-  }else{st.innerHTML='<img id="pimg" alt="">';show()}
+  }else{st.innerHTML='<img id="pimg" alt=""><div id="bmk"></div>';show()}
   updUI();
 }
 async function show(){
@@ -1158,6 +1180,7 @@ async function show(){
   if(S.anim)im.style.opacity=.25;
   const i=idx,u=await src.get(i);if(i!==idx)return;
   im.src=u;im.alt='Página '+(i+1);await im.decode?.().catch(()=>{});Z.z=1;Z.fresh=1;layout();im.style.opacity=1;
+  if(BZ.on)balForPage();
   for(const k of [1,2])if(idx+k<src.count)src.get(idx+k);
   save();
 }
@@ -1203,6 +1226,7 @@ function clampZ(){
   Z.x=dw<=W?(W-dw)/2:Math.min(0,Math.max(W-dw,Z.x));
   Z.y=dh<=H?(H-dh)/2:Math.min(0,Math.max(H-dh,Z.y));
   im.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.z})`;
+  const mk=$('bmk');if(mk){mk.style.width=Z.bw+'px';mk.style.height=Z.bh+'px';mk.style.transform=im.style.transform;mk.style.setProperty('--z',Z.z)}
 }
 function zoomTo(nz,cx,cy){
   nz=Math.max(1,Math.min(6,nz));
@@ -1221,7 +1245,7 @@ const mid=()=>{const [a,b]=[...pts.values()],r=st.getBoundingClientRect();return
 st.addEventListener('pointerdown',e=>{
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(S.mode!=='webtoon')try{st.setPointerCapture(e.pointerId)}catch(_){}
-  if(pts.size===1)g={x:e.clientX,y:e.clientY,t:Date.now(),zx:Z.x,zy:Z.y,pinched:false,moved:false};
+  if(pts.size===1)g={x:e.clientX,y:e.clientY,t:Date.now(),zx:Z.x,zy:Z.y,pinched:false,moved:false,tgt:e.target};
   else if(pts.size===2&&S.mode!=='webtoon'){const m=mid();g.pinched=true;g.m0=m;g.z0=Z.z;g.x0=Z.x;g.y0=Z.y}
 });
 st.addEventListener('pointermove',e=>{
@@ -1252,6 +1276,7 @@ const endPt=e=>{
 st.addEventListener('pointerup',endPt);st.addEventListener('pointercancel',endPt);
 function tapOrSwipe(e,G){
   const dx=e.clientX-G.x,dy=e.clientY-G.y,dt=Date.now()-G.t;
+  const bm=G.tgt?.closest?.('.bm');if(bm&&Math.abs(dx)<12&&Math.abs(dy)<12){showBal(+bm.dataset.b);return}
   const rtl=S.mode==='manga'!==S.swap,zoomed=Z.z>1.05;
   const pans=Z.bw*Z.z>st.clientWidth+1;
   if(S.swipe&&!zoomed&&!pans&&S.mode!=='webtoon'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&dt<600){go((dx<0)!==rtl?1:-1);return}
@@ -1262,6 +1287,169 @@ function tapOrSwipe(e,G){
   if(S.edges&&!zoomed&&(x<.3||x>.7)){lastTap=0;const fwd=(x>.7)!==rtl;go(S.mode==='webtoon'?(x>.7?1:-1):fwd?1:-1);return}
   tapT=setTimeout(toggleUI,300);
 }
+
+/* ---------- zoom nos balões: detecção, ordem de leitura e ampliação ---------- */
+function detectBalloons(px,W,H,rtl){
+  // px: RGBA reduzido; devolve balões (0..1) em ordem de leitura
+  const N=W*H,lum=new Uint8Array(N),hist=new Uint32Array(256);
+  for(let i=0,j=0;i<N;i++,j+=4){const l=(px[j]*54+px[j+1]*183+px[j+2]*19)>>8;lum[i]=l;hist[l]++}
+  let acc=0,p95=255;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>=N*.05){p95=v;break}}
+  const T=Math.max(165,Math.min(222,Math.round(p95*.86)));
+  const lab=new Int32Array(N).fill(-1),st=new Int32Array(N);
+  const A=[],X0=[],Y0=[],X1=[],Y1=[],BD=[];
+  let nl=0;
+  for(let s=0;s<N;s++){
+    if(lab[s]>=0||lum[s]<T)continue;
+    let sp=0,a=0,x0=W,y0=H,x1=0,y1=0,bd=0;st[sp++]=s;lab[s]=nl;
+    while(sp){const p=st[--sp],x=p%W,y=(p-x)/W;a++;
+      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x===0||y===0||x===W-1||y===H-1)bd=1;
+      if(x>0){const q=p-1;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
+      if(x<W-1){const q=p+1;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
+      if(y>0){const q=p-W;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
+      if(y<H-1){const q=p+W;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}}
+    A.push(a);X0.push(x0);Y0.push(y0);X1.push(x1);Y1.push(y1);BD.push(bd);nl++;
+  }
+  // fundo = áreas claras grandes que encostam na borda (margens e calhas)
+  const isBg=new Uint8Array(nl);for(let k=0;k<nl;k++)if(BD[k]&&A[k]>N*.004)isBg[k]=1;
+  // quadros = regiões que não são fundo
+  const pl=new Int32Array(N).fill(-1),P=[];
+  for(let s=0;s<N;s++){
+    if(pl[s]>=0||(lab[s]>=0&&isBg[lab[s]]))continue;
+    let sp=0,a=0,x0=W,y0=H,x1=0,y1=0;const id=P.length;st[sp++]=s;pl[s]=id;
+    while(sp){const p=st[--sp],x=p%W,y=(p-x)/W;a++;
+      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      const nb=[x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1];
+      for(const q of nb)if(q>=0&&pl[q]<0&&!(lab[q]>=0&&isBg[lab[q]])){pl[q]=id;st[sp++]=q}}
+    P.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,a});
+  }
+  // candidatos a balão: região clara fechada, com "furos" escuros (letras)
+  const out=[];
+  for(let k=0;k<nl;k++){
+    if(isBg[k]||BD[k])continue;
+    const a=A[k],bw=X1[k]-X0[k]+1,bh=Y1[k]-Y0[k]+1;
+    if(a<N*.0010||a>N*.16||bw<10||bh<8||bw/bh>7||bh/bw>5)continue;
+    const lw=bw+2,lh=bh+2,ox=X0[k]-1,oy=Y0[k]-1,LN=lw*lh,m=new Uint8Array(LN);// 1=balão 2=fora 3=furo
+    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&lab[gy*W+gx]===k)m[y*lw+x]=1}
+    let sp=0;const ls=new Int32Array(LN);
+    for(let x=0;x<lw;x++){for(const y of [0,lh-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
+    for(let y=0;y<lh;y++){for(const x of [0,lw-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
+    while(sp){const p=ls[--sp],x=p%lw,y=(p-x)/lw;
+      if(x>0&&!m[p-1]){m[p-1]=2;ls[sp++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=2;ls[sp++]=p+1}
+      if(y>0&&!m[p-lw]){m[p-lw]=2;ls[sp++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=2;ls[sp++]=p+lw}}
+    let holes=0,hl=0,hc=0,hmax=0;
+    for(let i=0;i<LN;i++){if(m[i])continue;// furo novo
+      let s2=0,ha=0;ls[s2++]=i;m[i]=3;
+      while(s2){const p=ls[--s2],x=p%lw,y=(p-x)/lw;ha++;hl+=lum[(oy+y)*W+ox+x];
+        if(x>0&&!m[p-1]){m[p-1]=3;ls[s2++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=3;ls[s2++]=p+1}
+        if(y>0&&!m[p-lw]){m[p-lw]=3;ls[s2++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=3;ls[s2++]=p+lw}}
+      holes+=ha;hc++;if(ha>hmax)hmax=ha}
+    const solid=a+holes,fill=solid/(bw*bh),hr=holes/solid;
+    if(fill<.5||hr>.5||hc<2||hmax>solid*.22||hr<(hc>=3?.008:.02))continue;
+    if(hl/holes>T*.7)continue;
+    out.push({x:X0[k],y:Y0[k],w:bw,h:bh,a:solid});
+  }
+  // tira caixas dentro de outras
+  const keep=out.filter(b=>!out.some(o=>o!==b&&o.a>b.a&&b.x>=o.x&&b.y>=o.y&&b.x+b.w<=o.x+o.w&&b.y+b.h<=o.y+o.h));
+  // ordem de leitura: quadros em linhas, depois balões dentro de cada quadro
+  const rows=(L)=>{const r=[...L].sort((a,b)=>a.y-b.y),o=[];
+    while(r.length){const f=r.reduce((m,b)=>b.y<m.y?b:m),lim=f.y+f.h*.5;
+      const row=r.filter(b=>b.y<lim).sort((a,b)=>rtl?(b.x+b.w)-(a.x+a.w):a.x-b.x);
+      for(const b of row){o.push(b);r.splice(r.indexOf(b),1)}}return o};
+  for(const b of keep){const c=pl[Math.min(N-1,(b.y+(b.h>>1))*W+b.x+(b.w>>1))];b.p=c>=0?c:-1}
+  const used=[...new Set(keep.map(b=>b.p))].map(id=>id>=0?Object.assign({id},P[id]):{id:-1,x:0,y:0,w:W,h:H});
+  const order=[];for(const p of rows(used))order.push(...rows(keep.filter(b=>b.p===p.id)));
+  const pad=2;
+  return order.map(b=>({x:Math.max(0,b.x-pad)/W,y:Math.max(0,b.y-pad)/H,w:Math.min(W,b.w+2*pad)/W,h:Math.min(H,b.h+2*pad)/H}));
+}
+const balCache=new Map(),balPend=new Map();let balWk=null,balSeq=0;
+function balWorker(){
+  if(balWk!==null)return balWk;
+  try{const code='const detectBalloons='+detectBalloons.toString()+';onmessage=e=>{const d=e.data;postMessage({id:d.id,r:detectBalloons(d.px,d.w,d.h,d.rtl)})}';
+    balWk=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+    balWk.onmessage=e=>{const f=balPend.get(e.data.id);if(f){balPend.delete(e.data.id);f(e.data.r)}};
+    balWk.onerror=()=>{balWk=false;for(const [,f] of balPend)f(null);balPend.clear()};
+  }catch(e){balWk=false}
+  return balWk;
+}
+async function detectImg(im,rtl){
+  const W=720,H=Math.max(1,Math.round((im.naturalHeight||1)*W/(im.naturalWidth||1)));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+  const read=()=>x.getImageData(0,0,W,H).data;
+  const wk=balWorker();
+  if(wk){const id=++balSeq,px=read();
+    const r=await new Promise(res=>{balPend.set(id,res);try{wk.postMessage({id,px,w:W,h:H,rtl},[px.buffer])}catch(e){res(null)}setTimeout(()=>{if(balPend.has(id)){balPend.delete(id);res(null)}},4000)});
+    if(r)return r}
+  return detectBalloons(read(),W,H,rtl);
+}
+async function getBal(i,im){
+  const rtl=S.mode==='manga',key=cur.id+':'+i+':'+rtl;
+  if(balCache.has(key))return balCache.get(key);
+  const p=(async()=>{try{
+    if(!im){im=new Image();im.src=await src.get(i);await im.decode()}
+    return await detectImg(im,rtl)}catch(e){return[]}})();
+  balCache.set(key,p);if(balCache.size>60)balCache.delete(balCache.keys().next().value);
+  return p;
+}
+function renderMarks(){
+  const mk=$('bmk');if(!mk)return;
+  mk.innerHTML=BZ.on?BZ.list.map((b,k)=>`<button class="bm${BZ.open&&k===BZ.i?' cur':''}" data-b="${k}" style="left:${(b.x*100).toFixed(2)}%;top:${(b.y*100).toFixed(2)}%" aria-label="Balão ${k+1}">${k+1}</button>`).join(''):'';
+}
+async function balForPage(){
+  const i=idx,im=$('pimg');if(!im||!cur)return;
+  BZ.list=[];renderMarks();
+  const L=await getBal(i,im);
+  if(i!==idx||!BZ.on||!R.classList.contains('on'))return;
+  BZ.list=L;
+  if(!L.length){closeBalView();toast('Nenhum balão encontrado nesta página. Toque na borda para seguir.');return}
+  const k=BZ.wantLast?L.length-1:0;BZ.wantLast=false;showBal(k);
+  if(i+1<src.count)setTimeout(()=>{if(cur)getBal(i+1)},600);
+}
+function showBal(k){
+  const im=$('pimg'),b=BZ.list[k];if(!im||!b)return;
+  BZ.i=k;BZ.open=true;
+  const nw=im.naturalWidth,nh=im.naturalHeight,bw=b.w*nw,bh=b.h*nh,pad=Math.max(bw,bh)*.07+8;
+  const sx=Math.max(0,b.x*nw-pad),sy=Math.max(0,b.y*nh-pad),cw=Math.min(nw-sx,bw+2*pad),ch=Math.min(nh-sy,bh+2*pad);
+  const maxW=Math.min(innerWidth-40,960),maxH=Math.max(160,innerHeight-250),s=Math.min(maxW/cw,maxH/ch,5);
+  const dpr=Math.min(devicePixelRatio||1,3),cv=$('bzC');
+  cv.style.width=Math.round(cw*s)+'px';cv.style.height=Math.round(ch*s)+'px';
+  cv.width=Math.round(cw*Math.min(s*dpr,Math.max(1,s)));cv.height=Math.round(ch*cv.width/cw);
+  const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,sx,sy,cw,ch,0,0,cv.width,cv.height);
+  $('bzN').textContent=`Balão ${k+1} de ${BZ.list.length}`;
+  const box=document.querySelector('.bzBox');box.style.animation='none';box.offsetWidth;box.style.animation='';
+  $('bzv').classList.add('on');R.classList.add('hide');clearTimeout(hideT);renderMarks();
+  if(sess)sess.lastAct=Date.now();
+}
+function closeBalView(){BZ.open=false;$('bzv').classList.remove('on');renderMarks()}
+function bzStep(d){
+  if(!BZ.list.length)return go(d);
+  const n=BZ.i+d;
+  if(n>=0&&n<BZ.list.length)return showBal(n);
+  if(d<0&&idx===0)return toast('Este é o primeiro balão.');
+  BZ.wantLast=d<0;closeBalView();go(d);
+}
+function setBal(on){
+  if(on&&S.mode==='webtoon')return toast('O zoom nos balões funciona nos modos Página e Mangá.');
+  BZ.on=on;$('rBal').setAttribute('aria-pressed',on);
+  if(on){if(!ls.get('nicks-baltip',0)){ls.set('nicks-baltip',1);toast('Toque nas laterais para passar de balão. “Ver página” mostra tudo com os números.')}balForPage()}
+  else{closeBalView();BZ.list=[];renderMarks()}
+}
+$('rBal').onclick=()=>{setBal(!BZ.on);if(!BZ.on)showUI()};
+$('bzX').onclick=()=>setBal(false);
+$('bzPage').onclick=()=>{closeBalView();showUI()};
+$('bzP').onclick=()=>bzStep(S.mode==='manga'!==S.swap?1:-1);
+$('bzF').onclick=()=>bzStep(S.mode==='manga'!==S.swap?-1:1);
+let bzPt=null;
+$('bzv').addEventListener('pointerdown',e=>{bzPt={x:e.clientX,y:e.clientY}});
+$('bzv').addEventListener('pointerup',e=>{
+  if(!bzPt||e.target.closest('button')){bzPt=null;return}
+  const dx=e.clientX-bzPt.x,dy=e.clientY-bzPt.y,rtl=S.mode==='manga'!==S.swap;bzPt=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)return bzStep((dx<0)!==rtl?1:-1);
+  if(Math.abs(dx)>10||Math.abs(dy)>10)return;
+  const x=e.clientX/innerWidth;
+  if(x>.62)bzStep(rtl?-1:1);else if(x<.38)bzStep(rtl?1:-1);else showUI();
+});
+addEventListener('resize',()=>{if(BZ.open)showBal(BZ.i)});
 $('rBack').onclick=()=>closeReader();
 $('winOk').onclick=()=>{$('win').classList.remove('on');closeReader()};
 addEventListener('popstate',()=>{if(R.classList.contains('on'))closeReader(true)});
@@ -1284,7 +1472,8 @@ $('rFull').onclick=async()=>{
 addEventListener('keydown',e=>{
   if(!R.classList.contains('on'))return;
   const rtl=S.mode==='manga';
-  if(e.key==='ArrowRight'){go(rtl?-1:1)}else if(e.key==='ArrowLeft'){go(rtl?1:-1)}else if(e.key===' '||e.key==='PageDown'){e.preventDefault();go(1)}else if(e.key==='PageUp')go(-1);else if(e.key==='Escape')closeReader();else if(e.key==='f')$('rFull').click();
+  const nav=d=>BZ.open?bzStep(d):go(d);
+  if(e.key==='ArrowRight'){nav(rtl?-1:1)}else if(e.key==='ArrowLeft'){nav(rtl?1:-1)}else if(e.key===' '||e.key==='PageDown'){e.preventDefault();nav(1)}else if(e.key==='PageUp')nav(-1);else if(e.key==='Escape'){if(BZ.open)closeBalView();else closeReader()}else if(e.key==='f')$('rFull').click();
 });
 
 /* ---------- abas, avisos, armazenamento ---------- */
@@ -1422,7 +1611,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 36';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 37';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
@@ -1492,7 +1681,7 @@ const TOUR=[
  {sel:'.dock [data-tab=find]',t:'Buscar',p:'Fontes gratuitas e legais de quadrinhos, com prioridade para material em português.'},
  {sel:'.dock [data-tab=cont]',t:'Continuar',p:'Mostra a última HQ que você leu e a página em que parou. Toque na capa para voltar à leitura.'},
  {sel:'.dock [data-tab=cfg]',t:'Ajustes',p:'Filtro de luz azul, modo noturno, modo mangá e webtoon, tela cheia e mais conforto de leitura.'},
- {t:'Dentro da HQ',p:'Toque nas bordas para virar a página, no centro para ver os controles, faça pinça para dar zoom e use Aa para os ajustes de leitura.'}
+ {t:'Dentro da HQ',p:'Toque nas bordas para virar a página, no centro para ver os controles e faça pinça para dar zoom. O botão de balão 💬 amplia cada fala na ordem certa de leitura.'}
 ];
 let tStep=0;
 function tourShow(){
