@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nicks</title>
 <meta name="claude:search" content="Nicks é um aplicativo de biblioteca e leitor de HQs em português. A pessoa importa arquivos CBR, CBZ, RAR, ZIP e PDF, que são separados automaticamente em coleções por série e edição, e lê com modos página, mangá e webtoon, filtro de luz azul, brilho, modo noturno e toque nas bordas para virar a página. Inclui uma aba com fontes gratuitas e legais de quadrinhos. Lembra leitores como ComiQuest e CDisplay.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,7 +31,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <body>
 
 <style>
-header{background:var(--red);color:#fff;padding:18px 16px 0;background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px}
+header{background:var(--red);color:#fff;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px}
 .hwrap{max-width:1240px;margin:auto}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-size:48px;text-shadow:3px 3px 0 #16131b}
@@ -158,14 +158,14 @@ h2{font-size:30px;margin:8px 0 12px}
 </main>
 
 <style>
-#reader{position:fixed;inset:0;z-index:50;background:var(--rbg,#000);display:none;overflow:hidden;touch-action:pan-x pan-y}
+#reader{position:fixed;inset:0;height:100vh;height:100lvh;z-index:50;background:var(--rbg,#000);display:none;overflow:hidden;touch-action:pan-x pan-y}
 #reader.on{display:block}
 #stage{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;scrollbar-width:none}
 #stage img{display:block;user-select:none;-webkit-user-drag:none;filter:var(--tone);transition:opacity .15s}
 .f-tela #stage img{max-width:100vw;max-height:100dvh}
 .f-largura #stage img{width:100vw;height:auto}
 .f-altura #stage img{height:100dvh;width:auto;max-width:none}
-.f-esticar #stage{overflow:hidden}.f-esticar #stage img{width:100vw;height:100dvh;max-width:none;max-height:none;object-fit:fill}
+.f-esticar #stage{overflow:hidden;display:block}.f-esticar #stage img{width:100%;height:100%;max-width:none;max-height:none;object-fit:fill}
 .f-esticar #stage.zoom{overflow:auto}
 #stage.zoom img{width:200vw!important;height:auto!important;max-height:none!important;max-width:none!important}
 #stage.zoom{place-items:start}
