@@ -160,16 +160,10 @@ h2{font-size:30px;margin:8px 0 12px}
 <style>
 #reader{position:fixed;inset:0;height:100vh;height:100lvh;z-index:50;background:var(--rbg,#000);display:none;overflow:hidden;touch-action:pan-x pan-y}
 #reader.on{display:block}
-#stage{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;scrollbar-width:none}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;scrollbar-width:none}
 #stage img{display:block;user-select:none;-webkit-user-drag:none;filter:var(--tone);transition:opacity .15s}
-.f-tela #stage img{max-width:100vw;max-height:100dvh}
-.f-largura #stage img{width:100vw;height:auto}
-.f-altura #stage img{height:100dvh;width:auto;max-width:none}
-.f-esticar #stage{overflow:hidden;display:block}.f-esticar #stage img{width:100%;height:100%;max-width:none;max-height:none;object-fit:fill}
-.f-esticar #stage.zoom{overflow:auto}
-#stage.zoom img{width:200vw!important;height:auto!important;max-height:none!important;max-width:none!important}
-#stage.zoom{place-items:start}
-.m-webtoon #stage{display:block}
+#pimg{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;max-height:none;will-change:transform}
+.m-webtoon #stage{display:block;overflow:auto;touch-action:pan-y}
 .m-webtoon #stage img{width:min(100vw,900px);max-width:none;max-height:none;height:auto;margin:0 auto;min-height:40vh;background:#222}
 #blue,#dim{position:absolute;inset:0;pointer-events:none}
 #blue{background:#ff8a00;mix-blend-mode:multiply;opacity:0}
@@ -486,7 +480,7 @@ function applyS(rebuild){
   R.style.setProperty('--tone',TONES[S.tone]);R.style.setProperty('--rbg',BGS[S.bg]);
   $('blue').style.opacity=S.blue/100*.55;$('dim').style.opacity=S.dim/100;
   const rtl=S.mode==='manga'!==S.swap;$('zL').textContent=S.mode==='webtoon'?'Subir':rtl?'Avançar':'Voltar';$('zR').textContent=S.mode==='webtoon'?'Descer':rtl?'Voltar':'Avançar';
-  if(rebuild&&cur)build();
+  if(rebuild&&cur)build();else if(cur&&$('pimg')){Z.fresh=1;layout()}
 }
 async function openReader(id){
   cur=comics.find(c=>c.id===id);if(!cur)return;
@@ -501,7 +495,7 @@ async function openReader(id){
 }
 function closeReader(){imm=false;R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});render()}
 function build(){
-  io?.disconnect();st.classList.remove('zoom');
+  io?.disconnect();Z.z=1;
   if(S.mode==='webtoon'){
     st.innerHTML=Array.from({length:src.count},(_,i)=>`<img data-i="${i}" alt="Página ${i+1}">`).join('');
     const imgs=[...st.querySelectorAll('img')];
@@ -517,7 +511,7 @@ async function show(){
   const im=$('pimg');if(!im)return;
   if(S.anim)im.style.opacity=.25;
   const i=idx,u=await src.get(i);if(i!==idx)return;
-  im.src=u;im.alt='Página '+(i+1);await im.decode?.().catch(()=>{});im.style.opacity=1;st.scrollTo(0,0);
+  im.src=u;im.alt='Página '+(i+1);await im.decode?.().catch(()=>{});Z.z=1;Z.fresh=1;layout();im.style.opacity=1;
   for(const k of [1,2])if(idx+k<src.count)src.get(idx+k);
   save();
 }
@@ -539,24 +533,85 @@ function endOf(){
 }
 function showUI(){R.classList.remove('hide');clearTimeout(hideT);if(S.autohide||imm)hideT=setTimeout(()=>{if(!$('sheet').classList.contains('on'))R.classList.add('hide')},3000)}
 function toggleUI(){R.classList.contains('hide')?showUI():(R.classList.add('hide'),clearTimeout(hideT))}
+/* ---- zoom por pinça, arrastar e toque duplo (modos página e mangá) ---- */
+const Z={z:1,x:0,y:0,bw:0,bh:0,fresh:1};
+function layout(){
+  const im=$('pimg');if(!im||!im.naturalWidth)return;
+  const W=st.clientWidth,H=st.clientHeight,iw=im.naturalWidth,ih=im.naturalHeight;
+  let bw,bh;
+  if(S.fit==='esticar'){bw=W;bh=H}
+  else if(S.fit==='largura'){bw=W;bh=ih*W/iw}
+  else if(S.fit==='altura'){bh=H;bw=iw*H/ih}
+  else{const k=Math.min(W/iw,H/ih);bw=iw*k;bh=ih*k}
+  Z.bw=bw;Z.bh=bh;im.style.width=bw+'px';im.style.height=bh+'px';
+  if(Z.fresh){Z.fresh=0;Z.x=(W-bw*Z.z)/2;Z.y=0}
+  clampZ();
+}
+function clampZ(){
+  const im=$('pimg');if(!im)return;
+  const W=st.clientWidth,H=st.clientHeight,dw=Z.bw*Z.z,dh=Z.bh*Z.z;
+  Z.x=dw<=W?(W-dw)/2:Math.min(0,Math.max(W-dw,Z.x));
+  Z.y=dh<=H?(H-dh)/2:Math.min(0,Math.max(H-dh,Z.y));
+  im.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.z})`;
+}
+function zoomTo(nz,cx,cy){
+  nz=Math.max(1,Math.min(6,nz));
+  const px=(cx-Z.x)/Z.z,py=(cy-Z.y)/Z.z;
+  Z.z=nz;Z.x=cx-px*nz;Z.y=cy-py*nz;clampZ();
+}
 function zoomAt(e){
   if(S.mode==='webtoon')return;
-  const on=st.classList.toggle('zoom');
-  if(on){const r=st.getBoundingClientRect();requestAnimationFrame(()=>st.scrollTo((e.clientX-r.left)/r.width*(st.scrollWidth-st.clientWidth),(e.clientY-r.top)/r.height*(st.scrollHeight-st.clientHeight)))}
+  const r=st.getBoundingClientRect(),im=$('pimg');
+  if(im&&S.anim){im.style.transition='transform .2s,opacity .15s';setTimeout(()=>im.style.transition='',220)}
+  zoomTo(Z.z>1.05?1:2.5,e.clientX-r.left,e.clientY-r.top);
 }
-let p0=null,lastTap=0,tapT=null;
-st.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY,t:Date.now()}});
-st.addEventListener('pointerup',e=>{
-  if(!p0)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y,dt=Date.now()-p0.t;p0=null;
-  const rtl=S.mode==='manga'!==S.swap,zoomed=st.classList.contains('zoom');
-  if(S.swipe&&!zoomed&&S.mode!=='webtoon'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&dt<600){go((dx<0)!==rtl?1:-1);return}
+addEventListener('resize',()=>{if(R.classList.contains('on'))layout()});
+const pts=new Map();let g=null,lastTap=0,tapT=null;
+const mid=()=>{const [a,b]=[...pts.values()],r=st.getBoundingClientRect();return{x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top,d:Math.hypot(a.x-b.x,a.y-b.y)}};
+st.addEventListener('pointerdown',e=>{
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(S.mode!=='webtoon')try{st.setPointerCapture(e.pointerId)}catch(_){}
+  if(pts.size===1)g={x:e.clientX,y:e.clientY,t:Date.now(),zx:Z.x,zy:Z.y,pinched:false,moved:false};
+  else if(pts.size===2&&S.mode!=='webtoon'){const m=mid();g.pinched=true;g.m0=m;g.z0=Z.z;g.x0=Z.x;g.y0=Z.y}
+});
+st.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId)||!g)return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(S.mode==='webtoon')return;
+  if(pts.size>=2&&g.m0){
+    const m=mid(),nz=Math.max(1,Math.min(6,g.z0*m.d/g.m0.d));
+    const px=(g.m0.x-g.x0)/g.z0,py=(g.m0.y-g.y0)/g.z0;
+    Z.z=nz;Z.x=m.x-px*nz;Z.y=m.y-py*nz;clampZ();
+  }else if(pts.size===1&&!g.pinched){
+    const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(Math.abs(dx)>8||Math.abs(dy)>8)g.moved=true;
+    const canPan=Z.bw*Z.z>st.clientWidth+1||Z.bh*Z.z>st.clientHeight+1;
+    if(canPan&&g.moved){Z.x=g.zx+dx;Z.y=g.zy+dy;clampZ()}
+  }
+});
+const endPt=e=>{
+  if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(!g)return;
+  if(pts.size===1&&g.pinched){const [p]=pts.values();g.x=p.x;g.y=p.y;g.zx=Z.x;g.zy=Z.y;g.m0=null;return}
+  if(pts.size)return;
+  const G=g;g=null;
+  if(G.pinched){if(Z.z<1.05){Z.z=1;clampZ()}return}
+  if(e.type==='pointercancel')return;
+  tapOrSwipe(e,G);
+};
+st.addEventListener('pointerup',endPt);st.addEventListener('pointercancel',endPt);
+function tapOrSwipe(e,G){
+  const dx=e.clientX-G.x,dy=e.clientY-G.y,dt=Date.now()-G.t;
+  const rtl=S.mode==='manga'!==S.swap,zoomed=Z.z>1.05;
+  const pans=Z.bw*Z.z>st.clientWidth+1;
+  if(S.swipe&&!zoomed&&!pans&&S.mode!=='webtoon'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&dt<600){go((dx<0)!==rtl?1:-1);return}
   if(Math.abs(dx)>10||Math.abs(dy)>10)return;
   const x=e.clientX/innerWidth,now=Date.now();
   if(now-lastTap<300){clearTimeout(tapT);lastTap=0;zoomAt(e);return}
   lastTap=now;
   if(S.edges&&!zoomed&&(x<.3||x>.7)){lastTap=0;const fwd=(x>.7)!==rtl;go(S.mode==='webtoon'?(x>.7?1:-1):fwd?1:-1);return}
   tapT=setTimeout(toggleUI,300);
-});
+}
 $('rBack').onclick=closeReader;
 $('rPrev').onclick=()=>{go(S.mode==='manga'?1:-1);showUI()};
 $('rNext').onclick=()=>{go(S.mode==='manga'?-1:1);showUI()};
