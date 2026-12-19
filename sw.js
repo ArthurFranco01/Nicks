@@ -1,5 +1,5 @@
 // Nicks: guarda o app e as bibliotecas para funcionar offline.
-const CACHE = 'nicks-v20';
+const CACHE = 'nicks-v21';
 const SHELL = ['./', './index.html', './icons/icon-96.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-any-192.png', './icons/icon-any-512.png'];
 
 self.addEventListener('install', e => {

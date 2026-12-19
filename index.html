@@ -31,48 +31,52 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </head>
 <body>
 <style>
-#splash{position:fixed;inset:0;z-index:200;background:#e2302a;display:grid;place-items:center;align-content:center;gap:18px;color:#fff;transition:opacity .35s,visibility .35s;background-image:radial-gradient(rgba(255,255,255,.18) 2px,transparent 2.4px);background-size:22px 22px;animation:dots 6s linear infinite}
+#splash{position:fixed;inset:0;z-index:200;background:#e2302a;display:grid;place-items:center;align-content:center;gap:14px;color:#fff;overflow:hidden;transition:opacity .35s,visibility .35s;background-image:radial-gradient(rgba(255,255,255,.18) 2px,transparent 2.4px);background-size:22px 22px;animation:dots 6s linear infinite,shk .45s 2.62s both}
 #splash.out{opacity:0;visibility:hidden}
 #splash .lg{position:relative;display:grid;place-items:center}
-#splash .burst{position:absolute;width:min(110vw,560px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(rgba(255,210,63,.55) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:bin .9s 1.1s cubic-bezier(.2,1.2,.4,1) both,spin 18s linear infinite}
-#splash svg{position:relative;width:min(50vw,240px);height:auto;overflow:visible}
-#splash .bub{transform-origin:256px 250px;animation:wob 1.6s ease-in-out both}
-#splash .n{transform-origin:256px 240px;animation:slam .9s .5s cubic-bezier(.2,1.4,.4,1) both}
-#splash .pow{font:72px Bangers,Impact,sans-serif;fill:#fff;stroke:#16131b;stroke-width:6;paint-order:stroke;animation:pow .7s 1.5s cubic-bezier(.2,1.6,.4,1) both}
-#splash b{font:60px Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:4px 4px 0 #16131b;animation:rise .9s 1.8s cubic-bezier(.2,1.2,.4,1) both}
-#splash .ono{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#splash .ono span{position:absolute;font-family:Bangers,Impact,sans-serif;line-height:1;letter-spacing:.03em;color:var(--c,#fff);-webkit-text-stroke:var(--sw,2px) #16131b;paint-order:stroke fill;text-shadow:3px 3px 0 #16131b;transform:rotate(var(--r));animation:ono .55s var(--d) cubic-bezier(.2,1.8,.4,1) both,flo 2.4s calc(var(--d) + .6s) ease-in-out infinite alternate}
-#splash .ono .bx{padding:.18em .35em .1em;background:var(--yel);color:#e2302a;clip-path:polygon(0 18%,12% 0,30% 14%,50% 0,68% 12%,88% 0,100% 20%,92% 50%,100% 80%,86% 100%,66% 88%,48% 100%,30% 86%,12% 100%,0 82%,8% 50%)}
-@keyframes ono{from{opacity:0;transform:rotate(var(--r)) scale(.1)}70%{opacity:1}}
-@keyframes flo{to{translate:0 -6px}}
-@keyframes wob{0%{transform:scale(.85)}30%{transform:scale(1.1,.9)}55%{transform:scale(.95,1.05)}80%{transform:scale(1.02,.98)}100%{transform:scale(1)}}
-@keyframes bin{from{opacity:0;transform:scale(.4)}}
+#splash .burst{position:absolute;width:min(120vw,600px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(rgba(255,210,63,.6) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 28%,transparent 70%);mask:radial-gradient(circle,#000 28%,transparent 70%);animation:bin .6s 2.6s cubic-bezier(.2,1.3,.4,1) both,spin 18s linear infinite}
+#splash .ring{position:absolute;width:220px;height:220px;border-radius:50%;border:10px solid #fff;opacity:0;animation:ring .6s 2.6s ease-out forwards}
+#splash svg{position:relative;width:min(50vw,230px);height:auto;overflow:visible;animation:slam .5s 2.15s cubic-bezier(.55,0,.75,.2) both,land .45s 2.65s cubic-bezier(.2,1.8,.4,1) forwards}
+#splash b{position:relative;font:64px Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:4px 4px 0 #16131b;animation:name .6s 2.9s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes slam{from{transform:scale(7) rotate(-18deg);opacity:0;filter:blur(6px)}25%{opacity:1}to{transform:scale(1) rotate(0);filter:blur(0)}}
+@keyframes land{0%{transform:scale(1.18,.82)}50%{transform:scale(.94,1.06)}100%{transform:scale(1)}}
+@keyframes ring{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.6);border-width:2px}}
+@keyframes shk{0%,100%{translate:0 0}15%{translate:-10px 6px}30%{translate:9px -7px}45%{translate:-7px -4px}60%{translate:6px 5px}80%{translate:-3px 2px}}
+@keyframes bin{from{opacity:0;transform:scale(.3)}}
 @keyframes spin{to{rotate:360deg}}
-@keyframes pow{from{opacity:0;transform:translate(0,10px) scale(.3)}}
-
-#splash .ld{display:flex;gap:8px}#splash .ld i{width:12px;height:12px;border-radius:50%;background:#ffd23f;border:2px solid #16131b;animation:bop .8s infinite both}
-#splash .ld i:nth-child(2){animation-delay:.15s}#splash .ld i:nth-child(3){animation-delay:.3s}
-@keyframes slam{from{transform:scale(2.6);opacity:0}}
-@keyframes rise{from{transform:translateY(16px);opacity:0}}
-@keyframes bop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
+@keyframes name{from{opacity:0;transform:translateY(24px) scale(.4)}}
 @keyframes dots{to{background-position:22px 44px}}
+/* onomatopeias: cada uma com sua animação */
+#splash .ono{position:absolute;inset:0;pointer-events:none}
+#splash .ono span{position:absolute;font-family:Bangers,Impact,sans-serif;line-height:1;letter-spacing:.03em;color:var(--c,#fff);-webkit-text-stroke:var(--sw,2px) #16131b;paint-order:stroke fill;text-shadow:3px 3px 0 #16131b;rotate:var(--r);animation:var(--a) .6s var(--d) both,flo 1.8s calc(var(--d) + .7s) ease-in-out infinite alternate}
+#splash .ono .bx{padding:.18em .35em .1em;background:var(--yel);color:#e2302a;clip-path:polygon(0 18%,12% 0,30% 14%,50% 0,68% 12%,88% 0,100% 20%,92% 50%,100% 80%,86% 100%,66% 88%,48% 100%,30% 86%,12% 100%,0 82%,8% 50%)}
+@keyframes flo{to{translate:0 -6px}}
+@keyframes aBam{0%{opacity:0;transform:scale(3)}55%{opacity:1;transform:scale(.85)}75%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes aZap{0%{opacity:0;transform:scale(.4) skewX(-30deg)}20%{opacity:1}30%,50%,70%{opacity:.3;transform:scale(1.1) skewX(10deg)}40%,60%,80%{opacity:1;transform:scale(1) skewX(-6deg)}100%{opacity:1;transform:none}}
+@keyframes aSoc{0%{opacity:0;transform:translateX(-160px) scaleX(1.6)}60%{opacity:1;transform:translateX(12px) scaleX(.8)}80%{transform:translateX(-4px) scaleX(1.1)}100%{transform:none}}
+@keyframes aBoom{0%{opacity:0;transform:scale(0)}40%{opacity:1;transform:scale(1.5)}55%{transform:scale(1.5) translate(-4px,3px)}65%{transform:scale(1.3) translate(4px,-3px)}100%{transform:scale(1)}}
+@keyframes aKapow{0%{opacity:0;transform:scale(0) rotate(-540deg)}70%{opacity:1;transform:scale(1.15) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes aCrash{0%{opacity:0;transform:translateY(-260px)}55%{opacity:1;transform:translateY(0) scaleY(.7) scaleX(1.25)}70%{transform:translateY(-18px) scale(.95,1.05)}85%{transform:translateY(0) rotate(-6deg)}100%{transform:none}}
+@keyframes aTum{0%{opacity:0;transform:translateY(80px) scale(.6)}40%{opacity:1;transform:translateY(-22px)}60%{transform:translateY(0) scale(1.15,.85)}80%{transform:translateY(-8px)}100%{transform:none}}
+@keyframes aWham{0%{opacity:0;transform:translateX(200px) skewX(-25deg)}60%{opacity:1;transform:translateX(-14px) skewX(15deg)}80%{transform:translateX(6px) skewX(-5deg)}100%{transform:none}}
+@keyframes aPow{0%{opacity:0;transform:scale(.2) rotate(40deg)}50%{opacity:1;transform:scale(1.35) rotate(-8deg)}70%{transform:scale(.9)}100%{transform:scale(1)}}
 </style>
 <div id="splash" aria-label="Carregando Nicks" role="status">
   <div class="ono" aria-hidden="true">
-    <span style="left:7%;top:10%;font-size:46px;--r:-14deg;--d:1.15s;--c:#ffd23f">BAM!</span>
-    <span class="bx" style="right:7%;top:6%;font-size:34px;--r:10deg;--d:1.35s">ZAP!</span>
-    <span style="left:5%;top:40%;font-size:30px;--r:-6deg;--d:1.55s">SOC!</span>
-    <span style="right:4%;top:21%;font-size:52px;--r:12deg;--d:1.25s;--c:#ffd23f;--sw:2.5px">BOOM!</span>
-    <span class="bx" style="left:8%;bottom:16%;font-size:40px;--r:8deg;--d:1.75s">KAPOW!</span>
-    <span style="right:9%;bottom:13%;font-size:36px;--r:-10deg;--d:1.95s">CRASH!</span>
-    <span style="left:40%;top:5%;font-size:26px;--r:4deg;--d:2.1s;--c:#ffd23f">TUM!</span>
-    <span style="left:38%;bottom:6%;font-size:28px;--r:-5deg;--d:2.25s">WHAM!</span>
+    <span style="left:7%;top:11%;font-size:48px;--r:-14deg;--d:.15s;--a:aBam;--c:#ffd23f">BAM!</span>
+    <span class="bx" style="right:7%;top:7%;font-size:34px;--r:10deg;--d:.35s;--a:aZap">ZAP!</span>
+    <span style="left:5%;top:41%;font-size:32px;--r:-6deg;--d:.55s;--a:aSoc">SOC!</span>
+    <span style="right:4%;top:24%;font-size:54px;--r:12deg;--d:.75s;--a:aBoom;--c:#ffd23f;--sw:2.5px">BOOM!</span>
+    <span style="left:9%;top:27%;font-size:40px;--r:-10deg;--d:.95s;--a:aPow">POW!</span>
+    <span class="bx" style="left:8%;bottom:16%;font-size:40px;--r:8deg;--d:1.15s;--a:aKapow">KAPOW!</span>
+    <span style="right:9%;bottom:12%;font-size:38px;--r:-10deg;--d:1.35s;--a:aCrash">CRASH!</span>
+    <span style="left:40%;top:4%;font-size:28px;--r:4deg;--d:1.55s;--a:aTum;--c:#ffd23f">TUM!</span>
+    <span style="left:36%;bottom:6%;font-size:30px;--r:-5deg;--d:1.75s;--a:aWham">WHAM!</span>
   </div>
-  <div class="lg"><div class="burst" aria-hidden="true"></div>
+  <div class="lg"><div class="burst" aria-hidden="true"></div><div class="ring" aria-hidden="true"></div>
   <svg viewBox="0 0 512 512" aria-hidden="true">
-    <g class="bub"><g stroke="#16131b" stroke-width="16" stroke-linejoin="round"><path d="M196 352 L150 432 L262 376 Z" fill="#ffd23f"/><ellipse cx="256" cy="236" rx="176" ry="146" fill="#ffd23f"/></g><path d="M206 344 L172 404 L250 362 Z" fill="#ffd23f"/></g>
-    <g class="n"><g transform="translate(256 240) skewX(-12) translate(-256 -240)"><path transform="translate(12 12)" d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#16131b"/><path d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#e2302a" stroke="#16131b" stroke-width="10" stroke-linejoin="round"/></g></g>
-    <text class="pow" x="360" y="96" transform="rotate(14 420 96)">POW!</text>
+    <g stroke="#16131b" stroke-width="16" stroke-linejoin="round"><path d="M196 352 L150 432 L262 376 Z" fill="#ffd23f"/><ellipse cx="256" cy="236" rx="176" ry="146" fill="#ffd23f"/></g><path d="M206 344 L172 404 L250 362 Z" fill="#ffd23f"/>
+    <g transform="translate(256 240) skewX(-12) translate(-256 -240)"><path transform="translate(12 12)" d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#16131b"/><path d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#e2302a" stroke="#16131b" stroke-width="10" stroke-linejoin="round"/></g>
   </svg></div>
   <b>Nicks</b>
 </div>
@@ -897,7 +901,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 20';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 21';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
@@ -959,7 +963,7 @@ $('tSkip').onclick=endTour;
 $('tourBtn').onclick=()=>{document.querySelector('.dock [data-tab=lib]').click();setTimeout(startTour,350)};
 addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()});
 const splashT=performance.now();
-const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)},Math.max(0,3000-(performance.now()-splashT)));
+const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)},Math.max(0,3900-(performance.now()-splashT)));
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
 setTimeout(hideSplash,8000);
 $('splash')?.addEventListener('click',()=>{const sp=$('splash');if(sp&&performance.now()-splashT>1500){sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)}});
