@@ -1364,7 +1364,7 @@ function detectBalloons(px,W,H,rtl,opt){
     let sl=0,sl2=0,cr=0,cg=0,cb=0;
     for(let y=0;y<lh;y++)for(let x=0;x<lw;x++)if(m[y*lw+x]===1){const g=(oy+y)*W+ox+x,v=lum[g];sl+=v;sl2+=v*v;cr+=px[g*4];cg+=px[g*4+1];cb+=px[g*4+2]}
     const ml=sl/a,sd=Math.sqrt(Math.max(0,sl2/a-ml*ml));
-    if(sd>30&&!force)return why(k,L,'sd '+sd.toFixed(0));
+    if(sd>(L.txt?38:30)&&!force)return why(k,L,'sd '+sd.toFixed(0));
     let holes=0,hl=0,hmax=0,hcx=0,hcy=0,edge=0;const HC=[],cl=[];
     for(let i=0;i<LN;i++){if(m[i])continue;
       let s2=0,ha=0,hx0=lw,hy0=lh,hx1=0,hy1=0,sl3=0,sx3=0,sy3=0,tch=false;ls[s2++]=i;m[i]=3;cl.length=0;
@@ -1382,7 +1382,7 @@ function detectBalloons(px,W,H,rtl,opt){
     let one=0;
     for(let y=1;y<lh-1;y++){let runs=0,inr=false;for(let x=0;x<lw;x++){const q=m[y*lw+x],v=q===1||q===3||q===4;if(v&&!inr)runs++;inr=v}if(runs<=1)one++}
     const orr=one/Math.max(1,lh-2);
-    if(!force&&orr<.35)return why(k,L,'orr '+orr.toFixed(2));
+    if(!force&&orr<(L.txt?.3:.35))return why(k,L,'orr '+orr.toFixed(2));
     // letras
     const lim=Math.max(5,Math.min(bh*(bw>bh*2.5?.92:.6),H*.05));
     const LT=HC.filter(c=>c.h>=2&&c.h<=lim&&c.w<=Math.max(lim*2.4,bw*.4)&&c.w/c.h<7&&c.h/c.w<9&&c.a/(c.w*c.h)>.08);
@@ -1392,9 +1392,11 @@ function detectBalloons(px,W,H,rtl,opt){
     for(const c of LT){const cx=c.x+c.w/2,cy=c.y+c.h/2;
       if(LT.some(o=>o!==c&&((Math.abs(o.y+o.h/2-cy)<hm*.6&&Math.abs(o.x+o.w/2-cx)<hm*3)||(Math.abs(o.x+o.w/2-cx)<hm*.8&&Math.abs(o.y+o.h/2-cy)<hm*2.2))))nb++}
     const nbf=nL?nb/nL:0;
+    if(!force&&!nL)return why(k,L,'sem letras');
+    if(!force&&L.txt&&(hm/H<.0035||nL<2))return why(k,L,'letras pequenas demais');// pontinhos de retícula não são letras
     // texto centralizado (balões pequenos com uma palavra)
     const cdx=Math.abs(hcx/Math.max(1,holes)-lw/2)/lw,cdy=Math.abs(hcy/Math.max(1,holes)-lh/2)/lh,cen=cdx<.18&&cdy<.22;
-    const f={lh:hm/H,sd,hr,fill,cr:cr/a,cg:cg/a,cb:cb/a,nL,a:solid/N,reg:L.reg?1:0,orr,lpr,nbf};
+    const f={lh:hm/H,sd,hr,fill,cr:cr/a,cg:cg/a,cb:cb/a,nL,a:solid/N,reg:L.reg?1:0,txt:L.txt?1:0,orr,lpr,nbf};
     let s=1.0*soft(fill,.55,1,.15)+1.2*soft(orr,.86,1,.2)+1.0*soft(sd,0,14,12)+1.4*soft(lpr,.55,1,.3)
       +1.4*(nL>=3?soft(nbf,.6,1,.3):nL===2?(nbf>0?.8:.4):nL===1?.35:0)
       +.8*soft(hr,.02,.42,.03)+.6*soft(hd,0,.45,.3)+.6*(nL>=3?1:nL/3)+.7*(cen?1:0);
@@ -1404,7 +1406,7 @@ function detectBalloons(px,W,H,rtl,opt){
     if(sat>30&&!known&&!warm&&(lpr<.5||nL<3))s-=2*Math.min(1,(sat-30)/30);
     if(prof){const z=zd(f,prof.mu,prof.sd);s+=2.2*(Math.exp(-z/2)-.3);
       for(const g of prof.neg||[])if(zd(f,g,prof.sd)<.25){s-=3;break}}
-    const thr=opt.thr||5.8;
+    const thr=(opt.thr||5.8)-(L.txt?1:0);// achado a partir das letras: a prova de texto já veio antes
     if(L.reg&&!force){// região fechada: exige contorno escuro em volta e nota um pouco maior
       let ring=0,dk=0;for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const i=y*lw+x;if(m[i]!==2)continue;
         if((x>0&&m[i-1]!==2)||(x<lw-1&&m[i+1]!==2)||(y>0&&m[i-lw]!==2)||(y<lh-1&&m[i+lw]!==2)){ring++;const gx=ox+x,gy=oy+y;let mn=255;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const X=gx+dx,Y=gy+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&lum[Y*W+X]<mn)mn=lum[Y*W+X]}if(mn<T0*.55)dk++}}
@@ -1447,6 +1449,53 @@ function detectBalloons(px,W,H,rtl,opt){
    for(let x=0;x<W;x++){let c=0;for(let y=-r;y<H;y++){if(y+r<H&&!a1[(y+r)*W+x])c++;if(y-r-1>=0&&!a1[(y-r-1)*W+x])c--;if(y>=0)a2[y*W+x]=c>0?0:1}}
    const L=label(a2);L.reg=T0;
    for(let k=0;k<L.nl;k++){if(L.BD[k]&&L.A[k]>N*.004)continue;if(ov(L.X0[k],L.Y0[k],L.X1[k],L.Y1[k]))continue;const b=judge(L,k,false);if(b)out.push(b)}}
+
+  // ===== TEXTO PRIMEIRO: acha as letras, junta em falas e cresce até a borda do balão =====
+  {
+    const TD=Math.min(T0-50,150),dm=new Uint8Array(N);for(let i=0;i<N;i++)dm[i]=lum[i]<TD?1:0;
+    const D=label(dm),hmn=Math.max(4,Math.round(H*.0035)),hmx=Math.round(H*.045),LX=[];
+    for(let k=0;k<D.nl;k++){const w=D.X1[k]-D.X0[k]+1,h=D.Y1[k]-D.Y0[k]+1,a=D.A[k],dn=a/(w*h);
+      if(h<hmn||h>hmx||w>h*14||h>w*8||dn<.1||dn>.85)continue;
+      const x0=Math.max(0,D.X0[k]-2),x1=Math.min(W-1,D.X1[k]+2),y0=Math.max(0,D.Y0[k]-2),y1=Math.min(H-1,D.Y1[k]+2);
+      let rn=0,rl=0,r=0,g=0,b=0;const add=i=>{rn++;if(lum[i]>=T0-45){rl++;r+=px[i*4];g+=px[i*4+1];b+=px[i*4+2]}};
+      for(let x=x0;x<=x1;x++){add(y0*W+x);add(y1*W+x)}for(let y=y0+1;y<y1;y++){add(y*W+x0);add(y*W+x1)}
+      if(!rl||rl/rn<.55)continue;// letra fica sobre fundo claro
+      LX.push({k,x:D.X0[k],y:D.Y0[k],w,h,bg:[r/rl,g/rl,b/rl]})}
+    // junta letras em linhas e linhas em blocos de fala (também colunas verticais)
+    const par=LX.map((_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i};
+    const byX=LX.map((c,i)=>i).sort((i,j)=>LX[i].x-LX[j].x);
+    for(let a=0;a<byX.length;a++){const A=LX[byX[a]];
+      for(let b2=a+1;b2<byX.length;b2++){const B=LX[byX[b2]],mh=Math.max(A.h,B.h);if(B.x-(A.x+A.w)>mh*1.4)break;
+        if(Math.max(A.h,B.h)>Math.min(A.h,B.h)*2.2)continue;
+        if(Math.abs(A.bg[0]-B.bg[0])>40||Math.abs(A.bg[1]-B.bg[1])>40||Math.abs(A.bg[2]-B.bg[2])>40)continue;
+        const sameLine=Math.abs((A.y+A.h/2)-(B.y+B.h/2))<mh*.55;
+        const xo=Math.min(A.x+A.w,B.x+B.w)-Math.max(A.x,B.x),vg=Math.max(A.y,B.y)-Math.min(A.y+A.h,B.y+B.h);
+        const stacked=xo>0&&vg<mh*1.0;
+        if(sameLine||stacked)par[fd(byX[a])]=fd(byX[b2])}}
+    const G=new Map();LX.forEach((c,i)=>{const r=fd(i);if(!G.has(r))G.set(r,[]);G.get(r).push(c)});
+    const reg=new Int32Array(N).fill(-1),fl=new Uint8Array(N);
+    for(const blk of G.values()){
+      let bx0=W,by0=H,bx1=0,by1=0,br=0,bgc=0,bb=0,la=0;for(const c of blk){bx0=Math.min(bx0,c.x);by0=Math.min(by0,c.y);bx1=Math.max(bx1,c.x+c.w);by1=Math.max(by1,c.y+c.h);br+=c.bg[0];bgc+=c.bg[1];bb+=c.bg[2];la+=c.w*c.h}
+      if(blk.length<2&&blk[0].w<blk[0].h*1.5)continue;
+      if(ov(bx0,by0,bx1,by1))continue;// já achado pelos outros motores
+      const C=[br/blk.length,bgc/blk.length,bb/blk.length],hs2=blk.map(c=>c.h).sort((p,q)=>p-q),hm2=hs2[hs2.length>>1];
+      const near=i=>Math.abs(px[i*4]-C[0])<=38&&Math.abs(px[i*4+1]-C[1])<=38&&Math.abs(px[i*4+2]-C[2])<=38;
+      // cresce a partir do fundo das letras até bater na borda do balão
+      const lim=Math.min(N*.15,Math.max(la*45,(bx1-bx0)*(by1-by0)*14)),pix=[],q=[];let leak=false;
+      for(const c of blk){for(let x=Math.max(0,c.x-2);x<=Math.min(W-1,c.x+c.w+1);x++)for(const y of [Math.max(0,c.y-2),Math.min(H-1,c.y+c.h+1)]){const i=y*W+x;if(!fl[i]&&near(i)){fl[i]=1;q.push(i)}}}
+      while(q.length){const p=q.pop();pix.push(p);if(pix.length>lim){leak=true;break}
+        const x=p%W,y=(p-x)/W;for(const n of [x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1])if(n>=0&&!fl[n]&&near(n)){fl[n]=1;q.push(n)}}
+      for(const i of q)fl[i]=0;for(const i of pix)fl[i]=0;
+      let P2=pix;
+      if(leak){// sem borda fechada (legenda solta): usa a caixa do texto com folga
+        P2=[];const pd=Math.round(hm2*.7);for(let y=Math.max(0,by0-pd);y<Math.min(H,by1+pd);y++)for(let x=Math.max(0,bx0-pd);x<Math.min(W,bx1+pd);x++){const i=y*W+x;if(near(i))P2.push(i)}}
+      if(P2.length<N*.0002)continue;
+      let x0=W,y0=H,x1=0,y1=0,bd=0;for(const i of P2){const x=i%W,y=(i-x)/W;reg[i]=0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(x===0||y===0||x===W-1||y===H-1)bd=1}
+      const L={lab:reg,A:[P2.length],X0:[x0],Y0:[y0],X1:[x1],Y1:[y1],BD:[bd],nl:1,txt:true};
+      if(!ov(x0,y0,x1,y1)){const b=judge(L,0,false);if(b){b.txt=1;out.push(b)}}
+      for(const i of P2)reg[i]=-1;
+    }
+  }
   for(const c of (prof&&prof.colors)||[]){
     const mc=new Uint8Array(N);let any=0;
     for(let i=0,j=0;i<N;i++,j+=4)if(Math.abs(px[j]-c[0])<34&&Math.abs(px[j+1]-c[1])<34&&Math.abs(px[j+2]-c[2])<34){mc[i]=1;any++}
@@ -1916,7 +1965,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 46';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 47';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
