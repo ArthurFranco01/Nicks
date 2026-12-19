@@ -18,6 +18,16 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121016);--card:light-dark(#f3f1ee,#1d1a23);--ink:light-dark(#16131b,#f2eff6);--mut:light-dark(#5f5a66,#a8a2b2);--red:#e2302a;--blue:#2459d6;--yel:#ffd23f;--line:light-dark(#e2dfdb,#2e2a35)}
 :root[data-theme=light]{color-scheme:light}
+:root[data-th=classico]{--red:#e2302a;--yel:#ffd23f;--blue:#2459d6}
+:root[data-th=noir]{--red:#1b1b1f;--yel:#e2302a;--blue:#9a9aa5}
+:root[data-th=oceano]{--red:#1668d8;--yel:#42d4ff;--blue:#ffcf3f}
+:root[data-th=floresta]{--red:#1f8a4c;--yel:#c6ef4a;--blue:#ff8a3d}
+:root[data-th=cosmico]{--red:#6a2fd6;--yel:#ff5fc8;--blue:#3ee0ff}
+:root[data-th=por-do-sol]{--red:#ee5a24;--yel:#ffc048;--blue:#c2185b}
+:root[data-th=manga]{--red:#16131b;--yel:#f2f2f2;--blue:#e2302a}
+:root[data-th=rosa]{--red:#e84393;--yel:#fdcb6e;--blue:#6c5ce7}
+:root[data-fs=p] body{font-size:14.5px}:root[data-fs=g] body{font-size:18px}:root[data-fs=g] .cv b{font-size:17px}
+:root[data-cv=simples] .cv .img{border:0;box-shadow:0 6px 18px rgba(0,0,0,.25)}:root[data-cv=simples] .cv .stack{box-shadow:0 6px 18px rgba(0,0,0,.25),8px 8px 0 var(--yel)}
 html{background:var(--bg);overscroll-behavior:none}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -112,9 +122,9 @@ section[hidden]{display:none}
 <header>
   <div class="hwrap">
     <div class="top">
-      <img src="icons/icon-96.png" alt="" width="56" height="56" style="border-radius:14px;border:3px solid #16131b"><h1>Nicks</h1>
+      <img src="icons/icon-any-192.png" alt="" width="60" height="60" style="filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))"><h1>Nicks</h1>
       <p>Sua estante de HQs: importe, organize por coleção e leia com conforto.</p>
-      <button class="btn" id="instBtn" hidden style="background:#ffd23f;color:#16131b">Instalar app</button>
+      <button class="btn" id="instBtn" hidden style="background:var(--yel);color:#16131b">Instalar app</button>
       <input type="file" id="imp" multiple hidden accept=".cbr,.cbz,.rar,.zip,.pdf,application/pdf,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/x-cbr,application/vnd.comicbook-rar,application/vnd.rar,application/x-rar,application/x-rar-compressed,application/octet-stream">
     </div>
   </div>
@@ -230,6 +240,23 @@ h2{font-size:30px;margin:8px 0 12px}
 </style>
 <section id="cfg" hidden>
   <div class="cfg">
+    <style>
+    .thms{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+    .thm{display:grid;justify-items:center;gap:6px;padding:10px 4px;background:var(--card);border-radius:14px;font-weight:700;font-size:14px;min-height:auto;border:3px solid transparent}
+    .thm span{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+    .thm[aria-pressed=true]{border-color:var(--red)}
+    .prev{display:flex;align-items:center;gap:10px;background:var(--red);color:#fff;border-radius:16px;padding:12px 14px;background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px}
+    .prev b{font:30px Bangers,Impact,sans-serif;text-shadow:2px 2px 0 #16131b;flex:1}
+    .prev i{font-style:normal;background:var(--yel);color:#16131b;font-weight:800;border-radius:10px;padding:6px 10px;font-size:14px}
+    </style>
+    <h2>Aparência</h2>
+    <div class="prev" aria-hidden="true"><img src="icons/icon-any-192.png" alt="" width="40" height="40"><b>Nicks</b><i>Prévia</i></div>
+    <div class="set" id="setLook">
+      <fieldset><legend>Tema de cores</legend><div class="thms" id="thms"><button type="button" class="thm" data-th="classico" aria-pressed="false"><span style="background:linear-gradient(135deg,#e2302a 0 50%,#ffd23f 50% 100%)"></span>Clássico</button><button type="button" class="thm" data-th="noir" aria-pressed="false"><span style="background:linear-gradient(135deg,#1b1b1f 0 50%,#e2302a 50% 100%)"></span>Noir</button><button type="button" class="thm" data-th="oceano" aria-pressed="false"><span style="background:linear-gradient(135deg,#1668d8 0 50%,#42d4ff 50% 100%)"></span>Oceano</button><button type="button" class="thm" data-th="floresta" aria-pressed="false"><span style="background:linear-gradient(135deg,#1f8a4c 0 50%,#c6ef4a 50% 100%)"></span>Floresta</button><button type="button" class="thm" data-th="cosmico" aria-pressed="false"><span style="background:linear-gradient(135deg,#6a2fd6 0 50%,#ff5fc8 50% 100%)"></span>Cósmico</button><button type="button" class="thm" data-th="por-do-sol" aria-pressed="false"><span style="background:linear-gradient(135deg,#ee5a24 0 50%,#ffc048 50% 100%)"></span>Pôr do sol</button><button type="button" class="thm" data-th="manga" aria-pressed="false"><span style="background:linear-gradient(135deg,#16131b 0 50%,#f2f2f2 50% 100%)"></span>Mangá</button><button type="button" class="thm" data-th="rosa" aria-pressed="false"><span style="background:linear-gradient(135deg,#e84393 0 50%,#fdcb6e 50% 100%)"></span>Chiclete</button></div></fieldset>
+      <fieldset><legend>Modo</legend><div class="seg" id="segMode"><button type="button" data-look="mode" data-v="auto">Automático</button><button type="button" data-look="mode" data-v="light">Claro</button><button type="button" data-look="mode" data-v="dark">Escuro</button></div></fieldset>
+      <fieldset><legend>Tamanho do texto</legend><div class="seg"><button type="button" data-look="fs" data-v="p">Pequeno</button><button type="button" data-look="fs" data-v="n">Normal</button><button type="button" data-look="fs" data-v="g">Grande</button></div></fieldset>
+      <fieldset><legend>Capas na estante</legend><div class="seg"><button type="button" data-look="cv" data-v="gibi">Moldura de gibi</button><button type="button" data-look="cv" data-v="simples">Simples</button></div></fieldset>
+    </div>
     <h2>Conforto de leitura</h2>
     <div class="set" id="setMain"></div>
     <h2>Armazenamento</h2>
@@ -363,7 +390,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
   </div>
 </div>
 <style>
-#win{position:fixed;inset:0;z-index:120;display:none;place-items:center;background:radial-gradient(circle,#e2302a,#960e16);color:#fff;text-align:center;padding:24px}
+#win{position:fixed;inset:0;z-index:120;display:none;place-items:center;background:radial-gradient(circle,var(--red),color-mix(in srgb,var(--red),#000 40%));color:#fff;text-align:center;padding:24px}
 #win.on{display:grid}
 #win::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#ffd23f 3px,transparent 4px) 0 0/44px 52px,radial-gradient(circle,#fff 2px,transparent 3px) 22px 26px/44px 52px;opacity:.55;animation:conf 3s linear infinite}
 @keyframes conf{to{background-position:0 104px,22px 130px}}
@@ -939,12 +966,23 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 26';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 27';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.replace(location.pathname+'?atualizar='+Date.now());
 };
+const viewerTheme=document.documentElement.dataset.theme;
+const LOOK=Object.assign({th:'classico',mode:'auto',fs:'n',cv:'gibi'},ls.get('gib-look',{}));
+function applyLook(){
+  const r=document.documentElement;r.dataset.th=LOOK.th;r.dataset.fs=LOOK.fs;r.dataset.cv=LOOK.cv;
+  if(LOOK.mode==='auto'){if(viewerTheme)r.dataset.theme=viewerTheme;else delete r.dataset.theme}else r.dataset.theme=LOOK.mode;
+  document.querySelectorAll('#setLook [data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===LOOK.th));
+  document.querySelectorAll('#setLook [data-look]').forEach(b=>b.setAttribute('aria-pressed',LOOK[b.dataset.look]===b.dataset.v));
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--red').trim()||'#e2302a';
+}
+$('setLook').addEventListener('click',e=>{const b=e.target.closest('[data-th],[data-look]');if(!b)return;if(b.dataset.th)LOOK.th=b.dataset.th;else LOOK[b.dataset.look]=b.dataset.v;ls.set('gib-look',LOOK);applyLook()});
+applyLook();
 drawSets();renderFind();applyS();
 let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instBtn').hidden=false});
