@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" style="background:#e2302a">
+<html lang="pt-BR" style="background:#000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -31,10 +31,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </head>
 <body>
 <style>
-#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 46%,#ff5a45 0,#e2302a 38%,#a3121a 100%);transition:opacity .4s,visibility .4s;animation:shk .5s 2.55s both}
+#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 46%,#2a1a20 0,#120c10 45%,#000 100%);transition:opacity .4s,visibility .4s;animation:shk .5s 2.55s both}
 #splash.out{opacity:0;visibility:hidden}
-#splash::before{content:"";position:absolute;inset:-40px;background:radial-gradient(rgba(255,255,255,.16) 1.6px,transparent 2px) 0 0/16px 16px;-webkit-mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);animation:dots 8s linear infinite}
-#splash::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 55%,rgba(40,0,6,.45));pointer-events:none}
+#splash::before{content:"";position:absolute;inset:-40px;background:radial-gradient(rgba(255,255,255,.07) 1.6px,transparent 2px) 0 0/16px 16px;-webkit-mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);animation:dots 8s linear infinite}
+#splash::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 55%,rgba(0,0,0,.6));pointer-events:none}
 #splash .stage{position:relative;width:100%;height:100%;display:grid;place-items:center}
 /* onomatopeias: cada uma com um estilo de gibi diferente */
 #splash .ono{position:absolute;inset:0;pointer-events:none;animation:blow .55s 2.58s cubic-bezier(.4,0,.6,1) forwards}
@@ -43,29 +43,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* recorte com contorno (explosão, raio, papel rasgado) */
 #splash .cut{width:var(--s);height:var(--h,var(--s))}
 #splash .cut::before,#splash .cut::after{content:"";position:absolute;inset:0;clip-path:var(--cp)}
-#splash .cut::before{background:#16131b;translate:5px 6px;inset:-3px}
+#splash .cut::before{display:none}
 #splash .cut::after{background:var(--bc)}
 /* BAM: explosão clássica */
 #splash .bam{--cp:polygon(50% 0,61% 18%,82% 6%,79% 29%,100% 32%,86% 50%,100% 68%,79% 71%,82% 94%,61% 82%,50% 100%,39% 82%,18% 94%,21% 71%,0 68%,14% 50%,0 32%,21% 29%,18% 6%,39% 18%);--bc:radial-gradient(circle,#fff38a,#ffd23f 45%,#ffb300)}
-#splash .bam i{font-size:34px;color:#e2302a;-webkit-text-stroke:2px #16131b;paint-order:stroke fill;text-shadow:2px 2px 0 #16131b}
+#splash .bam i{font-size:34px;color:#e2302a;text-shadow:2px 2px 0 rgba(120,20,0,.35)}
 /* ZAP: raio elétrico */
 #splash .zap{--cp:polygon(32% 0,78% 0,58% 36%,92% 36%,22% 100%,40% 52%,8% 52%);--bc:linear-gradient(160deg,#c9f4ff,#3ec7ff 45%,#1667e0);filter:drop-shadow(0 0 10px rgba(120,220,255,.8))}
-#splash .zap i{font-size:28px;color:#fff;-webkit-text-stroke:2px #0b2a66;paint-order:stroke fill;text-shadow:0 0 8px #bff1ff;translate:4px 0}
+#splash .zap i{font-size:28px;color:#fff;text-shadow:0 0 8px #bff1ff,1px 1px 0 #0b4ab8;translate:4px 0}
 /* POW: balão redondo com retícula */
-#splash .pow{width:var(--s);aspect-ratio:1;border-radius:50%;border:4px solid #16131b;box-shadow:5px 6px 0 #16131b;background:radial-gradient(#ff6b5e 2.2px,transparent 2.8px) 0 0/9px 9px,#fff}
-#splash .pow i{font-size:30px;color:#16131b;background:#fff;padding:2px 6px 0;border-radius:8px}
+#splash .pow{width:var(--s);aspect-ratio:1;border-radius:50%;background:radial-gradient(#ff6b5e 2.2px,transparent 2.8px) 0 0/9px 9px,#fff}
+#splash .pow i{font-size:30px;color:#e2302a;background:#fff;padding:2px 8px 0;border-radius:10px}
 /* BOOM: nuvem de explosão com letra 3D */
-#splash .boom{width:var(--s);aspect-ratio:1.25;border:4px solid #16131b;border-radius:58% 42% 55% 45%/52% 58% 42% 48%;background:radial-gradient(circle at 45% 40%,#fff3b0,#ffb22e 45%,#ff6a1a);box-shadow:5px 6px 0 #16131b,inset -10px -12px 0 rgba(180,40,0,.25)}
-#splash .boom i{font-size:36px;color:#fff;-webkit-text-stroke:2px #16131b;paint-order:stroke fill;text-shadow:1px 1px 0 #b3261e,2px 2px 0 #b3261e,3px 3px 0 #b3261e,4px 4px 0 #16131b}
+#splash .boom{width:var(--s);aspect-ratio:1.25;border-radius:58% 42% 55% 45%/52% 58% 42% 48%;background:radial-gradient(circle at 45% 40%,#fff3b0,#ffb22e 45%,#ff6a1a);box-shadow:inset -10px -12px 0 rgba(180,40,0,.25)}
+#splash .boom i{font-size:36px;color:#fff;text-shadow:1px 1px 0 #c0391b,2px 2px 0 #c0391b,3px 3px 0 #c0391b,4px 4px 0 #8c2310}
 /* KAPOW: só letreiro 3D, sem fundo */
-#splash .kapow i{font-size:46px;color:#e2302a;transform:skewX(-10deg);-webkit-text-stroke:3px #ffd23f;paint-order:stroke fill;text-shadow:2px 2px 0 #16131b,4px 4px 0 #16131b,6px 6px 0 #16131b,8px 8px 0 #16131b}
+#splash .kapow i{font-size:48px;color:#ffd23f;transform:skewX(-10deg);text-shadow:2px 2px 0 #e2302a,4px 4px 0 #e2302a,6px 6px 0 #b3161c,8px 8px 0 #7a0d12}
 /* CRASH: papel rasgado com rachaduras */
 #splash .crash{--cp:polygon(0 8%,9% 0,22% 6%,36% 0,50% 7%,64% 0,79% 5%,92% 0,100% 10%,96% 30%,100% 52%,95% 74%,100% 92%,88% 100%,72% 94%,57% 100%,42% 93%,27% 100%,12% 94%,0 100%,4% 76%,0 55%,5% 32%);--bc:linear-gradient(115deg,transparent 46%,#16131b 46.5%,#16131b 47.5%,transparent 48%) ,linear-gradient(35deg,transparent 60%,#16131b 60.5%,#16131b 61.3%,transparent 62%),linear-gradient(80deg,transparent 22%,#16131b 22.5%,#16131b 23.2%,transparent 24%),#f4f1ea}
-#splash .crash i{font-size:30px;color:#16131b;text-shadow:3px 3px 0 #e2302a}
+#splash .crash i{font-size:30px;color:#16131b;text-shadow:2px 2px 0 #e2302a}
 /* WHAM: faixa inclinada com linhas de velocidade */
-#splash .wham{padding:10px 16px 8px 26px;background:#ff3d8b;border:4px solid #16131b;transform:skewX(-14deg);box-shadow:5px 6px 0 #16131b}
+#splash .wham{padding:10px 16px 8px 26px;background:#ff3d8b;transform:skewX(-14deg)}
 #splash .wham::before{content:"";position:absolute;right:100%;top:10%;width:46px;height:80%;margin-right:6px;background:repeating-linear-gradient(#fff 0 4px,transparent 4px 10px);-webkit-mask:linear-gradient(90deg,transparent,#000)}
-#splash .wham i{font-size:30px;color:#ffd23f;-webkit-text-stroke:2px #16131b;paint-order:stroke fill;transform:skewX(14deg)}
+#splash .wham i{font-size:30px;color:#fff;transform:skewX(14deg)}
 @keyframes blow{to{transform:scale(1.7);opacity:0;filter:blur(3px)}}
 @keyframes flo{to{translate:0 -6px}}
 @keyframes aBam{0%{opacity:0;transform:scale(3)}55%{opacity:1;transform:scale(.85)}75%{transform:scale(1.08)}100%{transform:scale(1)}}
@@ -933,7 +933,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 23';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 24';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
