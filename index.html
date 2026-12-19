@@ -104,6 +104,17 @@ header{background:var(--red);color:#fff;padding:max(18px,env(safe-area-inset-top
 .hwrap{max-width:1240px;margin:auto}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-size:48px;text-shadow:3px 3px 0 #16131b}
+.hico{margin-left:auto;display:flex;gap:8px}
+.ib{width:44px;height:44px;padding:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;font-weight:800}
+.ib svg,.srch svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.ib[aria-expanded=true]{background:var(--yel);color:#16131b}
+.srch{display:flex;align-items:center;gap:8px;margin-top:12px;background:#fff;color:#16131b;border-radius:14px;padding:0 4px 0 12px}
+.srch[hidden]{display:none}.srch input{flex:1;border:0;background:none;min-height:46px;font-size:16px;color:#16131b;outline:none}.srch .ib{background:none;color:#16131b;width:40px;height:40px}
+.sortm{position:absolute;right:16px;top:calc(100% - 6px);z-index:45;background:var(--bg);color:var(--ink);border-radius:16px;padding:8px;display:grid;min-width:230px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.sortm[hidden]{display:none}.sortm b{padding:6px 10px;font-size:13px;color:var(--mut)}
+.sortm button{text-align:left;font-weight:700;border-radius:10px}.sortm button[aria-checked=true]{background:var(--card);color:var(--red)}
+.sortm button[aria-checked=true]::after{content:" ✓"}
+header{position:relative}
 .top p{margin:0;flex:1 1 200px;font-weight:600;opacity:.95}
 header{padding-bottom:18px;border-bottom:4px solid #16131b}
 main{max-width:1240px;margin:auto;padding:20px max(16px,env(safe-area-inset-right)) calc(130px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
@@ -125,7 +136,11 @@ section[hidden]{display:none}
       <img src="icons/icon-any-192.png" alt="" width="60" height="60" style="filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))"><h1>Nicks</h1>
       <button class="btn" id="instBtn" hidden style="background:var(--yel);color:#16131b">Instalar app</button>
       <input type="file" id="imp" multiple hidden accept=".cbr,.cbz,.rar,.zip,.pdf,application/pdf,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/x-cbr,application/vnd.comicbook-rar,application/vnd.rar,application/x-rar,application/x-rar-compressed,application/octet-stream">
+      <div class="hico"><button id="srchBtn" class="ib" aria-label="Buscar na estante" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+      <button id="sortBtn" class="ib" aria-label="Ordenar estante" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button></div>
     </div>
+    <div class="srch" id="srchBox" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Buscar na sua estante" aria-label="Buscar na sua estante"><button id="srchX" class="ib" aria-label="Fechar busca">✕</button></div>
+    <div class="sortm" id="sortMenu" role="menu" hidden><b>Ordenar por</b><button role="menuitemradio" data-sort="name">Nome A–Z</button><button role="menuitemradio" data-sort="recent">Lidas recentemente</button><button role="menuitemradio" data-sort="added">Adicionadas recentemente</button></div>
   </div>
 </header>
 <nav class="dock" aria-label="Navegação">
@@ -188,12 +203,9 @@ h2{font-size:30px;margin:8px 0 12px}
 .hdGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.hdGrid .cv .img{border-width:2px;box-shadow:none}
 </style>
 <section id="lib">
-  <div class="bar">
-    <input id="q" type="search" placeholder="Buscar na sua estante" aria-label="Buscar na sua estante">
-    <select id="sort" aria-label="Ordenar">
-      <option value="name">Nome A–Z</option><option value="recent">Lidas recentemente</option><option value="added">Adicionadas recentemente</option>
-    </select>
-  </div>
+  <select id="sort" aria-label="Ordenar" hidden>
+    <option value="name">Nome A–Z</option><option value="recent">Lidas recentemente</option><option value="added">Adicionadas recentemente</option>
+  </select>
   <div id="libView"></div>
 </section>
 
@@ -282,20 +294,8 @@ h2{font-size:30px;margin:8px 0 12px}
     .prev b{font:30px Bangers,Impact,sans-serif;text-shadow:2px 2px 0 #16131b;flex:1}
     .prev i{font-style:normal;background:var(--yel);color:#16131b;font-weight:800;border-radius:10px;padding:6px 10px;font-size:14px}
     </style>
-    <h2>Aparência</h2>
-    <div class="prev" aria-hidden="true"><img src="icons/icon-any-192.png" alt="" width="40" height="40"><b>Nicks</b><i>Prévia</i></div>
-    <div class="set" id="setLook">
-      <fieldset><legend>Tema de cores</legend><div class="thms" id="thms"><button type="button" class="thm" data-th="classico" aria-pressed="false"><span style="background:linear-gradient(135deg,#e2302a 0 50%,#ffd23f 50% 100%)"></span>Clássico</button><button type="button" class="thm" data-th="noir" aria-pressed="false"><span style="background:linear-gradient(135deg,#1b1b1f 0 50%,#e2302a 50% 100%)"></span>Noir</button><button type="button" class="thm" data-th="oceano" aria-pressed="false"><span style="background:linear-gradient(135deg,#1668d8 0 50%,#42d4ff 50% 100%)"></span>Oceano</button><button type="button" class="thm" data-th="floresta" aria-pressed="false"><span style="background:linear-gradient(135deg,#1f8a4c 0 50%,#c6ef4a 50% 100%)"></span>Floresta</button><button type="button" class="thm" data-th="cosmico" aria-pressed="false"><span style="background:linear-gradient(135deg,#6a2fd6 0 50%,#ff5fc8 50% 100%)"></span>Cósmico</button><button type="button" class="thm" data-th="por-do-sol" aria-pressed="false"><span style="background:linear-gradient(135deg,#ee5a24 0 50%,#ffc048 50% 100%)"></span>Pôr do sol</button><button type="button" class="thm" data-th="manga" aria-pressed="false"><span style="background:linear-gradient(135deg,#16131b 0 50%,#f2f2f2 50% 100%)"></span>Mangá</button><button type="button" class="thm" data-th="rosa" aria-pressed="false"><span style="background:linear-gradient(135deg,#e84393 0 50%,#fdcb6e 50% 100%)"></span>Chiclete</button></div></fieldset>
-      <fieldset><legend>Modo</legend><div class="seg" id="segMode"><button type="button" data-look="mode" data-v="auto">Automático</button><button type="button" data-look="mode" data-v="light">Claro</button><button type="button" data-look="mode" data-v="dark">Escuro</button></div></fieldset>
-      <fieldset><legend>Tamanho do texto</legend><div class="seg"><button type="button" data-look="fs" data-v="p">Pequeno</button><button type="button" data-look="fs" data-v="n">Normal</button><button type="button" data-look="fs" data-v="g">Grande</button></div></fieldset>
-      <fieldset><legend>Estilo da tela inicial</legend><div class="homes">
-        <button type="button" data-look="home" data-v="a"><img src="img/home-a.png" alt="" width="120" height="260">Prateleiras</button>
-        <button type="button" data-look="home" data-v="b"><img src="img/home-b.png" alt="" width="120" height="260">Página de gibi</button>
-        <button type="button" data-look="home" data-v="c"><img src="img/home-c.png" alt="" width="120" height="260">Destaques e filtros</button>
-        <button type="button" data-look="home" data-v="d"><img src="img/home-d.png" alt="" width="120" height="260">Capa em destaque</button>
-      </div></fieldset>
-      <fieldset><legend>Capas na estante</legend><div class="seg"><button type="button" data-look="cv" data-v="gibi">Moldura de gibi</button><button type="button" data-look="cv" data-v="simples">Simples</button></div></fieldset>
-    </div>
+    <h2>Personalização</h2>
+    <button class="drawer" id="lookOpen"><span class="dsw" id="lookSw"></span><span class="dtx"><b>Tema</b><small id="lookSum"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <h2>Conforto de leitura</h2>
     <div class="set" id="setMain"></div>
     <h2>Armazenamento</h2>
@@ -444,6 +444,36 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
   <h2 id="winT">Coleção completa!</h2><p id="winP"></p>
   <button class="btn" id="winOk">Voltar pra estante</button>
 </div></div>
+<style>
+.drawer{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border-radius:18px;padding:14px 16px;text-align:left;min-height:72px}
+.drawer .dsw{width:44px;height:44px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--red) 0 50%,var(--yel) 50% 100%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.drawer .dtx{flex:1;display:grid}.drawer b{font-size:17px}.drawer small{color:var(--mut);font-weight:600}
+.drawer svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;color:var(--mut)}
+#lookPg{position:fixed;inset:0;z-index:70;background:var(--bg);overflow:auto;display:none;padding-bottom:40px}
+#lookPg.on{display:block;animation:pgin .28s cubic-bezier(.2,1,.4,1)}
+@keyframes pgin{from{transform:translateX(30%);opacity:0}}
+.pgh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:max(14px,calc(var(--sat,0px) + 8px)) 12px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.pgh h2{margin:0;font-size:32px}
+.pgb{max-width:760px;margin:auto;padding:18px 16px;display:grid;gap:18px}
+</style>
+<div id="lookPg" role="dialog" aria-modal="true" aria-labelledby="lookT">
+  <div class="pgh"><button class="ghost" id="lookBack" aria-label="Voltar">←</button><h2 id="lookT">Tema</h2></div>
+  <div class="pgb">
+    <div class="prev" aria-hidden="true"><img src="icons/icon-any-192.png" alt="" width="40" height="40"><b>Nicks</b><i>Prévia</i></div>
+    <div class="set" id="setLook">
+      <fieldset><legend>Tema de cores</legend><div class="thms" id="thms"><button type="button" class="thm" data-th="classico" aria-pressed="false"><span style="background:linear-gradient(135deg,#e2302a 0 50%,#ffd23f 50% 100%)"></span>Clássico</button><button type="button" class="thm" data-th="noir" aria-pressed="false"><span style="background:linear-gradient(135deg,#1b1b1f 0 50%,#e2302a 50% 100%)"></span>Noir</button><button type="button" class="thm" data-th="oceano" aria-pressed="false"><span style="background:linear-gradient(135deg,#1668d8 0 50%,#42d4ff 50% 100%)"></span>Oceano</button><button type="button" class="thm" data-th="floresta" aria-pressed="false"><span style="background:linear-gradient(135deg,#1f8a4c 0 50%,#c6ef4a 50% 100%)"></span>Floresta</button><button type="button" class="thm" data-th="cosmico" aria-pressed="false"><span style="background:linear-gradient(135deg,#6a2fd6 0 50%,#ff5fc8 50% 100%)"></span>Cósmico</button><button type="button" class="thm" data-th="por-do-sol" aria-pressed="false"><span style="background:linear-gradient(135deg,#ee5a24 0 50%,#ffc048 50% 100%)"></span>Pôr do sol</button><button type="button" class="thm" data-th="manga" aria-pressed="false"><span style="background:linear-gradient(135deg,#16131b 0 50%,#f2f2f2 50% 100%)"></span>Mangá</button><button type="button" class="thm" data-th="rosa" aria-pressed="false"><span style="background:linear-gradient(135deg,#e84393 0 50%,#fdcb6e 50% 100%)"></span>Chiclete</button></div></fieldset>
+      <fieldset><legend>Modo</legend><div class="seg" id="segMode"><button type="button" data-look="mode" data-v="auto">Automático</button><button type="button" data-look="mode" data-v="light">Claro</button><button type="button" data-look="mode" data-v="dark">Escuro</button></div></fieldset>
+      <fieldset><legend>Tamanho do texto</legend><div class="seg"><button type="button" data-look="fs" data-v="p">Pequeno</button><button type="button" data-look="fs" data-v="n">Normal</button><button type="button" data-look="fs" data-v="g">Grande</button></div></fieldset>
+      <fieldset><legend>Estilo da tela inicial</legend><div class="homes">
+        <button type="button" data-look="home" data-v="a"><img src="img/home-a.png" alt="" width="120" height="260">Prateleiras</button>
+        <button type="button" data-look="home" data-v="b"><img src="img/home-b.png" alt="" width="120" height="260">Página de gibi</button>
+        <button type="button" data-look="home" data-v="c"><img src="img/home-c.png" alt="" width="120" height="260">Destaques e filtros</button>
+        <button type="button" data-look="home" data-v="d"><img src="img/home-d.png" alt="" width="120" height="260">Capa em destaque</button>
+      </div></fieldset>
+      <fieldset><legend>Capas na estante</legend><div class="seg"><button type="button" data-look="cv" data-v="gibi">Moldura de gibi</button><button type="button" data-look="cv" data-v="simples">Simples</button></div></fieldset>
+    </div>
+  </div>
+</div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden></button></div>
 <div id="busy"><span id="busyMsg">Abrindo…</span></div>
 <style>
@@ -1033,7 +1063,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 29';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 30';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
@@ -1048,8 +1078,23 @@ function applyLook(){
   document.querySelectorAll('#setLook [data-look]').forEach(b=>b.setAttribute('aria-pressed',LOOK[b.dataset.look]===b.dataset.v));
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--red').trim()||'#e2302a';
 }
-$('setLook').addEventListener('click',e=>{const b=e.target.closest('[data-th],[data-look]');if(!b)return;if(b.dataset.th)LOOK.th=b.dataset.th;else LOOK[b.dataset.look]=b.dataset.v;ls.set('gib-look',LOOK);applyLook();render()});
+$('setLook').addEventListener('click',e=>{const b=e.target.closest('[data-th],[data-look]');if(!b)return;if(b.dataset.th)LOOK.th=b.dataset.th;else LOOK[b.dataset.look]=b.dataset.v;ls.set('gib-look',LOOK);applyLook();lookSum();render()});
 applyLook();
+const THN={classico:'Clássico',noir:'Noir',oceano:'Oceano',floresta:'Floresta',cosmico:'Cósmico','por-do-sol':'Pôr do sol',manga:'Mangá',rosa:'Chiclete'},MDN={auto:'Automático',light:'Claro',dark:'Escuro'};
+function lookSum(){$('lookSum').textContent=`${THN[LOOK.th]||''} · ${MDN[LOOK.mode]||''}`}
+$('lookOpen').onclick=()=>{$('lookPg').classList.add('on');try{history.pushState({pg:1},'')}catch(e){}$('lookBack').focus()};
+const closeLook=()=>{$('lookPg').classList.remove('on');lookSum()};
+$('lookBack').onclick=()=>{if(history.state?.pg)history.back();else closeLook()};
+addEventListener('popstate',()=>{if($('lookPg').classList.contains('on'))closeLook()});
+lookSum();
+/* busca e ordenação no topo */
+const goLib=()=>document.querySelector('.dock [data-tab=lib]').click();
+$('srchBtn').onclick=()=>{const open=$('srchBox').hidden;$('srchBox').hidden=!open;$('srchBtn').setAttribute('aria-expanded',open);if(open){goLib();setTimeout(()=>$('q').focus(),50)}else{$('q').value='';render()}};
+$('srchX').onclick=()=>{$('srchBox').hidden=true;$('srchBtn').setAttribute('aria-expanded',false);$('q').value='';render()};
+const syncSort=()=>document.querySelectorAll('#sortMenu [data-sort]').forEach(b=>b.setAttribute('aria-checked',b.dataset.sort===$('sort').value));
+$('sortBtn').onclick=e=>{e.stopPropagation();const m=$('sortMenu'),open=m.hidden;m.hidden=!open;$('sortBtn').setAttribute('aria-expanded',open);syncSort()};
+$('sortMenu').addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;$('sort').value=b.dataset.sort;syncSort();$('sortMenu').hidden=true;$('sortBtn').setAttribute('aria-expanded',false);goLib();render()});
+document.addEventListener('click',e=>{if(!$('sortMenu').hidden&&!e.target.closest('#sortMenu,#sortBtn')){$('sortMenu').hidden=true;$('sortBtn').setAttribute('aria-expanded',false)}});
 drawSets();renderFind();applyS();
 let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instBtn').hidden=false});
