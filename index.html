@@ -460,11 +460,11 @@ h2{font-size:30px;margin:8px 0 12px}
 #ordSh{position:absolute;left:0;right:0;bottom:0;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;padding:16px 14px max(18px,env(safe-area-inset-bottom));z-index:3;transform:translateY(105%);transition:transform .25s;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
 #ordSh.on{transform:none}
 #ordSh .in{max-width:640px;margin:auto}
-#ordGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:4px 0 14px;max-height:32vh;overflow:auto;padding:12px 4px 4px}
-.ot{position:relative;height:64px;border-radius:12px;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;touch-action:none;user-select:none;cursor:grab}
+#ordGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:4px 0 14px;max-height:34vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 4px 4px}
+.ot{position:relative;height:64px;border-radius:12px;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .ot canvas{max-width:92%;max-height:54px}
 .ot b{position:absolute;left:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#e2302a;color:#fff;font:800 13px/24px Nunito,sans-serif;text-align:center}
-.ot.drag{z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.4);border-color:var(--acc);cursor:grabbing}
+.ot.drag{z-index:5;touch-action:none;box-shadow:0 10px 24px rgba(0,0,0,.4);border-color:var(--acc);cursor:grabbing}
 .ot.tgt{border-color:var(--acc);border-style:dashed}
 .ot .ox{position:absolute;right:-8px;top:-8px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:#16131b;color:#fff;font-size:12px;font-weight:800;border:2px solid var(--bg)}
 #ordSh .sh{align-items:flex-start;gap:10px}#ordSh h2{font-size:26px}#ordAuto{flex:none;padding:0 12px}
@@ -497,7 +497,7 @@ h2{font-size:30px;margin:8px 0 12px}
     <button id="rNext" aria-label="Próxima página">›</button>
   </div>
   <div id="ordSh"><div class="in">
-    <div class="sh"><div><h2 style="margin:0">Ordem dos balões</h2><small style="color:var(--mut);font-weight:700;font-size:13px;line-height:1.3;display:block">Arraste para reordenar · ✕ remove · toque num balão da página para adicionar</small></div><button class="ghost" id="ordAuto" style="font-size:14px">Automática</button></div>
+    <div class="sh"><div><h2 style="margin:0">Ordem dos balões</h2><small style="color:var(--mut);font-weight:700;font-size:13px;line-height:1.3;display:block">Segure e arraste para reordenar · deslize para rolar · ✕ remove · toque num balão da página para adicionar</small></div><button class="ghost" id="ordAuto" style="font-size:14px">Automática</button></div>
     <small id="ordLearn" style="display:block;color:var(--acc);font-weight:800;font-size:12.5px;margin-top:-4px"></small>
     <div id="ordGrid"></div>
     <div class="ordBt"><button class="ghost" id="ordNo">Cancelar</button><button class="btn" id="ordOk">Salvar</button></div>
@@ -1473,8 +1473,16 @@ function detectBalloons(px,W,H,rtl,opt){
     while(y0<y1&&sum(x0,y0,x1,y0+1)>=(x1-x0)*.8)y0++;while(y1>y0&&sum(x0,y1-1,x1,y1)>=(x1-x0)*.8)y1--;
     while(x0<x1&&sum(x0,y0,x0+1,y1)>=(y1-y0)*.8)x0++;while(x1>x0&&sum(x1-1,y0,x1,y1)>=(y1-y0)*.8)x1--;
     if(x1-x0<8||y1-y0<8)return;
+    // uma calha de verdade atravessa a região inteira: confere cada quarto da faixa
+    const band=(horiz,t)=>{const L=horiz?x1-x0:y1-y0;
+      if((horiz?sum(x0,t,x1,t+1):sum(t,y0,t+1,y1))/L<.45)return false;
+      let fails=0;// arte que vaza pode cobrir um trecho da calha, mas não dois
+      for(let q=0;q<4;q++){const a=Math.round(q*L/4),b=Math.round((q+1)*L/4);let run=0,best=0,n=0;
+        for(let u=a;u<b;u++){const v=horiz?bgm[t*W+x0+u]:bgm[(y0+u)*W+t];n+=v;run=v?run+1:0;if(run>best)best=run}
+        if(best<(b-a)*.2){if(n<(b-a)*.03)return false;fails++}}
+      return fails<=1};
     const split=(horiz)=>{const segs=[];let st0=horiz?y0:x0,inB=false;const end=horiz?y1:x1;
-      for(let t=horiz?y0:x0;t<end;t++){const f=horiz?sum(x0,t,x1,t+1)/(x1-x0):sum(t,y0,t+1,y1)/(y1-y0),b=f>=.45;
+      for(let t=horiz?y0:x0;t<end;t++){const b=band(horiz,t);
         if(b&&!inB){if(t-st0>=8)segs.push([st0,t]);inB=true}else if(!b&&inB){inB=false;st0=t}}
       if(!inB&&end-st0>=8)segs.push([st0,end]);return segs};
     if(d<8){let sg=split(true);if(sg.length>1){for(const [a,b] of sg)cut(x0,a,x1,b,d+1);return}
@@ -1483,13 +1491,21 @@ function detectBalloons(px,W,H,rtl,opt){
   }
   cut(0,0,W,H,0);if(opt.leaves)opt.leaves.push(...leaves.map(l=>[l.x/W,l.y/H,l.w/W,l.h/H]));if(!leaves.length)leaves.push({x:0,y:0,w:W,h:H});
   const keep=out.filter(b=>!out.some(o=>o!==b&&o.a>b.a&&b.x>=o.x&&b.y>=o.y&&b.x+b.w<=o.x+o.w&&b.y+b.h<=o.y+o.h));
-  const rows=(Lst)=>{const r=[...Lst].sort((a,b)=>a.y-b.y),o=[];
-    while(r.length){const f=r.reduce((m,b)=>b.y<m.y?b:m),lim=f.y+f.h*.5;
-      const row=r.filter(b=>b.y<lim).sort((a,b)=>rtl?(b.x+b.w)-(a.x+a.w):a.x-b.x);
-      for(const b of row){o.push(b);r.splice(r.indexOf(b),1)}}return o};
-  for(const b of keep){const cx=b.x+b.w/2,cy=b.y+b.h/2;let bi=0,bd=1e9;
-    leaves.forEach((p,i)=>{const dx=Math.max(0,p.x-cx,cx-(p.x+p.w)),dy=Math.max(0,p.y-cy,cy-(p.y+p.h)),dd=dx+dy;if(dd<bd){bd=dd;bi=i}});b.p=bi}
-  const order=[];leaves.forEach((p,i)=>order.push(...rows(keep.filter(b=>b.p===i))));
+  // ordem dentro do quadro, como um leitor experiente: o balão mais alto primeiro;
+  // se dois estão praticamente na mesma altura, o da esquerda (no mangá, o da direita)
+  const before=(a,b)=>{const ov=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y),mh=Math.min(a.h,b.h);
+    if(ov>=mh*.45)return rtl?(a.x+a.w)>(b.x+b.w):a.x<b.x;
+    return a.y+a.h*.35<b.y+b.h*.35};
+  const orderIn=(Lst)=>{const r=[...Lst],o=[];
+    while(r.length){let best=null,bs=1e9;
+      for(const c of r){let n=0;for(const d of r)if(d!==c&&before(d,c))n++;const sc=n*1e6+c.y;if(sc<bs){bs=sc;best=c}}
+      o.push(best);r.splice(r.indexOf(best),1)}return o};
+  // cada balão vai para o quadro onde é lido; se atravessa a divisa entre quadros, fica no que vem antes (ponte)
+  for(const b of keep){const cx=b.x+b.w/2,cy=b.y+b.h/2,A=b.w*b.h;let bi=-1;
+    for(let i=0;i<leaves.length&&bi<0;i++){const p=leaves[i],ix=Math.max(0,Math.min(b.x+b.w,p.x+p.w)-Math.max(b.x,p.x)),iy=Math.max(0,Math.min(b.y+b.h,p.y+p.h)-Math.max(b.y,p.y));if(ix*iy>=A*.25)bi=i}
+    if(bi<0){let bd=1e9;leaves.forEach((p,i)=>{const dx=Math.max(0,p.x-cx,cx-(p.x+p.w)),dy=Math.max(0,p.y-cy,cy-(p.y+p.h)),dd=dx+dy;if(dd<bd){bd=dd;bi=i}})}
+    b.p=bi}
+  const order=[];leaves.forEach((p,i)=>order.push(...orderIn(keep.filter(b=>b.p===i))));
   return order.map(b=>({x:b.mx/W,y:b.my/H,w:b.mw/W,h:b.mh/H,mw:b.mw,mh:b.mh,mk:b.mk,f:b.f,s:b.s,seed:b.seed||null}));
 }
 // aprendizado dos balões por série
@@ -1663,9 +1679,16 @@ async function openOrd(){
   $('toast').classList.remove('on');
   ordMarks();ordThumbs();$('bmk').classList.add('on');$('ordSh').classList.add('on');R.classList.add('hide');clearTimeout(hideT);
   // a página encolhe para caber acima da gaveta: todos os balões ficam ao alcance do dedo
-  Z.limH=Math.max(160,st.clientHeight-$('ordSh').offsetHeight-8);const k=Math.min(1,Z.limH/Z.bh);Z.minz=k;Z.z=k;Z.x=(st.clientWidth-Z.bw*k)/2;Z.y=0;clampZ();ordMarks();
+  ordFit();setTimeout(ordFit,300);
 }
-function closeOrd(){ordWork=null;$('bmk').classList.remove('on');$('ordSh').classList.remove('on');Z.limH=0;Z.minz=0;Z.z=1;Z.fresh=1;layout();showUI()}
+function ordFit(){
+  if(!ordWork)return;
+  st.style.bottom=$('ordSh').offsetHeight+'px';Z.limH=0;Z.fresh=1;layout();
+  const k=Math.min(1,st.clientHeight/Z.bh,st.clientWidth/Z.bw);Z.minz=k;Z.z=k;Z.x=(st.clientWidth-Z.bw*k)/2;Z.y=0;clampZ();ordMarks();
+}
+addEventListener('resize',()=>{if(ordWork)setTimeout(ordFit,60)});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(ordWork)ordFit()}).observe($('ordSh'));
+function closeOrd(){ordWork=null;st.style.bottom='';$('bmk').classList.remove('on');$('ordSh').classList.remove('on');Z.limH=0;Z.minz=0;Z.z=1;Z.fresh=1;layout();showUI()}
 $('rOrd').onclick=openOrd;
 $('bzExit').onclick=()=>{setBal(false);showUI();toast('Leitura balão por balão desligada.')};
 async function ordTap(cx,cy){
@@ -1695,17 +1718,28 @@ $('ordOk').onclick=()=>{
 };
 // arrastar miniaturas
 let od=null;
-$('ordGrid').addEventListener('pointerdown',e=>{const x=e.target.closest('.ox');if(x){e.preventDefault();ordWork.splice(+x.parentElement.dataset.o,1);ordMarks();ordThumbs();return}const t=e.target.closest('.ot');if(!t)return;od={t,x:e.clientX,y:e.clientY,on:false,from:+t.dataset.o};try{t.setPointerCapture(e.pointerId)}catch(_){}
-  $('bmk').querySelectorAll('i').forEach(i=>i.classList.toggle('hl',+i.dataset.o===od.from))});
-$('ordGrid').addEventListener('pointermove',e=>{if(!od)return;const dx=e.clientX-od.x,dy=e.clientY-od.y;
-  if(!od.on&&Math.hypot(dx,dy)>6){od.on=true;od.t.classList.add('drag')}
-  if(!od.on)return;od.t.style.transform=`translate(${dx}px,${dy}px) scale(1.06)`;
+const ordHl=n=>{$('bmk').querySelectorAll('i').forEach(i=>i.classList.toggle('hl',+i.dataset.o===n));setTimeout(()=>$('bmk').querySelectorAll('i').forEach(i=>i.classList.remove('hl')),700)};
+$('ordGrid').addEventListener('pointerdown',e=>{
+  const x=e.target.closest('.ox');if(x){e.preventDefault();ordWork.splice(+x.parentElement.dataset.o,1);ordMarks();ordThumbs();return}
+  const t=e.target.closest('.ot');if(!t)return;
+  od={t,x:e.clientX,y:e.clientY,on:false,moved:false,from:+t.dataset.o,id:e.pointerId,to:null};
+  od.timer=setTimeout(()=>{if(!od||od.moved)return;od.on=true;t.classList.add('drag');navigator.vibrate?.(12);try{t.setPointerCapture(od.id)}catch(_){}ordHl(od.from)},260);
+});
+$('ordGrid').addEventListener('pointermove',e=>{
+  if(!od)return;const dx=e.clientX-od.x,dy=e.clientY-od.y;
+  if(!od.on){if(Math.hypot(dx,dy)>8){od.moved=true;clearTimeout(od.timer)}return}
+  od.t.style.transform=`translate(${dx}px,${dy}px) scale(1.06)`;
+  const g=$('ordGrid'),gr=g.getBoundingClientRect();
+  if(e.clientY<gr.top+28)g.scrollTop-=10;else if(e.clientY>gr.bottom-28)g.scrollTop+=10;
   od.t.style.pointerEvents='none';const u=document.elementFromPoint(e.clientX,e.clientY)?.closest('.ot');od.t.style.pointerEvents='';
-  $('ordGrid').querySelectorAll('.ot').forEach(x=>x.classList.toggle('tgt',x===u&&x!==od.t));od.to=u&&u!==od.t?+u.dataset.o:null});
-const odEnd=()=>{if(!od)return;const o=od;od=null;o.t.classList.remove('drag');o.t.style.transform='';
-  setTimeout(()=>$('bmk').querySelectorAll('i').forEach(i=>i.classList.remove('hl')),500);
-  if(o.on&&o.to!=null){const [it]=ordWork.splice(o.from,1);ordWork.splice(o.to,0,it);ordMarks();ordThumbs()}
-  else $('ordGrid').querySelectorAll('.ot').forEach(x=>x.classList.remove('tgt'))};
+  g.querySelectorAll('.ot').forEach(x=>x.classList.toggle('tgt',x===u&&x!==od.t));od.to=u&&u!==od.t?+u.dataset.o:null;
+});
+$('ordGrid').addEventListener('touchmove',e=>{if(od&&od.on)e.preventDefault()},{passive:false});
+const odEnd=e=>{if(!od)return;const o=od;od=null;clearTimeout(o.timer);o.t.classList.remove('drag');o.t.style.transform='';
+  if(o.on&&o.to!=null&&e.type!=='pointercancel'){const [it]=ordWork.splice(o.from,1);ordWork.splice(o.to,0,it);ordMarks();ordThumbs();return}
+  $('ordGrid').querySelectorAll('.ot').forEach(x=>x.classList.remove('tgt'));
+  if(!o.on&&!o.moved&&e.type!=='pointercancel')ordHl(o.from);
+};
 $('ordGrid').addEventListener('pointerup',odEnd);$('ordGrid').addEventListener('pointercancel',odEnd);
 
 addEventListener('resize',()=>{if(BZ.open)hideGrow()});
@@ -1875,7 +1909,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 44';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 45';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
