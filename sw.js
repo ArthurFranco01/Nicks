@@ -1,5 +1,5 @@
 // Nicks: guarda o app e as bibliotecas para funcionar offline.
-const CACHE = 'nicks-v8';
+const CACHE = 'nicks-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-96.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-any-192.png', './icons/icon-any-512.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   // Páginas: tenta a rede primeiro (pega atualizações), cai no cache offline.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
+    // O parâmetro na URL fura o cache da CDN do GitHub, para sempre pegar a versão mais nova.
+    const fresh = new URL('./index.html?_=' + Date.now(), self.location);
+    e.respondWith(fetch(fresh, { cache: 'no-store' }).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put('./index.html', copy));
       return res;
