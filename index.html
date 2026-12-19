@@ -407,6 +407,7 @@ h2{font-size:30px;margin:8px 0 12px}
           <div class="rtop"><span class="ri"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span class="rt"><b id="storeT">Armazenamento</b><small id="store">Calculando…</small></span></div>
           <div class="meter" aria-hidden="true"><i id="storeBar"></i></div>
         </div>
+        <button class="srow" id="blReset"><span class="ri"><svg viewBox="0 0 24 24"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4 20l1.3-4C3.8 14.7 3 13 3 11c0-4 4-7 9-7z"/><path d="M9 10.5l2 2 4-4"/></svg></span><span class="rt"><b id="blT">Aprendizado dos balões</b><small id="blS"></small></span></button>
         <button class="srow dz" id="wipe"><span class="ri"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><span class="rt"><b id="wipeT">Apagar toda a biblioteca</b><small>Remove todas as HQs salvas neste aparelho</small></span></button>
       </div>
     </div>
@@ -497,6 +498,7 @@ h2{font-size:30px;margin:8px 0 12px}
   </div>
   <div id="ordSh"><div class="in">
     <div class="sh"><div><h2 style="margin:0">Ordem dos balões</h2><small style="color:var(--mut);font-weight:700;font-size:13px;line-height:1.3;display:block">Arraste para reordenar · ✕ remove · toque num balão da página para adicionar</small></div><button class="ghost" id="ordAuto" style="font-size:14px">Automática</button></div>
+    <small id="ordLearn" style="display:block;color:var(--acc);font-weight:800;font-size:12.5px;margin-top:-4px"></small>
     <div id="ordGrid"></div>
     <div class="ordBt"><button class="ghost" id="ordNo">Cancelar</button><button class="btn" id="ordOk">Salvar</button></div>
   </div></div>
@@ -513,7 +515,8 @@ dialog form{display:grid;gap:12px}
 dialog label{display:grid;gap:4px;font-weight:700}
 dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
 .dact{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
-#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16131b;color:#fff;border-radius:12px;padding:12px 16px;z-index:90;display:none;gap:12px;align-items:center;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16131b;color:#fff;border-radius:12px;padding:12px 16px;z-index:90;display:none;gap:12px;align-items:center;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none}
+#toast button{pointer-events:auto}
 #toast.on{display:flex}#toast button{color:var(--yel);font-weight:800;padding:0 8px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:95;display:none;place-items:center;color:#fff;font-weight:800;font-size:20px}
 #busy.on{display:grid}
@@ -1317,134 +1320,212 @@ function tapOrSwipe(e,G){
 }
 
 /* ---------- balões que crescem: detecção, ordem de leitura e animação ---------- */
-function detectBalloons(px,W,H,rtl){
-  // px: RGBA reduzido; devolve balões (0..1) em ordem de leitura, com a máscara do formato
+function detectBalloons(px,W,H,rtl,opt){
+  // Detector de balões por pontuação. px: RGBA reduzido. opt.prof: perfil aprendido da série; opt.seeds: pontos tocados à mão.
+  opt=opt||{};const prof=opt.prof&&opt.prof.n>=4?opt.prof:null;
   const N=W*H,lum=new Uint8Array(N),hist=new Uint32Array(256);
   for(let i=0,j=0;i<N;i++,j+=4){const l=(px[j]*54+px[j+1]*183+px[j+2]*19)>>8;lum[i]=l;hist[l]++}
   let acc=0,p95=255;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>=N*.05){p95=v;break}}
-  const T0=Math.max(165,Math.min(222,Math.round(p95*.86)));
-  const st=new Int32Array(N);
-  function label(T){
+  const T0=Math.max(165,Math.min(222,Math.round(p95*.86))),st=new Int32Array(N);
+  const soft=(x,lo,hi,w)=>x<lo?Math.max(0,1-(lo-x)/w):x>hi?Math.max(0,1-(x-hi)/w):1;
+  function label(msk){
     const lab=new Int32Array(N).fill(-1),A=[],X0=[],Y0=[],X1=[],Y1=[],BD=[];let nl=0;
     for(let s=0;s<N;s++){
-      if(lab[s]>=0||lum[s]<T)continue;
+      if(lab[s]>=0||!msk[s])continue;
       let sp=0,a=0,x0=W,y0=H,x1=0,y1=0,bd=0;st[sp++]=s;lab[s]=nl;
       while(sp){const p=st[--sp],x=p%W,y=(p-x)/W;a++;
         if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
         if(x===0||y===0||x===W-1||y===H-1)bd=1;
-        if(x>0){const q=p-1;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
-        if(x<W-1){const q=p+1;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
-        if(y>0){const q=p-W;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}
-        if(y<H-1){const q=p+W;if(lab[q]<0&&lum[q]>=T){lab[q]=nl;st[sp++]=q}}}
+        if(x>0&&lab[p-1]<0&&msk[p-1]){lab[p-1]=nl;st[sp++]=p-1}
+        if(x<W-1&&lab[p+1]<0&&msk[p+1]){lab[p+1]=nl;st[sp++]=p+1}
+        if(y>0&&lab[p-W]<0&&msk[p-W]){lab[p-W]=nl;st[sp++]=p-W}
+        if(y<H-1&&lab[p+W]<0&&msk[p+W]){lab[p+W]=nl;st[sp++]=p+W}}
       A.push(a);X0.push(x0);Y0.push(y0);X1.push(x1);Y1.push(y1);BD.push(bd);nl++;
     }
     return{lab,A,X0,Y0,X1,Y1,BD,nl};
   }
-  // avalia se uma região clara é um balão: fechada, lisa, com letras dentro
-  function judge(L,k,T){
+  const FK=['lh','sd','hr','fill','cr','cg','cb'],FL={lh:.004,sd:3,hr:.04,fill:.08,cr:10,cg:10,cb:10};
+  const zd=(f,mu,sd)=>{let s=0;for(const k of FK){const z=(f[k]-mu[k])/Math.max(sd[k]||0,FL[k]);s+=z*z}return s/FK.length};
+  // características e nota de uma região candidata
+  const why=(k,L,r)=>{if(opt.dbg&&L.A[k]>N*.001)opt.dbg.push({x:L.X0[k]/W,y:L.Y0[k]/H,w:(L.X1[k]-L.X0[k])/W,h:(L.Y1[k]-L.Y0[k])/H,r});return null};
+  function judge(L,k,force){
     const a=L.A[k],bw=L.X1[k]-L.X0[k]+1,bh=L.Y1[k]-L.Y0[k]+1;
-    if(a<N*.0010||a>N*.16||bw<10||bh<8||bw/bh>7||bh/bw>5)return null;
+    if(a<N*.00012||a>N*.2||bw<7||bh<6||bw/bh>8||bh/bw>6)return why(k,L,'tam');
     const lw=bw+2,lh=bh+2,ox=L.X0[k]-1,oy=L.Y0[k]-1,LN=lw*lh,m=new Uint8Array(LN);// 1=balão 2=fora 3=furo
-    let sl=0,sl2=0;
-    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&L.lab[gy*W+gx]===k){m[y*lw+x]=1;const v=lum[gy*W+gx];sl+=v;sl2+=v*v}}
-    const sd=Math.sqrt(Math.max(0,sl2/a-(sl/a)**2));
-    if(sd>20)return null;// branco com sombras e degradês (roupa, céu) não é balão
+    let sl=0,sl2=0,cr=0,cg=0,cb=0;
+    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&L.lab[gy*W+gx]===k){const g=gy*W+gx;m[y*lw+x]=1;const v=lum[g];sl+=v;sl2+=v*v;cr+=px[g*4];cg+=px[g*4+1];cb+=px[g*4+2]}}
+    const ml=sl/a,sd=Math.sqrt(Math.max(0,sl2/a-ml*ml));
+    if(sd>30&&!force)return why(k,L,'sd '+sd.toFixed(0));
     let sp=0;const ls=new Int32Array(LN);
     for(let x=0;x<lw;x++){for(const y of [0,lh-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
     for(let y=0;y<lh;y++){for(const x of [0,lw-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
     while(sp){const p=ls[--sp],x=p%lw,y=(p-x)/lw;
       if(x>0&&!m[p-1]){m[p-1]=2;ls[sp++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=2;ls[sp++]=p+1}
       if(y>0&&!m[p-lw]){m[p-lw]=2;ls[sp++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=2;ls[sp++]=p+lw}}
-    let holes=0,hl=0,hmax=0;const HC=[];
+    let holes=0,hl=0,hmax=0,hcx=0,hcy=0;const HC=[];
     for(let i=0;i<LN;i++){if(m[i])continue;
       let s2=0,ha=0,hx0=lw,hy0=lh,hx1=0,hy1=0;ls[s2++]=i;m[i]=3;
-      while(s2){const p=ls[--s2],x=p%lw,y=(p-x)/lw;ha++;hl+=lum[(oy+y)*W+ox+x];
+      while(s2){const p=ls[--s2],x=p%lw,y=(p-x)/lw;ha++;hl+=lum[(oy+y)*W+ox+x];hcx+=x;hcy+=y;
         if(x<hx0)hx0=x;if(x>hx1)hx1=x;if(y<hy0)hy0=y;if(y>hy1)hy1=y;
         if(x>0&&!m[p-1]){m[p-1]=3;ls[s2++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=3;ls[s2++]=p+1}
         if(y>0&&!m[p-lw]){m[p-lw]=3;ls[s2++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=3;ls[s2++]=p+lw}}
       holes+=ha;if(ha>hmax)hmax=ha;HC.push({a:ha,x:hx0,y:hy0,w:hx1-hx0+1,h:hy1-hy0+1})}
-    const solid=a+holes,fill=solid/(bw*bh),hr=holes/solid,hc=HC.length;
-    if(fill<.5||hr>.5||hc<2||hmax>solid*.22||hr<(hc>=3?.008:.02))return null;
-    if(hl/holes>T*.7)return null;
-    // letras: pedaços pequenos, nem compridos nem finos demais, alinhados em linhas ou colunas
-    const lim=Math.max(6,Math.min(bh*.4,H*.05));
-    const LT=HC.filter(c=>c.h>=3&&c.h<=lim&&c.w<=Math.max(lim*2.2,bw*.35)&&c.w/c.h<6&&c.h/c.w<8&&c.a/(c.w*c.h)>.1);
-    const lp=LT.reduce((s,c)=>s+c.a,0);
-    if(LT.length<2||lp<holes*.5)return null;
-    const hs=LT.map(c=>c.h).sort((p,q)=>p-q),hm=hs[hs.length>>1];
+    const solid=a+holes,fill=solid/(bw*bh),hr=holes/solid;
+    if(!force&&(!holes||fill<.4||hr>.6||hmax>solid*.3||solid>N*.2))return why(k,L,`forma fill${fill.toFixed(2)} hr${hr.toFixed(2)} hmax${(hmax/solid).toFixed(2)}`);
+    const hd=holes?(hl/holes)/Math.max(1,ml):1;
+    if(!force&&hd>.8)return why(k,L,'hd');
+    let one=0;
+    for(let y=1;y<lh-1;y++){let runs=0,inr=false;for(let x=0;x<lw;x++){const v=m[y*lw+x]===1||m[y*lw+x]===3;if(v&&!inr)runs++;inr=v}if(runs<=1)one++}
+    const orr=one/Math.max(1,lh-2);
+    if(!force&&orr<.35)return why(k,L,'orr '+orr.toFixed(2));
+    // letras
+    const lim=Math.max(5,Math.min(bh*.5,H*.05));
+    const LT=HC.filter(c=>c.h>=2&&c.h<=lim&&c.w<=Math.max(lim*2.4,bw*.4)&&c.w/c.h<7&&c.h/c.w<9&&c.a/(c.w*c.h)>.08);
+    const lp=LT.reduce((s,c)=>s+c.a,0),nL=LT.length,lpr=holes?lp/holes:0;
+    const hs=LT.map(c=>c.h).sort((p,q)=>p-q),hm=hs.length?hs[hs.length>>1]:0;
     let nb=0;
     for(const c of LT){const cx=c.x+c.w/2,cy=c.y+c.h/2;
       if(LT.some(o=>o!==c&&((Math.abs(o.y+o.h/2-cy)<hm*.6&&Math.abs(o.x+o.w/2-cx)<hm*3)||(Math.abs(o.x+o.w/2-cx)<hm*.8&&Math.abs(o.y+o.h/2-cy)<hm*2.2))))nb++}
-    if(nb<Math.max(2,LT.length*.6))return null;
-    // formato: balões são "cheios", sem buracos laterais (braços, pernas)
-    let one=0;
-    for(let y=1;y<lh-1;y++){let runs=0,inr=false;for(let x=0;x<lw;x++){const v=m[y*lw+x]===1||m[y*lw+x]===3;if(v&&!inr)runs++;inr=v}if(runs<=1)one++}
-    if(one<(lh-2)*.8)return null;
-    // máscara do formato do balão (balão + letras), engordada para incluir o contorno
+    const nbf=nL?nb/nL:0;
+    // texto centralizado (balões pequenos com uma palavra)
+    const cdx=Math.abs(hcx/Math.max(1,holes)-lw/2)/lw,cdy=Math.abs(hcy/Math.max(1,holes)-lh/2)/lh,cen=cdx<.18&&cdy<.22;
+    const f={lh:hm/H,sd,hr,fill,cr:cr/a,cg:cg/a,cb:cb/a,nL,a:solid/N};
+    let s=1.0*soft(fill,.55,1,.15)+1.2*soft(orr,.86,1,.2)+1.0*soft(sd,0,14,12)+1.4*soft(lpr,.55,1,.3)
+      +1.4*(nL>=3?soft(nbf,.6,1,.3):nL===2?(nbf>0?.8:.4):nL===1?.35:0)
+      +.8*soft(hr,.02,.42,.03)+.6*soft(hd,0,.45,.3)+.6*(nL>=3?1:nL/3)+.7*(cen?1:0);
+    const sat=Math.max(f.cr,f.cg,f.cb)-Math.min(f.cr,f.cg,f.cb);
+    const known=prof&&(prof.colors||[]).some(c=>Math.abs(c[0]-f.cr)<30&&Math.abs(c[1]-f.cg)<30&&Math.abs(c[2]-f.cb)<30);
+    const warm=f.cr>=f.cg-4&&f.cg>=f.cb-4;// papel, creme e amarelo são cores comuns de balão e legenda
+    if(sat>30&&!known&&!warm&&(lpr<.5||nL<3))s-=2*Math.min(1,(sat-30)/30);
+    if(prof){const z=zd(f,prof.mu,prof.sd);s+=2.2*(Math.exp(-z/2)-.3);
+      for(const g of prof.neg||[])if(zd(f,g,prof.sd)<.25){s-=3;break}}
+    const thr=opt.thr||5.8;
+    if(!force&&s<thr)return null;
     const R=2,mw=lw+2*R,mh=lh+2*R,mk=new Uint8Array(mw*mh),tmp=new Uint8Array(mw*lh);
     for(let y=0;y<lh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sx=x-R+d;if(sx>=0&&sx<lw){const q=m[y*lw+sx];if(q===1||q===3)v=1}}tmp[y*mw+x]=v}
     for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sy=y-R+d;if(sy>=0&&sy<lh&&tmp[sy*mw+x])v=1}mk[y*mw+x]=v}
-    return{x:L.X0[k],y:L.Y0[k],w:bw,h:bh,a:solid,mx:ox-R,my:oy-R,mw,mh,mk};
+    return{x:L.X0[k],y:L.Y0[k],w:bw,h:bh,a:solid,mx:ox-R,my:oy-R,mw,mh,mk,f,s:+s.toFixed(2),force:!!force};
   }
-  const L0=label(T0);
-  // fundo = áreas claras grandes que encostam na borda (margens e calhas)
-  // (um balão encostado na borda da imagem continua sendo balão)
-  const isBg=new Uint8Array(L0.nl),out=[];
-  for(let k=0;k<L0.nl;k++){const b=judge(L0,k,T0);if(b)out.push(b);else if(L0.BD[k]&&L0.A[k]>N*.004)isBg[k]=1}
-  // segunda passada, mais tolerante, para balões acinzentados ou amarelados
-  const T1=T0-30,L1=label(T1);
-  for(let k=0;k<L1.nl;k++){
-    if(L1.BD[k]&&L1.A[k]>N*.004)continue;
-    const x0=L1.X0[k],y0=L1.Y0[k],x1=L1.X1[k],y1=L1.Y1[k];
-    if(out.some(b=>x0<b.x+b.w&&x1>=b.x&&y0<b.y+b.h&&y1>=b.y))continue;
-    const b=judge(L1,k,T1);if(b)out.push(b);
+  const out=[],ov=(x0,y0,x1,y1)=>out.some(b=>x0<b.x+b.w&&x1>=b.x&&y0<b.y+b.h&&y1>=b.y);
+  function pass(msk,isFirst){
+    const L=label(msk),bg=new Uint8Array(L.nl);
+    for(let k=0;k<L.nl;k++){
+      if(!isFirst&&ov(L.X0[k],L.Y0[k],L.X1[k],L.Y1[k]))continue;
+      const b=judge(L,k,false);if(b)out.push(b);else if(L.BD[k]&&L.A[k]>N*.004)bg[k]=1}
+    return{L,bg};
   }
-  // quadros = regiões que não são fundo
-  const pl=new Int32Array(N).fill(-1),P=[],lab=L0.lab;
-  for(let s=0;s<N;s++){
-    if(pl[s]>=0||(lab[s]>=0&&isBg[lab[s]]))continue;
-    let sp=0,a=0,x0=W,y0=H,x1=0,y1=0;const id=P.length;st[sp++]=s;pl[s]=id;
-    while(sp){const p=st[--sp],x=p%W,y=(p-x)/W;a++;
-      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-      const nb=[x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1];
-      for(const q of nb)if(q>=0&&pl[q]<0&&!(lab[q]>=0&&isBg[lab[q]])){pl[q]=id;st[sp++]=q}}
-    P.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,a});
+  // 1) branco  2) branco mais tolerante  3) cores aprendidas da série
+  // branco "encolhido" 1px: fecha frestas finas no contorno (rabicho, traço fino)
+  const shrink=T=>{const m=new Uint8Array(N);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;m[i]=lum[i]>=T&&(x===0||lum[i-1]>=T)&&(x===W-1||lum[i+1]>=T)&&(y===0||lum[i-W]>=T)&&(y===H-1||lum[i+W]>=T)?1:0}return m};
+  const m0=shrink(T0);
+  const P0=pass(m0,true);
+  pass(shrink(T0-32),false);
+  for(const c of (prof&&prof.colors)||[]){
+    const mc=new Uint8Array(N);let any=0;
+    for(let i=0,j=0;i<N;i++,j+=4)if(Math.abs(px[j]-c[0])<34&&Math.abs(px[j+1]-c[1])<34&&Math.abs(px[j+2]-c[2])<34){mc[i]=1;any++}
+    if(any)pass(mc,false);
   }
+  // 4) pontos tocados à mão: a região de cor parecida em volta do toque
+  for(const sd of opt.seeds||[]){
+    let sx=Math.round(sd[0]*W),sy=Math.round(sd[1]*H),best=-1,bl=-1;
+    for(let y=Math.max(0,sy-16);y<=Math.min(H-1,sy+16);y++)for(let x=Math.max(0,sx-16);x<=Math.min(W-1,sx+16);x++){const l=lum[y*W+x];if(l>bl){bl=l;best=y*W+x}}
+    if(best<0)continue;
+    const r0=px[best*4],g0=px[best*4+1],b0=px[best*4+2],ms=new Uint8Array(N),q=[best];ms[best]=1;let a=0;
+    while(q.length&&a<N*.2){const p=q.pop(),x=p%W,y=(p-x)/W;a++;
+      for(const n of [x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1])if(n>=0&&!ms[n]&&Math.abs(px[n*4]-r0)<=42&&Math.abs(px[n*4+1]-g0)<=42&&Math.abs(px[n*4+2]-b0)<=42){ms[n]=1;q.push(n)}}
+    if(a>=N*.2)continue;
+    const L=label(ms);let k=0;for(let i=1;i<L.nl;i++)if(L.A[i]>L.A[k])k=i;
+    const b=L.nl?judge(L,k,true):null;if(b){b.seed=sd;for(let i=out.length-1;i>=0;i--){const o=out[i];if(o.x<b.x+b.w&&o.x+o.w>b.x&&o.y<b.y+b.h&&o.y+o.h>b.y)out.splice(i,1)}out.push(b)}
+  }
+  // quadros por cortes nas calhas (XY-cut): calhas claras ou escuras, tolerando arte que vaza
+  const bgm=new Uint8Array(N),lab=P0.L.lab;
+  for(let i=0;i<N;i++)if(lab[i]>=0&&P0.bg[lab[i]])bgm[i]=1;
+  {const md=new Uint8Array(N);for(let i=0;i<N;i++)md[i]=lum[i]<=45?1:0;const Ld=label(md);
+   for(let i=0;i<N;i++){const k=Ld.lab[i];if(k>=0&&Ld.BD[k]&&Ld.A[k]>N*.01)bgm[i]=1}}
+  const S=new Float64Array((W+1)*(H+1));
+  for(let y=0;y<H;y++){let r=0;for(let x=0;x<W;x++){r+=bgm[y*W+x];S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+r}}
+  const sum=(x0,y0,x1,y1)=>S[y1*(W+1)+x1]-S[y0*(W+1)+x1]-S[y1*(W+1)+x0]+S[y0*(W+1)+x0];
+  const leaves=[];
+  function cut(x0,y0,x1,y1,d){
+    while(y0<y1&&sum(x0,y0,x1,y0+1)>=(x1-x0)*.8)y0++;while(y1>y0&&sum(x0,y1-1,x1,y1)>=(x1-x0)*.8)y1--;
+    while(x0<x1&&sum(x0,y0,x0+1,y1)>=(y1-y0)*.8)x0++;while(x1>x0&&sum(x1-1,y0,x1,y1)>=(y1-y0)*.8)x1--;
+    if(x1-x0<8||y1-y0<8)return;
+    const split=(horiz)=>{const segs=[];let st0=horiz?y0:x0,inB=false;const end=horiz?y1:x1;
+      for(let t=horiz?y0:x0;t<end;t++){const f=horiz?sum(x0,t,x1,t+1)/(x1-x0):sum(t,y0,t+1,y1)/(y1-y0),b=f>=.45;
+        if(b&&!inB){if(t-st0>=8)segs.push([st0,t]);inB=true}else if(!b&&inB){inB=false;st0=t}}
+      if(!inB&&end-st0>=8)segs.push([st0,end]);return segs};
+    if(d<8){let sg=split(true);if(sg.length>1){for(const [a,b] of sg)cut(x0,a,x1,b,d+1);return}
+      sg=split(false);if(sg.length>1){if(rtl)sg.reverse();for(const [a,b] of sg)cut(a,y0,b,y1,d+1);return}}
+    leaves.push({x:x0,y:y0,w:x1-x0,h:y1-y0});
+  }
+  cut(0,0,W,H,0);if(opt.leaves)opt.leaves.push(...leaves.map(l=>[l.x/W,l.y/H,l.w/W,l.h/H]));if(!leaves.length)leaves.push({x:0,y:0,w:W,h:H});
   const keep=out.filter(b=>!out.some(o=>o!==b&&o.a>b.a&&b.x>=o.x&&b.y>=o.y&&b.x+b.w<=o.x+o.w&&b.y+b.h<=o.y+o.h));
-  // ordem de leitura: quadros em linhas, depois balões dentro de cada quadro
   const rows=(Lst)=>{const r=[...Lst].sort((a,b)=>a.y-b.y),o=[];
     while(r.length){const f=r.reduce((m,b)=>b.y<m.y?b:m),lim=f.y+f.h*.5;
       const row=r.filter(b=>b.y<lim).sort((a,b)=>rtl?(b.x+b.w)-(a.x+a.w):a.x-b.x);
       for(const b of row){o.push(b);r.splice(r.indexOf(b),1)}}return o};
-  for(const b of keep){const c=pl[Math.min(N-1,(b.y+(b.h>>1))*W+b.x+(b.w>>1))];b.p=c>=0?c:-1}
-  const used=[...new Set(keep.map(b=>b.p))].map(id=>id>=0?Object.assign({id},P[id]):{id:-1,x:0,y:0,w:W,h:H});
-  const order=[];for(const p of rows(used))order.push(...rows(keep.filter(b=>b.p===p.id)));
-  return order.map(b=>({x:b.mx/W,y:b.my/H,w:b.mw/W,h:b.mh/H,mw:b.mw,mh:b.mh,mk:b.mk}));
+  for(const b of keep){const cx=b.x+b.w/2,cy=b.y+b.h/2;let bi=0,bd=1e9;
+    leaves.forEach((p,i)=>{const dx=Math.max(0,p.x-cx,cx-(p.x+p.w)),dy=Math.max(0,p.y-cy,cy-(p.y+p.h)),dd=dx+dy;if(dd<bd){bd=dd;bi=i}});b.p=bi}
+  const order=[];leaves.forEach((p,i)=>order.push(...rows(keep.filter(b=>b.p===i))));
+  return order.map(b=>({x:b.mx/W,y:b.my/H,w:b.mw/W,h:b.mh/H,mw:b.mw,mh:b.mh,mk:b.mk,f:b.f,s:b.s,seed:b.seed||null}));
 }
+// aprendizado dos balões por série
+const LK=['lh','sd','hr','fill','cr','cg','cb'];
+function profFrom(pos,neg){
+  if(!pos||pos.length<4)return null;
+  const mu={},sd={};
+  for(const k of LK){const v=pos.map(f=>f[k]);const m=v.reduce((a,b)=>a+b,0)/v.length;mu[k]=m;sd[k]=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)}
+  // cores de balão que não são branco (legendas coloridas, papel amarelado)
+  const cl=[];
+  for(const f of pos){const sat=Math.max(f.cr,f.cg,f.cb)-Math.min(f.cr,f.cg,f.cb),l=(f.cr*54+f.cg*183+f.cb*19)/256;if(sat<20&&l>205)continue;
+    const c=cl.find(c=>Math.abs(c.r/c.n-f.cr)<30&&Math.abs(c.g/c.n-f.cg)<30&&Math.abs(c.b/c.n-f.cb)<30);
+    if(c){c.r+=f.cr;c.g+=f.cg;c.b+=f.cb;c.n++}else cl.push({r:f.cr,g:f.cg,b:f.cb,n:1})}
+  const colors=cl.filter(c=>c.n>=2).sort((a,b)=>b.n-a.n).slice(0,4).map(c=>[c.r/c.n,c.g/c.n,c.b/c.n]);
+  return{n:pos.length,mu,sd,colors,neg:(neg||[]).slice(-40)};
+}
+const BL=ls.get('nicks-blearn',{}),blSeen=new Set();let blVer=0,blT=null;
+const serieOf=()=>cur?colOf(cur):'';
+const fpack=f=>({lh:+f.lh.toFixed(5),sd:+f.sd.toFixed(2),hr:+f.hr.toFixed(4),fill:+f.fill.toFixed(3),cr:Math.round(f.cr),cg:Math.round(f.cg),cb:Math.round(f.cb)});
+function learn(f,pos,w,key){
+  if(!f||!cur||cur.type==='demo')return;
+  if(key){if(blSeen.has(key))return;blSeen.add(key)}
+  const P=BL[serieOf()]||(BL[serieOf()]={pos:[],neg:[]}),A=pos?P.pos:P.neg;
+  for(let i=0;i<(w||1);i++)A.push(fpack(f));
+  const mx=pos?160:60;if(A.length>mx)A.splice(0,A.length-mx);
+  clearTimeout(blT);blT=setTimeout(()=>ls.set('nicks-blearn',BL),800);
+}
+function profFor(){
+  const P=BL[serieOf()];if(P&&P.pos.length>=4)return profFrom(P.pos,P.neg);
+  const all=Object.values(BL).flatMap(p=>p.pos.slice(-40));
+  if(all.length>=8){const pr=profFrom(all,[]);if(pr){pr.colors=[];return pr}}
+  return null;
+}
+const balKey=b=>cur.id+':'+idx+':'+Math.round((b.x+b.w/2)*200)+','+Math.round((b.y+b.h/2)*200);
 const balCache=new Map(),balPend=new Map();let balWk=null,balSeq=0,growTok=0;
 function balWorker(){
   if(balWk!==null)return balWk;
-  try{const code='const detectBalloons='+detectBalloons.toString()+';onmessage=e=>{const d=e.data;postMessage({id:d.id,r:detectBalloons(d.px,d.w,d.h,d.rtl)})}';
+  try{const code='const detectBalloons='+detectBalloons.toString()+';onmessage=e=>{const d=e.data;postMessage({id:d.id,r:detectBalloons(d.px,d.w,d.h,d.rtl,d.opt)})}';
     balWk=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
     balWk.onmessage=e=>{const f=balPend.get(e.data.id);if(f){balPend.delete(e.data.id);f(e.data.r)}};
     balWk.onerror=()=>{balWk=false;for(const [,f] of balPend)f(null);balPend.clear()};
   }catch(e){balWk=false}
   return balWk;
 }
-async function detectImg(im,rtl){
-  const W=720,H=Math.max(1,Math.round((im.naturalHeight||1)*W/(im.naturalWidth||1)));
+async function detectImg(im,rtl,opt){
+  const W=960,H=Math.max(1,Math.round((im.naturalHeight||1)*W/(im.naturalWidth||1)));
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
   const read=()=>x.getImageData(0,0,W,H).data;
   const wk=balWorker();
   if(wk){const id=++balSeq,px=read();
-    const r=await new Promise(res=>{balPend.set(id,res);try{wk.postMessage({id,px,w:W,h:H,rtl},[px.buffer])}catch(e){res(null)}setTimeout(()=>{if(balPend.has(id)){balPend.delete(id);res(null)}},4000)});
+    const r=await new Promise(res=>{balPend.set(id,res);try{wk.postMessage({id,px,w:W,h:H,rtl,opt},[px.buffer])}catch(e){res(null)}setTimeout(()=>{if(balPend.has(id)){balPend.delete(id);res(null)}},4000)});
     if(r)return r}
-  return detectBalloons(read(),W,H,rtl);
+  return detectBalloons(read(),W,H,rtl,opt);
 }
 function getBal(i,im){
-  const rtl=S.mode==='manga',key=cur.id+':'+i+':'+rtl;
+  const rtl=S.mode==='manga',o=ORD[cur.id+':'+i+':'+(rtl?1:0)],seeds=(o&&o.o||[]).filter(it=>it.s).map(it=>it.s);
+  const key=cur.id+':'+i+':'+rtl+':'+blVer+':'+JSON.stringify(seeds);
   if(balCache.has(key))return balCache.get(key);
-  const p=(async()=>{try{if(!im){im=new Image();im.src=await src.get(i);await im.decode()}return await detectImg(im,rtl)}catch(e){return[]}})();
+  const p=(async()=>{try{if(!im){im=new Image();im.src=await src.get(i);await im.decode()}return await detectImg(im,rtl,{prof:profFor(),seeds})}catch(e){return[]}})();
   balCache.set(key,p);if(balCache.size>40)balCache.delete(balCache.keys().next().value);
   return p;
 }
@@ -1452,7 +1533,7 @@ async function balForPage(){
   const i=idx,im=$('pimg');if(!im||!cur||S.mode==='webtoon')return;
   const L=await getBal(i,im);
   if(i!==idx||!R.classList.contains('on'))return;
-  const LL=await ordApply(L,i,im);if(i!==idx)return;
+  const LL=ordApply(L,i);
   BZ.list=LL;BZ.page=i;BZ.i=-1;
   if(BZ.on){
     if(!L.length){toast('Nenhum balão nesta página. Toque na borda para seguir.');BZ.wantLast=false}
@@ -1484,7 +1565,7 @@ function paintBal(cv,im,b,TW,TH){
 }
 function growBal(k){
   const im=$('pimg'),b=BZ.list[k],cv=$('bgrow');if(!im||!b)return;
-  const tok=++growTok;BZ.i=k;BZ.open=true;
+  const tok=++growTok;BZ.i=k;BZ.open=true;learn(b.f,true,1,balKey(b));
   const s0=balRect(b),W=st.clientWidth,H=st.clientHeight,M=14;
   let sc=Math.min((W-2*M)/s0.w,(H*.6)/s0.h,1.9);if(sc<1.15)sc=Math.min(1.15,(W-4)/s0.w);
   const w1=s0.w*sc,h1=s0.h*sc,cx=s0.x+s0.w/2,cy=s0.y+s0.h/2;
@@ -1527,30 +1608,14 @@ $('rBal').onclick=()=>{setBal(!BZ.on);if(!BZ.on)showUI()};
 /* ---- ordem dos balões (editável e salva por página) ---- */
 const ORD=ls.get('nicks-ord',{});
 const ordKey=i=>cur.id+':'+i+':'+(S.mode==='manga'?1:0);
-async function ordApply(L,i,im){const o=ORD[ordKey(i)];if(!o)return L;const r=[];
-  for(const it of o){if(Array.isArray(it)){const b=await regionAt(im,it[0],it[1]);if(b)r.push(b)}else if(L[it])r.push(L[it])}return r}
-// acha o balão no ponto tocado (para adicionar à mão um balão que o detector não viu)
-async function regionAt(im,nx,ny){
-  const W=720,H=Math.max(1,Math.round(im.naturalHeight*W/im.naturalWidth)),N=W*H;
-  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);
-  const d=g.getImageData(0,0,W,H).data,L=i=>(d[i*4]*54+d[i*4+1]*183+d[i*4+2]*19)>>8;
-  let sx=Math.round(nx*W),sy=Math.round(ny*H),best=-1,bl=-1;
-  for(let y=Math.max(0,sy-14);y<=Math.min(H-1,sy+14);y++)for(let x=Math.max(0,sx-14);x<=Math.min(W-1,sx+14);x++){const l=L(y*W+x);if(l>bl){bl=l;best=y*W+x}}
-  if(best<0)return null;
-  const r0=d[best*4],g0=d[best*4+1],b0=d[best*4+2],ok=i=>Math.abs(d[i*4]-r0)<=42&&Math.abs(d[i*4+1]-g0)<=42&&Math.abs(d[i*4+2]-b0)<=42;
-  const m0=new Uint8Array(N),stk=[best];m0[best]=1;let a=0,x0=W,y0=H,x1=0,y1=0;
-  while(stk.length){const p=stk.pop(),x=p%W,y=(p-x)/W;a++;if(a>N*.2)return null;
-    if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-    for(const q of [x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1])if(q>=0&&!m0[q]&&ok(q)){m0[q]=1;stk.push(q)}}
-  if(a<N*.0004)return null;
-  const bw=x1-x0+1,bh=y1-y0+1,lw=bw+2,lh=bh+2,ox=x0-1,oy=y0-1,m=new Uint8Array(lw*lh);
-  for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&m0[gy*W+gx])m[y*lw+x]=1}
-  const out=[];for(let x=0;x<lw;x++){for(const y of [0,lh-1]){const i=y*lw+x;if(!m[i]){m[i]=2;out.push(i)}}}
-  for(let y=0;y<lh;y++){for(const x of [0,lw-1]){const i=y*lw+x;if(!m[i]){m[i]=2;out.push(i)}}}
-  while(out.length){const p=out.pop(),x=p%lw,y=(p-x)/lw;for(const q of [x>0?p-1:-1,x<lw-1?p+1:-1,y>0?p-lw:-1,y<lh-1?p+lw:-1])if(q>=0&&!m[q]){m[q]=2;out.push(q)}}
-  const R=2,mw=lw+2*R,mh=lh+2*R,mk=new Uint8Array(mw*mh);
-  for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){let v=0;for(let dy=-R;dy<=R&&!v;dy++)for(let dx=-R;dx<=R&&!v;dx++){const X=x-R+dx,Y=y-R+dy;if(X>=0&&Y>=0&&X<lw&&Y<lh&&m[Y*lw+X]!==2)v=1}mk[y*mw+x]=v}
-  return{x:(ox-R)/W,y:(oy-R)/H,w:mw/W,h:mh/H,mw,mh,mk,man:[+nx.toFixed(4),+ny.toFixed(4)]};
+const bcen=b=>[+(b.x+b.w/2).toFixed(4),+(b.y+b.h/2).toFixed(4)];
+const bnear=(b,c)=>{const [x,y]=bcen(b);return Math.abs(x-c[0])<.03&&Math.abs(y-c[1])<.03};
+function ordApply(L,i){
+  const o=ORD[ordKey(i)];if(!o||!o.o)return L;
+  const used=new Set(),r=[];
+  for(const it of o.o){const b=it.s?L.find(b=>b.seed&&b.seed[0]===it.s[0]&&b.seed[1]===it.s[1]):L.find(b=>!used.has(b)&&!b.seed&&bnear(b,it.c));if(b&&!used.has(b)){used.add(b);r.push(b)}}
+  for(const b of L)if(!used.has(b)&&!(o.x||[]).some(c=>bnear(b,c)))r.push(b);
+  return r;
 }
 let ordWork=null,ordBase=null;
 function ordMarks(){
@@ -1571,6 +1636,7 @@ async function openOrd(){
   if(BZ.open)await shrinkGrow(true);
   Z.z=1;Z.fresh=1;layout();
   ordBase=(await getBal(idx,$('pimg')));ordWork=[...BZ.list];
+  const P=BL[serieOf()];$('ordLearn').textContent=P&&P.pos.length?`Aprendendo com esta série: ${P.pos.length} ${P.pos.length===1?'balão visto':'balões vistos'}`:'';
   $('toast').classList.remove('on');
   ordMarks();ordThumbs();$('bmk').classList.add('on');$('ordSh').classList.add('on');R.classList.remove('hide');clearTimeout(hideT);
 }
@@ -1582,16 +1648,25 @@ async function ordTap(cx,cy){
   if(px<0||py<0||px>1||py>1)return;
   const hit=ordWork.findIndex(b=>px>=b.x&&py>=b.y&&px<=b.x+b.w&&py<=b.y+b.h&&b.mk[Math.min(b.mh-1,Math.floor((py-b.y)/b.h*b.mh))*b.mw+Math.min(b.mw-1,Math.floor((px-b.x)/b.w*b.mw))]);
   if(hit>=0){$('bmk').querySelectorAll('i').forEach(i=>i.classList.toggle('hl',+i.dataset.o===hit));setTimeout(()=>$('bmk').querySelectorAll('i').forEach(i=>i.classList.remove('hl')),700);return}
-  const b=await regionAt($('pimg'),px,py);
-  if(!b)return toast('Não achei um balão aí. Toque no meio do balão, fora das letras.');
+  const sd=[+px.toFixed(4),+py.toFixed(4)];
+  const res=await detectImg($('pimg'),S.mode==='manga',{prof:profFor(),seeds:[sd]});
+  const b=res.find(b=>b.seed&&b.seed[0]===sd[0]&&b.seed[1]===sd[1]);
+  if(!b||!ordWork)return toast('Não achei um balão aí. Toque no meio do balão, fora das letras.');
   ordWork.push(b);ordMarks();ordThumbs();toast(`Balão ${ordWork.length} adicionado. Arraste para mudar a posição.`);
 }
 $('ordNo').onclick=closeOrd;
 $('ordAuto').onclick=()=>{ordWork=[...ordBase];ordMarks();ordThumbs()};
 $('ordOk').onclick=()=>{
-  const k=ordKey(idx),perm=ordWork.map(b=>b.man||ordBase.indexOf(b));
-  if(perm.length===ordBase.length&&perm.every((v,n)=>v===n))delete ORD[k];else ORD[k]=perm;
-  ls.set('nicks-ord',ORD);BZ.list=[...ordWork];BZ.i=-1;closeOrd();toast('Ordem dos balões salva para esta página.');
+  const k=ordKey(idx),gone=ordBase.filter(b=>!ordWork.includes(b));
+  // aprendizado: mantidos e adicionados ensinam o que é balão; removidos ensinam o que não é
+  for(const b of ordWork)learn(b.f,true,b.seed?3:1,b.seed?null:balKey(b));
+  for(const b of gone)learn(b.f,false,3);
+  const same=!gone.length&&ordWork.length===ordBase.length&&ordWork.every((b,n)=>b===ordBase[n]);
+  if(same)delete ORD[k];else ORD[k]={o:ordWork.map(b=>b.seed?{s:b.seed}:{c:bcen(b)}),x:gone.map(bcen)};
+  ls.set('nicks-ord',ORD);ls.set('nicks-blearn',BL);blVer++;
+  const taught=gone.length||ordWork.some(b=>b.seed);
+  BZ.list=[...ordWork];BZ.i=-1;closeOrd();
+  toast(taught?'Salvo! O Nicks aprendeu com suas correções e vai errar menos nesta série.':'Ordem dos balões salva para esta página.');
 };
 // arrastar miniaturas
 let od=null;
@@ -1755,7 +1830,12 @@ $('statBody').addEventListener('click',e=>{
 });
 let toT=null;
 function toast(m,act,fn){$('tMsg').textContent=m;const a=$('tAct');a.hidden=!act;if(act){a.textContent=act;a.onclick=()=>{$('toast').classList.remove('on');fn()}}$('toast').classList.add('on');clearTimeout(toT);toT=setTimeout(()=>$('toast').classList.remove('on'),act?7000:4500)}
-async function storeInfo(){
+function blInfo(){const ser=Object.keys(BL).filter(k=>BL[k].pos.length),n=ser.reduce((a,k)=>a+BL[k].pos.length,0);
+  $('blT').textContent='Aprendizado dos balões';$('blS').textContent=n?`${n} balões aprendidos em ${ser.length} ${ser.length===1?'série':'séries'} · toque para zerar`:'Aprende sozinho enquanto você lê e corrige os balões'}
+let blArm=0;
+$('blReset').onclick=()=>{if(!Object.keys(BL).length)return;if(!blArm){blArm=1;$('blT').textContent='Toque de novo para zerar o aprendizado';setTimeout(()=>{blArm=0;blInfo()},4000);return}
+  for(const k of Object.keys(BL))delete BL[k];ls.set('nicks-blearn',BL);blVer++;blArm=0;blInfo();toast('Aprendizado dos balões zerado.')};
+async function storeInfo(){blInfo();
   const mb=comics.reduce((s,c)=>s+(c.size||0),0)/1048576;
   let pct=0,q='';try{const e=await navigator.storage?.estimate();if(e&&e.quota){pct=Math.min(100,(e.usage||0)/e.quota*100);q=` · ${(e.quota/1073741824).toFixed(1)} GB livres`}}catch(e){}
   const fmt=mb>=1024?(mb/1024).toFixed(1)+' GB':mb.toFixed(mb<10?1:0)+' MB';
@@ -1770,7 +1850,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 42';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 43';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
