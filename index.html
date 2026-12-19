@@ -36,13 +36,36 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #splash::before{content:"";position:absolute;inset:-40px;background:radial-gradient(rgba(255,255,255,.16) 1.6px,transparent 2px) 0 0/16px 16px;-webkit-mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);animation:dots 8s linear infinite}
 #splash::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 55%,rgba(40,0,6,.45));pointer-events:none}
 #splash .stage{position:relative;width:100%;height:100%;display:grid;place-items:center}
-/* onomatopeias em explosões de gibi */
+/* onomatopeias: cada uma com um estilo de gibi diferente */
 #splash .ono{position:absolute;inset:0;pointer-events:none;animation:blow .55s 2.58s cubic-bezier(.4,0,.6,1) forwards}
-#splash .bz{position:absolute;display:grid;place-items:center;width:var(--s);aspect-ratio:1;rotate:var(--r);animation:var(--a) .65s var(--d) both,flo 2s calc(var(--d) + .7s) ease-in-out infinite alternate}
-#splash .bz::before,#splash .bz::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,61% 18%,82% 6%,79% 29%,100% 32%,86% 50%,100% 68%,79% 71%,82% 94%,61% 82%,50% 100%,39% 82%,18% 94%,21% 71%,0 68%,14% 50%,0 32%,21% 29%,18% 6%,39% 18%)}
-#splash .bz::before{background:#16131b;translate:5px 6px}
-#splash .bz::after{inset:4px;background:var(--bc,#ffd23f);box-shadow:inset 0 -10px 0 rgba(0,0,0,.08)}
-#splash .bz i{position:relative;z-index:1;font:normal calc(var(--s)*var(--f,.26))/1 Bangers,Impact,sans-serif;letter-spacing:.03em;color:var(--c,#e2302a);-webkit-text-stroke:2px #16131b;paint-order:stroke fill;text-shadow:2px 2px 0 #16131b}
+#splash .o{position:absolute;display:grid;place-items:center;rotate:var(--r);animation:var(--a) .65s var(--d) both,flo 2s calc(var(--d) + .7s) ease-in-out infinite alternate}
+#splash .o i{position:relative;z-index:1;font-style:normal;font-family:Bangers,Impact,sans-serif;line-height:1;letter-spacing:.03em}
+/* recorte com contorno (explosão, raio, papel rasgado) */
+#splash .cut{width:var(--s);height:var(--h,var(--s))}
+#splash .cut::before,#splash .cut::after{content:"";position:absolute;inset:0;clip-path:var(--cp)}
+#splash .cut::before{background:#16131b;translate:5px 6px;inset:-3px}
+#splash .cut::after{background:var(--bc)}
+/* BAM: explosão clássica */
+#splash .bam{--cp:polygon(50% 0,61% 18%,82% 6%,79% 29%,100% 32%,86% 50%,100% 68%,79% 71%,82% 94%,61% 82%,50% 100%,39% 82%,18% 94%,21% 71%,0 68%,14% 50%,0 32%,21% 29%,18% 6%,39% 18%);--bc:radial-gradient(circle,#fff38a,#ffd23f 45%,#ffb300)}
+#splash .bam i{font-size:34px;color:#e2302a;-webkit-text-stroke:2px #16131b;paint-order:stroke fill;text-shadow:2px 2px 0 #16131b}
+/* ZAP: raio elétrico */
+#splash .zap{--cp:polygon(32% 0,78% 0,58% 36%,92% 36%,22% 100%,40% 52%,8% 52%);--bc:linear-gradient(160deg,#c9f4ff,#3ec7ff 45%,#1667e0);filter:drop-shadow(0 0 10px rgba(120,220,255,.8))}
+#splash .zap i{font-size:28px;color:#fff;-webkit-text-stroke:2px #0b2a66;paint-order:stroke fill;text-shadow:0 0 8px #bff1ff;translate:4px 0}
+/* POW: balão redondo com retícula */
+#splash .pow{width:var(--s);aspect-ratio:1;border-radius:50%;border:4px solid #16131b;box-shadow:5px 6px 0 #16131b;background:radial-gradient(#ff6b5e 2.2px,transparent 2.8px) 0 0/9px 9px,#fff}
+#splash .pow i{font-size:30px;color:#16131b;background:#fff;padding:2px 6px 0;border-radius:8px}
+/* BOOM: nuvem de explosão com letra 3D */
+#splash .boom{width:var(--s);aspect-ratio:1.25;border:4px solid #16131b;border-radius:58% 42% 55% 45%/52% 58% 42% 48%;background:radial-gradient(circle at 45% 40%,#fff3b0,#ffb22e 45%,#ff6a1a);box-shadow:5px 6px 0 #16131b,inset -10px -12px 0 rgba(180,40,0,.25)}
+#splash .boom i{font-size:36px;color:#fff;-webkit-text-stroke:2px #16131b;paint-order:stroke fill;text-shadow:1px 1px 0 #b3261e,2px 2px 0 #b3261e,3px 3px 0 #b3261e,4px 4px 0 #16131b}
+/* KAPOW: só letreiro 3D, sem fundo */
+#splash .kapow i{font-size:46px;color:#e2302a;transform:skewX(-10deg);-webkit-text-stroke:3px #ffd23f;paint-order:stroke fill;text-shadow:2px 2px 0 #16131b,4px 4px 0 #16131b,6px 6px 0 #16131b,8px 8px 0 #16131b}
+/* CRASH: papel rasgado com rachaduras */
+#splash .crash{--cp:polygon(0 8%,9% 0,22% 6%,36% 0,50% 7%,64% 0,79% 5%,92% 0,100% 10%,96% 30%,100% 52%,95% 74%,100% 92%,88% 100%,72% 94%,57% 100%,42% 93%,27% 100%,12% 94%,0 100%,4% 76%,0 55%,5% 32%);--bc:linear-gradient(115deg,transparent 46%,#16131b 46.5%,#16131b 47.5%,transparent 48%) ,linear-gradient(35deg,transparent 60%,#16131b 60.5%,#16131b 61.3%,transparent 62%),linear-gradient(80deg,transparent 22%,#16131b 22.5%,#16131b 23.2%,transparent 24%),#f4f1ea}
+#splash .crash i{font-size:30px;color:#16131b;text-shadow:3px 3px 0 #e2302a}
+/* WHAM: faixa inclinada com linhas de velocidade */
+#splash .wham{padding:10px 16px 8px 26px;background:#ff3d8b;border:4px solid #16131b;transform:skewX(-14deg);box-shadow:5px 6px 0 #16131b}
+#splash .wham::before{content:"";position:absolute;right:100%;top:10%;width:46px;height:80%;margin-right:6px;background:repeating-linear-gradient(#fff 0 4px,transparent 4px 10px);-webkit-mask:linear-gradient(90deg,transparent,#000)}
+#splash .wham i{font-size:30px;color:#ffd23f;-webkit-text-stroke:2px #16131b;paint-order:stroke fill;transform:skewX(14deg)}
 @keyframes blow{to{transform:scale(1.7);opacity:0;filter:blur(3px)}}
 @keyframes flo{to{translate:0 -6px}}
 @keyframes aBam{0%{opacity:0;transform:scale(3)}55%{opacity:1;transform:scale(.85)}75%{transform:scale(1.08)}100%{transform:scale(1)}}
@@ -73,13 +96,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div id="splash" aria-label="Carregando Nicks" role="status">
  <div class="stage">
   <div class="ono" aria-hidden="true">
-    <span class="bz" style="left:4%;top:9%;--s:118px;--r:-12deg;--d:.15s;--a:aBam"><i>BAM!</i></span>
-    <span class="bz" style="right:5%;top:6%;--s:100px;--r:10deg;--d:.4s;--a:aZap;--bc:#3ec7ff;--c:#fff"><i>ZAP!</i></span>
-    <span class="bz" style="left:6%;top:36%;--s:96px;--r:8deg;--d:.65s;--a:aPow;--bc:#fff"><i>POW!</i></span>
-    <span class="bz" style="right:3%;top:30%;--s:128px;--r:-8deg;--d:.9s;--a:aBoom;--f:.22"><i>BOOM!</i></span>
-    <span class="bz" style="left:5%;bottom:12%;--s:132px;--r:-6deg;--d:1.15s;--a:aKapow;--f:.19;--bc:#3ec7ff;--c:#ffd23f"><i>KAPOW!</i></span>
-    <span class="bz" style="right:6%;bottom:16%;--s:120px;--r:12deg;--d:1.4s;--a:aCrash;--f:.2;--bc:#fff"><i>CRASH!</i></span>
-    <span class="bz" style="left:34%;bottom:3%;--s:104px;--r:4deg;--d:1.65s;--a:aWham;--f:.22"><i>WHAM!</i></span>
+    <span class="o cut bam" style="left:4%;top:9%;--s:118px;--r:-12deg;--d:.15s;--a:aBam"><i>BAM!</i></span>
+    <span class="o cut zap" style="right:9%;top:8%;--s:92px;--h:120px;--r:8deg;--d:.4s;--a:aZap"><i>ZAP!</i></span>
+    <span class="o pow" style="left:7%;top:35%;--s:96px;--r:6deg;--d:.65s;--a:aPow"><i>POW!</i></span>
+    <span class="o boom" style="right:3%;top:28%;--s:132px;--r:-8deg;--d:.9s;--a:aBoom"><i>BOOM!</i></span>
+    <span class="o kapow" style="left:5%;bottom:25%;--r:-8deg;--d:1.15s;--a:aKapow"><i>KAPOW!</i></span>
+    <span class="o cut crash" style="right:5%;bottom:12%;--s:126px;--h:86px;--r:10deg;--d:1.4s;--a:aCrash"><i>CRASH!</i></span>
+    <span class="o wham" style="left:36%;bottom:4%;--r:-4deg;--d:1.65s;--a:aWham"><i>WHAM!</i></span>
   </div>
   <div class="lg"><div class="rays" aria-hidden="true"></div><div class="glow" aria-hidden="true"></div><div class="ring" aria-hidden="true"></div><div class="ring r2" aria-hidden="true"></div>
   <svg viewBox="0 0 512 512" aria-hidden="true">
@@ -910,7 +933,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 22';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 23';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
