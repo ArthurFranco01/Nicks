@@ -638,11 +638,14 @@ async function openReader(id){
   $('busy').classList.remove('on');
   idx=Math.min(cur.page||0,src.count-1);$('rTitle').textContent=cur.title;
   $('slider').max=src.count;R.classList.add('on');applyS();build();showUI();
+  try{if(!history.state?.r)history.pushState({r:1},'')}catch(e){}
   document.body.style.overflow='hidden';
   if(S.wake)try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   if(!ls.get('gib-zones',0)){ls.set('gib-zones',1);$('zones').classList.add('on');setTimeout(()=>$('zones').classList.remove('on'),2600)}
 }
-function closeReader(){imm=false;setTimeout(renderCont);R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
+function closeReader(fromPop){
+  if(fromPop!==true&&history.state?.r){try{history.back();return}catch(e){}}
+  imm=false;setTimeout(renderCont);R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
 function build(){
   io?.disconnect();Z.z=1;
   if(S.mode==='webtoon'){
@@ -761,7 +764,8 @@ function tapOrSwipe(e,G){
   if(S.edges&&!zoomed&&(x<.3||x>.7)){lastTap=0;const fwd=(x>.7)!==rtl;go(S.mode==='webtoon'?(x>.7?1:-1):fwd?1:-1);return}
   tapT=setTimeout(toggleUI,300);
 }
-$('rBack').onclick=closeReader;
+$('rBack').onclick=()=>closeReader();
+addEventListener('popstate',()=>{if(R.classList.contains('on'))closeReader(true)});
 $('rPrev').onclick=()=>{go(S.mode==='manga'?1:-1);showUI()};
 $('rNext').onclick=()=>{go(S.mode==='manga'?-1:1);showUI()};
 $('slider').oninput=e=>{const i=e.target.value-1;if(S.mode==='webtoon'){st.querySelectorAll('img')[i]?.scrollIntoView();setIdx(i,true)}else{idx=i;updUI();show()}showUI()};
@@ -816,7 +820,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 15';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 16';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
