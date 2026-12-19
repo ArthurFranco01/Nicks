@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" style="background:#000">
+<html lang="pt-BR" style="background:#e2302a">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -31,10 +31,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </head>
 <body>
 <style>
-#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 46%,#2a1a20 0,#120c10 45%,#000 100%);transition:opacity .4s,visibility .4s;animation:shk .5s 2.55s both}
+#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 46%,#ff5a45 0,#e2302a 38%,#a3121a 100%);transition:opacity .4s,visibility .4s;animation:shk .5s 2.55s both}
 #splash.out{opacity:0;visibility:hidden}
-#splash::before{content:"";position:absolute;inset:-40px;background:radial-gradient(rgba(255,255,255,.07) 1.6px,transparent 2px) 0 0/16px 16px;-webkit-mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);animation:dots 8s linear infinite}
-#splash::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 55%,rgba(0,0,0,.6));pointer-events:none}
+#splash::before{content:"";position:absolute;inset:-40px;background:radial-gradient(rgba(255,255,255,.16) 1.6px,transparent 2px) 0 0/16px 16px;-webkit-mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);mask:radial-gradient(circle at 50% 46%,transparent 18%,#000 75%);animation:dots 8s linear infinite}
+#splash::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 55%,rgba(40,0,6,.45));pointer-events:none}
 #splash .stage{position:relative;width:100%;height:100%;display:grid;place-items:center}
 /* onomatopeias: cada uma com um estilo de gibi diferente */
 #splash .ono{position:absolute;inset:0;pointer-events:none;animation:blow .55s 2.58s cubic-bezier(.4,0,.6,1) forwards}
@@ -364,18 +364,44 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 #tour .tip{position:fixed;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 28px));background:var(--bg);color:var(--ink);border:3px solid #16131b;border-radius:18px;box-shadow:6px 6px 0 #16131b;padding:18px;display:grid;gap:10px;transition:top .35s,bottom .35s}
 #tour .tip h3{font-size:30px}
 #tour .tip p{margin:0}
+#tour .tip.wn{padding-left:120px;min-height:150px}
+#tour .tip .nk{position:absolute;left:-14px;bottom:-8px;width:136px;height:136px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35));display:none}
+#tour .tip.wn .nk{display:block;animation:nkin .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes nkin{from{transform:translateY(30px) scale(.6);opacity:0}}
+.nick{display:block;margin:0 auto;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3));animation:nkfl 2.4s ease-in-out infinite alternate}
+@keyframes nkfl{to{translate:0 -8px}}
+.speech{position:relative;background:#fff;color:#16131b;border:3px solid #16131b;border-radius:18px;padding:12px 16px;font-weight:700;box-shadow:4px 4px 0 #16131b;max-width:380px;margin:6px auto 14px}
+.speech::before{content:"";position:absolute;left:50%;top:-14px;margin-left:-10px;border:10px solid transparent;border-bottom-color:#16131b;border-top:0}
+.speech::after{content:"";position:absolute;left:50%;top:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-color:#fff;border-top:0}
 #tour .tdots{display:flex;gap:6px}#tour .tdots i{width:9px;height:9px;border-radius:50%;background:var(--line)}#tour .tdots i.on{background:var(--red);width:22px;border-radius:5px}
 #tour .tact{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
 <div id="tour" role="dialog" aria-modal="true" aria-labelledby="tT">
   <div class="hole" id="tHole"></div>
   <div class="tip" id="tTip">
+    <img class="nk" src="img/nick-guia.png" alt="">
     <div class="tdots" id="tDots"></div>
     <h3 id="tT"></h3>
     <p id="tP"></p>
     <div class="tact"><button class="ghost" id="tSkip">Pular</button><button class="btn" id="tNext">Próximo</button></div>
   </div>
 </div>
+<style>
+#win{position:fixed;inset:0;z-index:120;display:none;place-items:center;background:radial-gradient(circle,#e2302a,#960e16);color:#fff;text-align:center;padding:24px}
+#win.on{display:grid}
+#win::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#ffd23f 3px,transparent 4px) 0 0/44px 52px,radial-gradient(circle,#fff 2px,transparent 3px) 22px 26px/44px 52px;opacity:.55;animation:conf 3s linear infinite}
+@keyframes conf{to{background-position:0 104px,22px 130px}}
+#win .in{position:relative;display:grid;gap:10px;justify-items:center;max-width:420px}
+#win img{width:min(62vw,260px);height:auto;filter:drop-shadow(0 14px 18px rgba(0,0,0,.35));animation:nkin .6s cubic-bezier(.2,1.5,.4,1),nkfl 2s .6s ease-in-out infinite alternate}
+#win h2{font-size:44px;text-shadow:3px 3px 0 #16131b}
+#win p{margin:0;font-weight:700}
+#win .btn{background:#ffd23f;color:#16131b;margin-top:8px}
+</style>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="winT"><div class="in">
+  <img src="img/nick-campeao.png" alt="Nick, o mascote, comemorando com um troféu">
+  <h2 id="winT">Coleção completa!</h2><p id="winP"></p>
+  <button class="btn" id="winOk">Voltar pra estante</button>
+</div></div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden></button></div>
 <div id="busy"><span id="busyMsg">Abrindo…</span></div>
 <style>
@@ -417,7 +443,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 <div id="impOv" role="dialog" aria-modal="true" aria-labelledby="impTitle">
   <div class="pn">
     <div class="ih">
-      <div class="ttl"><div class="flip" aria-hidden="true"><i></i><i></i></div><h2 id="impTitle">Importando HQs</h2><button id="impX" aria-label="Fechar" hidden>✕</button></div>
+      <div class="ttl"><div class="flip" aria-hidden="true"><i></i><i></i></div><img id="impNick" src="img/nick-voando.png" alt="" width="64" height="64" hidden style="object-fit:contain;margin:-14px -4px -10px -8px;animation:nkin .5s cubic-bezier(.2,1.5,.4,1),nkfl 1.6s ease-in-out infinite alternate"><h2 id="impTitle">Importando HQs</h2><button id="impX" aria-label="Fechar" hidden>✕</button></div>
       <div class="bar2"><div id="impFill"></div></div>
       <div class="meta"><span id="impCount" aria-live="polite"></span><span id="impEta"></span></div>
     </div>
@@ -568,7 +594,7 @@ async function importFiles(files){
   const isDup=list.map(f=>{const a=f.name+'|'+f.size,b='t|'+parseName(f.name).title+'|'+f.size,d=have.has(a)||have.has(b)||seen.has(a);seen.add(a);return d});
   const total=list.reduce((t,f)=>t+f.size,0);let doneBytes=0;const t0=performance.now();
   rows.innerHTML=list.map((f,k)=>`<li id="ir${k}" class="wait"><span class="th"></span><span class="nm"><b>${esc(parseName(f.name).title)}</b><small>${fmtMB(f.size)} · na fila</small></span><span class="st" aria-hidden="true"></span></li>`).join('');
-  $('impTitle').textContent='Importando HQs';$('impDone').hidden=true;$('impX').hidden=true;$('impFill').style.width='0%';
+  $('impTitle').textContent='Importando HQs';ov.querySelector('.flip').hidden=false;$('impNick').hidden=true;$('impDone').hidden=true;$('impX').hidden=true;$('impFill').style.width='0%';
   ov.classList.add('on');ov.classList.remove('fin');
   const upd=()=>{
     const pc=total?doneBytes/total*100:doneN/list.length*100;
@@ -601,6 +627,7 @@ async function importFiles(files){
   if(added.length)await removeDemos(true);
   render();
   ov.classList.add('fin');$('impEta').textContent='';
+  ov.querySelector('.flip').hidden=!!ok;$('impNick').hidden=!ok;
   $('impTitle').textContent=ok?`${ok} HQ${ok>1?'s':''} na estante!`:dupN===list.length?(dupN>1?'Essas HQs já estão na estante':'Essa HQ já está na estante'):'Nada foi importado';
   const parts=[];if(dupN)parts.push(`${dupN} repetida${dupN>1?'s':''} ignorada${dupN>1?'s':''}`);if(fail)parts.push(`${fail} não abri${fail>1?'ram':'u'}`);
   $('impCount').textContent=parts.length?parts.join(' · '):`em ${((performance.now()-t0)/1000).toFixed(1).replace('.',',')} s`;
@@ -623,7 +650,7 @@ function card(c,inCol){
 function render(){
   const q=$('q').value.trim().toLowerCase(),sort=$('sort').value,el=$('libView');
   $('seriesList').innerHTML=[...new Set(comics.map(colOf))].map(s=>`<option value="${esc(s)}">`).join('');
-  if(!comics.length){el.innerHTML=`<div class="empty"><h2>Estante vazia</h2><p>Importe arquivos CBR, CBZ, RAR, ZIP ou PDF, ou veja a aba “Buscar HQs”.</p><button class="btn" id="addDemo">Carregar HQ de demonstração</button></div>`;$('addDemo').onclick=addDemo;return}
+  if(!comics.length){el.innerHTML=`<div style="text-align:center;padding:8px 0 20px"><img class="nick" src="img/nick-detetive.png" alt="Nick, o mascote, de detetive com uma lupa" width="210" height="210"><div class="speech">Hmm… cadê as HQs? Sua estante está vazia. Toque no <b style="color:var(--red)">+</b> que eu investigo seus arquivos CBR, CBZ ou PDF!</div><button class="ghost" id="addDemo">Ver uma HQ de demonstração</button></div>`;$('addDemo').onclick=addDemo;return}
   if(view.col!=null){
     const list=comics.filter(c=>colOf(c)===view.col).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
     if(!list.length){view.col=null;return render()}
@@ -794,7 +821,9 @@ function go(d){
 function endOf(){
   const list=comics.filter(c=>colOf(c)===colOf(cur)).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
   const nx=list[list.indexOf(cur)+1];
-  if(nx)toast(`Fim! Próxima: ${nx.title}`,'Ler agora',()=>openReader(nx.id));else toast('Fim da coleção!');
+  if(nx)toast(`Fim! Próxima: ${nx.title}`,'Ler agora',()=>openReader(nx.id));
+  else if(list.length>1||cur.type!=='demo'){$('winP').textContent=`Você chegou ao fim de ${colOf(cur)}${list.length>1?` (${list.length} edições)`:''}. O Nick tá orgulhoso!`;$('win').classList.add('on');$('winOk').focus()}
+  else toast('Fim da HQ!');
 }
 function showUI(){R.classList.remove('hide');clearTimeout(hideT);if(S.autohide||imm)hideT=setTimeout(()=>{if(!$('sheet').classList.contains('on'))R.classList.add('hide')},3000)}
 function toggleUI(){R.classList.contains('hide')?showUI():(R.classList.add('hide'),clearTimeout(hideT))}
@@ -878,6 +907,7 @@ function tapOrSwipe(e,G){
   tapT=setTimeout(toggleUI,300);
 }
 $('rBack').onclick=()=>closeReader();
+$('winOk').onclick=()=>{$('win').classList.remove('on');closeReader()};
 addEventListener('popstate',()=>{if(R.classList.contains('on'))closeReader(true)});
 $('rPrev').onclick=()=>{go(S.mode==='manga'?1:-1);showUI()};
 $('rNext').onclick=()=>{go(S.mode==='manga'?-1:1);showUI()};
@@ -905,7 +935,7 @@ addEventListener('keydown',e=>{
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<1)return'agora há pouco';if(m<60)return`há ${m} min`;const h=Math.round(m/60);if(h<24)return`há ${h} h`;const d=Math.round(h/24);return d===1?'ontem':`há ${d} dias`};
 function renderCont(){
   const c=comics.filter(c=>c.read).sort((a,b)=>b.read-a.read)[0],el=$('contView');
-  if(!c){el.innerHTML='<div class="empty"><p>Você ainda não leu nenhuma HQ. Abra uma na Estante e ela aparece aqui.</p></div>';return}
+  if(!c){el.innerHTML='<div style="text-align:center;padding:8px 0"><img class="nick" src="img/nick-guia.png" alt="Nick, o mascote, apontando" width="190" height="190"><div class="speech">Você ainda não leu nenhuma HQ. Abra uma na Estante que eu guardo a página pra você!</div></div>';return}
   const pg=(c.page||0)+1;
   el.innerHTML=`<div class="last">
     <button class="cv" data-open="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><div class="img" style="background-image:url('${esc(c.cover||'')}')">${done(c)?'<span class="badge">Lida</span>':''}</div></button>
@@ -933,7 +963,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 24';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 25';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
@@ -971,7 +1001,7 @@ const lockPortrait=()=>{try{screen.orientation?.lock?.('portrait')?.catch?.(()=>
 document.addEventListener('fullscreenchange',lockPortrait);document.addEventListener('webkitfullscreenchange',lockPortrait);
 lockPortrait();
 const TOUR=[
- {t:'Bem-vindo ao Nicks!',p:'Sua estante de HQs no bolso. Em 30 segundos você conhece cada parte do app.'},
+ {t:'Oi, eu sou o Nick!',p:'Vou ser seu guia na sua estante de HQs. Em 30 segundos você conhece cada parte do app.'},
  {sel:'.dock [data-tab=lib]',t:'Estante',p:'Suas HQs separadas por coleção e em ordem de edição. As que você está lendo aparecem em “Continuar lendo”.'},
  {sel:'#impBtn',t:'Importar',p:'Toque no + para trazer arquivos CBR, CBZ ou PDF do celular. O Nicks descobre a série e o número sozinho e ignora as repetidas.'},
  {sel:'.dock [data-tab=find]',t:'Buscar',p:'Fontes gratuitas e legais de quadrinhos, com prioridade para material em português.'},
@@ -985,6 +1015,7 @@ function tourShow(){
   $('tT').textContent=s.t;$('tP').textContent=s.p;
   $('tDots').innerHTML=TOUR.map((_,i)=>`<i class="${i===tStep?'on':''}"></i>`).join('');
   $('tNext').textContent=tStep===TOUR.length-1?'Começar':'Próximo';
+  tip.classList.toggle('wn',!s.sel);
   if(el){const r=el.getBoundingClientRect(),pad=6;Object.assign(h.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px',borderRadius:el.id==='impBtn'?'50%':'22px'});h.classList.add('ring');tip.style.top='';tip.style.bottom=(innerHeight-r.top+22)+'px'}
   else{Object.assign(h.style,{left:'50%',top:'50%',width:'0px',height:'0px'});h.classList.remove('ring');tip.style.bottom='';tip.style.top=Math.max(20,innerHeight/2-tip.offsetHeight/2)+'px'}
 }
