@@ -446,6 +446,10 @@ h2{font-size:30px;margin:8px 0 12px}
 #pg{font-weight:800;min-width:5.5em;text-align:center}
 #sheet{position:absolute;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;padding:18px 16px max(24px,env(safe-area-inset-bottom));z-index:3;transform:translateY(105%);transition:transform .25s}
 #sheet.on{transform:none}
+#bzExit{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:2;display:none;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 14px;border-radius:99px;background:rgba(18,16,22,.86);color:#fff;border:2px solid rgba(255,255,255,.22);font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:bottom .2s}
+#bzExit b{background:var(--yel);color:#16131b;border-radius:99px;padding:5px 11px;font-size:13px}
+#bzExit.on{display:flex}
+#reader:not(.hide) #bzExit{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px)}
 #bmk{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;display:none}
 #bmk.on{display:block}
 #bmk i{position:absolute;border:2.5px solid #e2302a;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.6);transition:background .2s}
@@ -473,6 +477,7 @@ h2{font-size:30px;margin:8px 0 12px}
 <div id="reader" aria-modal="true" role="dialog" aria-label="Leitor">
   <div id="stage"></div>
   <div id="bmk" aria-hidden="true"></div><canvas id="bgrow" aria-hidden="true"></canvas>
+  <button id="bzExit" aria-label="Sair da leitura balão por balão"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4 20l1.3-4C3.8 14.7 3 13 3 11c0-4 4-7 9-7z"/></svg>Balão por balão<b>✕ Sair</b></button>
   <div id="blue"></div><div id="dim"></div>
   <div class="zones" id="zones"><div id="zL"></div><div>Mostrar controles</div><div id="zR"></div></div>
   <div class="rui t">
@@ -1150,7 +1155,7 @@ async function openReader(id){
   idx=cur.finished?0:Math.min(cur.page||0,src.count-1);$('rTitle').textContent=cur.title;
   sess.max=idx;sess.lastAct=Date.now();clearInterval(tick);tick=setInterval(()=>{if(sess&&!document.hidden&&Date.now()-sess.lastAct<180000)logAdd('s',15)},15000);
   if(cur.finished)toast('Você já leu esta HQ: abrindo do início.');
-  BZ.on=false;BZ.list=[];BZ.i=-1;BZ.page=-1;BZ.wantLast=false;hideGrow();$('rBal').setAttribute('aria-pressed','false');
+  BZ.on=false;BZ.list=[];BZ.i=-1;BZ.page=-1;BZ.wantLast=false;hideGrow();$('rBal').setAttribute('aria-pressed','false');$('bzExit').classList.remove('on');$('rOrd').style.display='none';
   $('slider').max=src.count;R.classList.add('on');applyS();build();showUI();
   try{if(!history.state?.r)history.pushState({r:1},'')}catch(e){}
   document.body.style.overflow='hidden';
@@ -1171,7 +1176,7 @@ function closeReader(fromPop){
     const quick=Date.now()-sess.open<15000&&sess.turned<=3;
     if(!quick){const c=cur,p=idx;setTimeout(()=>askFinished(c,p),300)}
   }
-  sess=null;clearInterval(tick);BZ.on=false;hideGrow();
+  sess=null;clearInterval(tick);BZ.on=false;hideGrow();$('bzExit').classList.remove('on');
   imm=false;setTimeout(renderCont);if(cur?.type==='demo')setTimeout(()=>removeDemos(),350);R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
 function build(){
   io?.disconnect();Z.z=1;
@@ -1293,7 +1298,8 @@ function tapOrSwipe(e,G){
     const rt=S.mode==='manga'!==S.swap,xx=e.clientX/innerWidth,small=Math.abs(dx)<10&&Math.abs(dy)<10;
     if(!small&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&!(Z.z>1.05)){if(BZ.on){bzStep((dx<0)!==rt?1:-1);return}if(BZ.open){shrinkGrow();return}}
     if(small){
-      if(BZ.on&&e.clientY/innerHeight>.12){const back=rt?xx>.7:xx<.3;bzStep(back?-1:1);return}
+      if(BZ.on&&e.clientY/innerHeight<.15){if(R.classList.contains('hide'))showUI();else{R.classList.add('hide');clearTimeout(hideT)}return}
+      if(BZ.on){const back=rt?xx>.7:xx<.3;bzStep(back?-1:1);return}
       if(BZ.open){shrinkGrow();return}
       if(!(Z.z>1.05)&&(BZ.on||!(S.edges&&(xx<.12||xx>.88)))){const k=balAt(e.clientX,e.clientY);if(k>=0){growBal(k);return}}
     }
@@ -1510,9 +1516,9 @@ async function bzStep(d){
 function setBal(on){
   if(on&&S.mode==='webtoon')return toast('A leitura balão por balão funciona nos modos Página e Mangá.');
   BZ.on=on;$('rBal').setAttribute('aria-pressed',on);
-  $('rOrd').style.display=on?'':'none';
+  $('rOrd').style.display=on?'':'none';$('bzExit').classList.toggle('on',on);
   if(on){
-    if(!ls.get('nicks-baltip2',0)){ls.set('nicks-baltip2',1);toast('Toque na tela e os balões crescem um por um. Toque na lateral de trás para voltar.')}
+    if(!ls.get('nicks-baltip2',0)){ls.set('nicks-baltip2',1);toast('Toque na tela e os balões crescem um por um. Toque no topo para ver os controles.')}
     if(BZ.page===idx){if(BZ.list.length)growBal(Math.max(0,BZ.i));else toast('Nenhum balão nesta página. Toque na borda para seguir.')}else balForPage();
   }else shrinkGrow();
 }
@@ -1569,6 +1575,7 @@ async function openOrd(){
 }
 function closeOrd(){ordWork=null;$('bmk').classList.remove('on');$('ordSh').classList.remove('on');showUI()}
 $('rOrd').onclick=openOrd;
+$('bzExit').onclick=()=>{setBal(false);showUI();toast('Leitura balão por balão desligada.')};
 async function ordTap(cx,cy){
   const r=st.getBoundingClientRect(),px=(cx-r.left-Z.x)/(Z.bw*Z.z),py=(cy-r.top-Z.y)/(Z.bh*Z.z);
   if(px<0||py<0||px>1||py>1)return;
@@ -1762,7 +1769,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 40';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 41';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
