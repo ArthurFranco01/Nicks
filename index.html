@@ -307,6 +307,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 #impRows .ok .st{background:#1f9d55}#impRows .ok .st::after{content:"✓"}
 #impRows .bad .st{background:var(--red)}#impRows .bad .st::after{content:"!"}#impRows .bad small{color:var(--red)}
 #impRows .wait{opacity:.55}
+#impRows .dup .st{background:var(--yel);color:#16131b;border:2px solid #16131b}#impRows .dup .st::after{content:"="}#impRows .dup{opacity:.75}
 @keyframes rot{to{transform:rotate(360deg)}}
 #impDone{margin:10px 14px max(14px,env(safe-area-inset-bottom))}
 #impX{width:44px;height:44px;padding:0;flex:none;border-radius:50%;background:#fff;color:#16131b;border:3px solid #16131b;font-size:20px;font-weight:800;box-shadow:2px 2px 0 #16131b}
@@ -460,7 +461,9 @@ const serial=fn=>{const p=rarLock.then(fn,fn);rarLock=p.catch(()=>{});return p};
 const fmtMB=n=>(n/1048576).toFixed(n>104857600?0:1).replace('.',',')+' MB';
 async function importFiles(files){
   const list=[...files];if(!list.length)return;
-  const ov=$('impOv'),rows=$('impRows');let ok=0,fail=0,doneN=0,added=[];
+  const ov=$('impOv'),rows=$('impRows');let ok=0,fail=0,dupN=0,doneN=0,added=[];
+  const have=new Set(comics.map(c=>c.fname?c.fname+'|'+c.size:'t|'+c.title+'|'+c.size)),seen=new Set();
+  const isDup=list.map(f=>{const a=f.name+'|'+f.size,b='t|'+parseName(f.name).title+'|'+f.size,d=have.has(a)||have.has(b)||seen.has(a);seen.add(a);return d});
   const total=list.reduce((t,f)=>t+f.size,0);let doneBytes=0;const t0=performance.now();
   rows.innerHTML=list.map((f,k)=>`<li id="ir${k}" class="wait"><span class="th"></span><span class="nm"><b>${esc(parseName(f.name).title)}</b><small>${fmtMB(f.size)} · na fila</small></span><span class="st" aria-hidden="true"></span></li>`).join('');
   $('impTitle').textContent='Importando HQs';$('impDone').hidden=true;$('impX').hidden=true;$('impFill').style.width='0%';
@@ -474,7 +477,9 @@ async function importFiles(files){
   };upd();
   const row=(k,cls,msg,cover)=>{const r=$('ir'+k);r.className=cls;r.querySelector('small').textContent=msg;if(cover)r.querySelector('.th').style.backgroundImage=`url('${cover}')`};
   async function one(k){
-    const f=list[k];row(k,'work',fmtMB(f.size)+' · lendo…');
+    const f=list[k];
+    if(isDup[k]){dupN++;row(k,'dup','já está na estante, não foi importada');doneN++;doneBytes+=f.size;upd();return}
+    row(k,'work',fmtMB(f.size)+' · lendo…');
     try{
       const head=new Uint8Array(await f.slice(0,4).arrayBuffer()),sig=String.fromCharCode(...head);
       const type=sig.startsWith('%PDF')?'pdf':sig.startsWith('PK')?'zip':sig.startsWith('Rar!')?'rar':null;
@@ -482,7 +487,7 @@ async function importFiles(files){
       const job=async()=>{const src=type==='pdf'?await pdfSource(f):type==='rar'?await rarSource(f):await zipSource(f);if(!src.count)throw new Error('sem imagens');return{count:src.count,cover:await coverOf(src)}};
       const r=type==='rar'?await serial(job):await job();
       const p=parseName(f.name),id=(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
-      const c={id,type,title:p.title,series:p.series,num:p.num,pages:r.count,page:0,added:Date.now(),read:0,size:f.size,cover:r.cover};
+      const c={id,type,title:p.title,series:p.series,num:p.num,pages:r.count,page:0,added:Date.now(),read:0,size:f.size,fname:f.name,cover:r.cover};
       row(k,'work',`${r.count} páginas · salvando…`,r.cover);
       await DB.put('files',{id,blob:f});await DB.put('comics',c);comics.push(c);added.push(c);ok++;
       row(k,'ok',`${r.count} páginas · pronta`);
@@ -493,10 +498,11 @@ async function importFiles(files){
   await Promise.all(Array.from({length:Math.min(3,list.length)},worker));
   render();
   ov.classList.add('fin');$('impEta').textContent='';
-  $('impTitle').textContent=ok?`${ok} HQ${ok>1?'s':''} na estante!`:'Nada foi importado';
-  $('impCount').textContent=fail?`${fail} não abri${fail>1?'ram':'u'}: veja o motivo na lista`:`em ${((performance.now()-t0)/1000).toFixed(1).replace('.',',')} s`;
+  $('impTitle').textContent=ok?`${ok} HQ${ok>1?'s':''} na estante!`:dupN===list.length?(dupN>1?'Essas HQs já estão na estante':'Essa HQ já está na estante'):'Nada foi importado';
+  const parts=[];if(dupN)parts.push(`${dupN} repetida${dupN>1?'s':''} ignorada${dupN>1?'s':''}`);if(fail)parts.push(`${fail} não abri${fail>1?'ram':'u'}`);
+  $('impCount').textContent=parts.length?parts.join(' · '):`em ${((performance.now()-t0)/1000).toFixed(1).replace('.',',')} s`;
   const cols=[...new Set(added.map(colOf))];
-  $('impDone').hidden=false;$('impDone').textContent=cols.length===1?`Abrir ${cols[0]}`:'Ver estante';
+  $('impDone').hidden=!added.length;$('impDone').textContent=cols.length===1?`Abrir ${cols[0]}`:'Ver estante';
   $('impDone').onclick=()=>{ov.classList.remove('on');if(cols.length===1){view.col=cols[0];render();scrollTo(0,0)}};
   $('impX').hidden=false;$('impX').onclick=()=>{ov.classList.remove('on');view.col=null;render();scrollTo(0,0)};$('impX').focus();
 }
