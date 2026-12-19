@@ -1,0 +1,14 @@
+{
+  "appId": "com.arthurfranco.nicks",
+  "appName": "Nicks",
+  "webDir": "www",
+  "server": {
+    "url": "https://arthurfranco01.github.io/Nicks/",
+    "androidScheme": "https",
+    "allowNavigation": ["arthurfranco01.github.io"]
+  },
+  "android": {
+    "backgroundColor": "#121016",
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
