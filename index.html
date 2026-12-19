@@ -359,7 +359,7 @@ const DB={
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- preferências ---------- */
-const DEF={forceFull:false,mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
+const DEF={fullOn:true,mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
 const S=Object.assign({},DEF,ls.get('gib-prefs',{}));
 const saveS=()=>ls.set('gib-prefs',S);
 
@@ -606,7 +606,7 @@ const OPT={
  bg:['Fundo',[['preto','Preto'],['cinza','Cinza'],['branco','Branco']]]
 };
 const SL={blue:['Filtro de luz azul','Deixa a tela mais quente à noite'],dim:['Escurecer (modo noturno)','Reduz o brilho além do mínimo do aparelho']};
-const TG={forceFull:['Tela cheia forçada','Usa também a área da câmera, mas o gesto de sair do app fica travado'],edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar',''],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave entre páginas','']};
+const TG={fullOn:['Tela cheia forçada','Usa a tela inteira, inclusive a área da câmera. O gesto de sair pede duas puxadas'],edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar',''],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave entre páginas','']};
 function setHTML(){
   return Object.entries(OPT).map(([k,[l,o]])=>`<fieldset><legend>${l}</legend><div class="seg">${o.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}</div></fieldset>`).join('')+
   Object.entries(SL).map(([k,[l,h]])=>`<fieldset><legend>${l}</legend><div class="sl"><input type="range" min="0" max="80" step="5" data-k="${k}" value="${S[k]}" aria-label="${l}"><output>${S[k]}%</output></div><small style="color:var(--mut)">${h}</small></fieldset>`).join('')+
@@ -628,7 +628,8 @@ function applyS(rebuild){
   R.style.setProperty('--tone',TONES[S.tone]);R.style.setProperty('--rbg',BGS[S.bg]);
   $('blue').style.opacity=S.blue/100*.55;$('dim').style.opacity=S.dim/100;
   const rtl=S.mode==='manga'!==S.swap;$('zL').textContent=S.mode==='webtoon'?'Subir':rtl?'Avançar':'Voltar';$('zR').textContent=S.mode==='webtoon'?'Descer':rtl?'Voltar':'Avançar';
-  if(!S.forceFull&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
+  if(!S.fullOn&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
+  if(window.Capacitor)nativeFull();
   if(rebuild&&cur)build();else if(cur&&$('pimg')){Z.fresh=1;layout()}
 }
 async function openReader(id){
@@ -820,7 +821,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 16';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 17';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
@@ -833,10 +834,13 @@ $('instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instE
 addEventListener('appinstalled',()=>{$('instBtn').hidden=true;toast('Nicks instalado na tela inicial!')});
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 /* app instalado: tela cheia em todas as seções, inclusive a área da câmera */
+function nativeFull(){try{window.Capacitor?.Plugins?.Nicks?.setFull({on:!!S.fullOn})}catch(e){}}
+if(window.Capacitor){nativeFull();document.addEventListener('visibilitychange',()=>{if(!document.hidden)nativeFull()})}
 const installed=()=>matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches||navigator.standalone;
 let fullTried=false;
 const goFull=()=>{
-  if(!S.forceFull||fullTried||!installed()||document.fullscreenElement||document.webkitFullscreenElement)return;
+  if(window.Capacitor)return;
+  if(!S.fullOn||fullTried||!installed()||document.fullscreenElement||document.webkitFullscreenElement)return;
   fullTried=true; /* só uma vez: se a pessoa sair com o gesto, não força de novo */
   const el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
   try{const r=req?.call(el,{navigationUI:'hide'});r?.catch?.(()=>{})}catch(e){}
