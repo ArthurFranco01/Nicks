@@ -193,6 +193,9 @@ h2{font-size:30px;margin:8px 0 12px}
     <h2>Armazenamento</h2>
     <p id="store" style="margin:0">Calculando…</p>
     <div><button class="ghost danger" id="wipe">Apagar toda a biblioteca</button></div>
+    <h2>Sobre o app</h2>
+    <p style="margin:0">Nicks <b id="ver"></b></p>
+    <div><button class="ghost" id="updBtn">Procurar atualização</button></div>
   </div>
 </section>
 </main>
@@ -783,6 +786,12 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
+const APP_VERSION='versão 9';$('ver').textContent=APP_VERSION;
+$('updBtn').onclick=async()=>{
+  $('updBtn').textContent='Atualizando…';
+  try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+  location.replace(location.pathname+'?atualizar='+Date.now());
+};
 drawSets();renderFind();applyS();
 let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instBtn').hidden=false});
