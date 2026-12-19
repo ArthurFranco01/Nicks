@@ -29,6 +29,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </style>
 </head>
 <body>
+<style>
+#splash{position:fixed;inset:0;z-index:200;background:#e2302a;display:grid;place-items:center;align-content:center;gap:18px;color:#fff;transition:opacity .35s,visibility .35s;background-image:radial-gradient(rgba(255,255,255,.18) 2px,transparent 2.4px);background-size:22px 22px;animation:dots 6s linear infinite}
+#splash.out{opacity:0;visibility:hidden}
+#splash svg{width:min(46vw,220px);height:auto;overflow:visible}
+#splash .bub{transform-origin:256px 250px;animation:pop .55s cubic-bezier(.2,1.6,.4,1) both}
+#splash .n{transform-origin:256px 240px;animation:slam .45s .35s cubic-bezier(.2,1.5,.4,1) both}
+#splash b{font:56px Bangers,Impact,sans-serif;letter-spacing:.04em;text-shadow:4px 4px 0 #16131b;animation:rise .4s .6s both}
+#splash .ld{display:flex;gap:8px}#splash .ld i{width:12px;height:12px;border-radius:50%;background:#ffd23f;border:2px solid #16131b;animation:bop .8s infinite both}
+#splash .ld i:nth-child(2){animation-delay:.15s}#splash .ld i:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{transform:scale(0) rotate(-12deg)}}
+@keyframes slam{from{transform:scale(2.6);opacity:0}}
+@keyframes rise{from{transform:translateY(16px);opacity:0}}
+@keyframes bop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
+@keyframes dots{to{background-position:22px 44px}}
+</style>
+<div id="splash" aria-label="Carregando Nicks" role="status">
+  <svg viewBox="0 0 512 512" aria-hidden="true">
+    <g class="bub"><g stroke="#16131b" stroke-width="16" stroke-linejoin="round"><path d="M196 352 L150 432 L262 376 Z" fill="#ffd23f"/><ellipse cx="256" cy="236" rx="176" ry="146" fill="#ffd23f"/></g><path d="M206 344 L172 404 L250 362 Z" fill="#ffd23f"/></g>
+    <g class="n"><g transform="translate(256 240) skewX(-12) translate(-256 -240)"><path transform="translate(12 12)" d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#16131b"/><path d="M176 340 V146 H230 L292 252 V146 H338 V340 H286 L222 232 V340 Z" fill="#e2302a" stroke="#16131b" stroke-width="10" stroke-linejoin="round"/></g></g>
+  </svg>
+  <b>Nicks</b>
+  <div class="ld" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
 
 <style>
 header{background:var(--red);color:#fff;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px}
@@ -77,7 +100,7 @@ h2{font-size:30px;margin:8px 0 12px}
 .badge{position:absolute;top:6px;right:6px;background:var(--red);color:#fff;font-weight:800;font-size:13px;border-radius:8px;padding:1px 8px}
 .empty{border:3px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mut)}
 .crumb{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.crumb h2{margin:0;flex:1}
+.crumb h2{margin:0;flex:1 1 100%;order:-1;font-size:32px}
 .demo{font-size:13px;color:var(--mut);margin:-6px 0 14px}
 </style>
 <section id="lib">
@@ -232,7 +255,52 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
   </form>
 </dialog>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden></button></div>
-<div id="busy"><span id="busyMsg">Importando…</span></div>
+<div id="busy"><span id="busyMsg">Abrindo…</span></div>
+<style>
+#impOv{position:fixed;inset:0;z-index:96;display:none;place-items:end center;background:rgba(10,8,14,.6);backdrop-filter:blur(3px)}
+#impOv.on{display:grid}
+#impOv .pn{width:min(560px,100%);max-height:88dvh;display:flex;flex-direction:column;background:var(--bg);border:3px solid #16131b;border-bottom:0;border-radius:22px 22px 0 0;overflow:hidden;animation:up .28s cubic-bezier(.2,1.3,.4,1)}
+@media(min-width:620px){#impOv{place-items:center}#impOv .pn{border-bottom:3px solid #16131b;border-radius:22px;box-shadow:8px 8px 0 #16131b}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.ih{background:var(--red);color:#fff;padding:18px 18px 16px;background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px;display:grid;gap:10px}
+.ih .ttl{display:flex;align-items:center;gap:12px}
+.ih h2{font-size:32px;margin:0;text-shadow:2px 2px 0 #16131b;flex:1}
+.flip{width:38px;height:46px;position:relative;perspective:200px;flex:none}
+.flip i{position:absolute;inset:0;background:#fff;border:3px solid #16131b;border-radius:3px 6px 6px 3px;transform-origin:left center}
+.flip i:nth-child(2){background:var(--yel);animation:pg 1s ease-in-out infinite}
+@keyframes pg{0%{transform:rotateY(0)}60%,100%{transform:rotateY(-170deg)}}
+#impOv.fin .flip i:nth-child(2){animation:none}
+.bar2{height:16px;border:3px solid #16131b;border-radius:10px;background:#fff;overflow:hidden}
+#impFill{height:100%;width:0;background:repeating-linear-gradient(-45deg,var(--yel) 0 10px,#ffbf00 10px 20px);background-size:28px 28px;animation:st .6s linear infinite;transition:width .3s}
+#impOv.fin #impFill{animation:none;background:var(--yel)}
+@keyframes st{to{background-position:28px 0}}
+.ih .meta{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;flex-wrap:wrap}
+#impRows{list-style:none;margin:0;padding:8px 14px;overflow:auto;display:grid;gap:2px}
+#impRows li{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line)}
+#impRows .th{width:40px;height:60px;flex:none;border-radius:5px;border:2px solid #16131b;background:var(--card) center/cover}
+#impRows .work .th:not([style]){background:linear-gradient(90deg,var(--card),var(--line),var(--card));background-size:200% 100%;animation:sh 1s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+#impRows .nm{flex:1;display:grid;line-height:1.3}#impRows .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#impRows small{color:var(--mut);font-size:13px}
+#impRows .st{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff}
+#impRows .work .st{border:3px solid var(--line);border-top-color:var(--red);animation:rot .7s linear infinite}
+#impRows .ok .st{background:#1f9d55}#impRows .ok .st::after{content:"✓"}
+#impRows .bad .st{background:var(--red)}#impRows .bad .st::after{content:"!"}#impRows .bad small{color:var(--red)}
+#impRows .wait{opacity:.55}
+@keyframes rot{to{transform:rotate(360deg)}}
+#impDone{margin:10px 14px max(14px,env(safe-area-inset-bottom))}
+</style>
+<div id="impOv" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+  <div class="pn">
+    <div class="ih">
+      <div class="ttl"><div class="flip" aria-hidden="true"><i></i><i></i></div><h2 id="impTitle">Importando HQs</h2></div>
+      <div class="bar2"><div id="impFill"></div></div>
+      <div class="meta"><span id="impCount" aria-live="polite"></span><span id="impEta"></span></div>
+    </div>
+    <ul id="impRows"></ul>
+    <button class="btn" id="impDone" hidden>Ver estante</button>
+  </div>
+</div>
 
 <script>
 {
@@ -288,7 +356,8 @@ async function zipSource(blob){
   const z=await JSZip.loadAsync(blob);
   const names=Object.keys(z.files).filter(n=>IMG.test(n)&&!z.files[n].dir&&!/__MACOSX|\/\./.test(n)).sort(nat.compare);
   const cache={};
-  return{count:names.length,get:i=>cache[i]||(cache[i]=z.file(names[i]).async('blob').then(b=>URL.createObjectURL(b)))};
+  const getB=i=>z.file(names[i]).async('blob');
+  return{count:names.length,blob:getB,get:i=>cache[i]||(cache[i]=getB(i).then(b=>URL.createObjectURL(b)))};
 }
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',avif:'image/avif'};
 async function rarSource(blob){
@@ -298,19 +367,30 @@ async function rarSource(blob){
   const names=Object.keys(entries).filter(n=>IMG.test(n)&&!entries[n].isDirectory&&!/__MACOSX|(^|\/)\./.test(n)).sort(nat.compare);
   if(names.some(n=>entries[n].encrypted))throw new Error('protegido por senha');
   const cache={};
-  return{count:names.length,get:i=>cache[i]||(cache[i]=entries[names[i]].blob(MIME[names[i].split('.').pop().toLowerCase()]).then(b=>URL.createObjectURL(b)))};
+  const getB=i=>entries[names[i]].blob(MIME[names[i].split('.').pop().toLowerCase()]);
+  return{count:names.length,blob:getB,get:i=>cache[i]||(cache[i]=getB(i).then(b=>URL.createObjectURL(b)))};
 }
 async function pdfSource(blob){
   await needPdf();
   const doc=await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;
   const cache={};
-  return{count:doc.numPages,get:i=>cache[i]||(cache[i]=(async()=>{
+  const cover=async()=>{const p=await doc.getPage(1),v0=p.getViewport({scale:1}),v=p.getViewport({scale:300/v0.width});const cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;await p.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;return cv.toDataURL('image/jpeg',.72)};
+  return{count:doc.numPages,cover,get:i=>cache[i]||(cache[i]=(async()=>{
     const p=await doc.getPage(i+1),v0=p.getViewport({scale:1});
     const w=Math.min(2200,Math.max(innerWidth,innerHeight)*(devicePixelRatio||1)),v=p.getViewport({scale:w/v0.width});
     const cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
     await p.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;
     return URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/jpeg',.9)));
   })())};
+}
+async function coverOf(src){
+  if(src.cover)return src.cover();
+  const b=await src.blob(0);
+  try{
+    const bm=await createImageBitmap(b,{resizeWidth:300,resizeQuality:'medium'});
+    const cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;cv.getContext('2d').drawImage(bm,0,0);bm.close?.();
+    return cv.toDataURL('image/jpeg',.72);
+  }catch(e){const u=URL.createObjectURL(b);try{return await makeCover(u)}finally{URL.revokeObjectURL(u)}}
 }
 async function makeCover(url){
   const im=new Image();im.src=url;await im.decode();
@@ -354,24 +434,49 @@ const done=c=>c.pages&&(c.page||0)>=c.pages-1;
 async function load(){comics=await DB.all('comics');render()}
 
 /* ---------- importação ---------- */
+let rarLock=Promise.resolve();
+const serial=fn=>{const p=rarLock.then(fn,fn);rarLock=p.catch(()=>{});return p};
+const fmtMB=n=>(n/1048576).toFixed(n>104857600?0:1).replace('.',',')+' MB';
 async function importFiles(files){
-  if(!files.length)return;
-  $('busy').classList.add('on');let ok=0,bad=[];
-  for(const [k,f] of [...files].entries()){
-    $('busyMsg').textContent=`Importando ${k+1} de ${files.length}: ${f.name}`;
+  const list=[...files];if(!list.length)return;
+  const ov=$('impOv'),rows=$('impRows');let ok=0,fail=0,doneN=0,added=[];
+  const total=list.reduce((t,f)=>t+f.size,0);let doneBytes=0;const t0=performance.now();
+  rows.innerHTML=list.map((f,k)=>`<li id="ir${k}" class="wait"><span class="th"></span><span class="nm"><b>${esc(parseName(f.name).title)}</b><small>${fmtMB(f.size)} · na fila</small></span><span class="st" aria-hidden="true"></span></li>`).join('');
+  $('impTitle').textContent='Importando HQs';$('impDone').hidden=true;$('impFill').style.width='0%';
+  ov.classList.add('on');ov.classList.remove('fin');
+  const upd=()=>{
+    const pc=total?doneBytes/total*100:doneN/list.length*100;
+    $('impFill').style.width=pc.toFixed(1)+'%';
+    const secs=(performance.now()-t0)/1000,rate=doneBytes/Math.max(secs,.3);
+    $('impCount').textContent=`${doneN} de ${list.length}`;
+    $('impEta').textContent=doneN<list.length&&doneBytes?`cerca de ${Math.max(1,Math.round((total-doneBytes)/rate))} s restantes`:'';
+  };upd();
+  const row=(k,cls,msg,cover)=>{const r=$('ir'+k);r.className=cls;r.querySelector('small').textContent=msg;if(cover)r.querySelector('.th').style.backgroundImage=`url('${cover}')`};
+  async function one(k){
+    const f=list[k];row(k,'work',fmtMB(f.size)+' · lendo…');
     try{
       const head=new Uint8Array(await f.slice(0,4).arrayBuffer()),sig=String.fromCharCode(...head);
-      let type=sig.startsWith('%PDF')?'pdf':sig.startsWith('PK')?'zip':sig.startsWith('Rar!')?'rar':null;
-            if(!type){bad.push(f.name);continue}
-      const src=type==='pdf'?await pdfSource(f):type==='rar'?await rarSource(f):await zipSource(f);
-      if(!src.count){bad.push(f.name+' (sem imagens)');continue}
+      const type=sig.startsWith('%PDF')?'pdf':sig.startsWith('PK')?'zip':sig.startsWith('Rar!')?'rar':null;
+      if(!type)throw new Error('formato não reconhecido');
+      const job=async()=>{const src=type==='pdf'?await pdfSource(f):type==='rar'?await rarSource(f):await zipSource(f);if(!src.count)throw new Error('sem imagens');return{count:src.count,cover:await coverOf(src)}};
+      const r=type==='rar'?await serial(job):await job();
       const p=parseName(f.name),id=(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
-      const c={id,type,title:p.title,series:p.series,num:p.num,pages:src.count,page:0,added:Date.now(),read:0,size:f.size,cover:await makeCover(await src.get(0))};
-      await DB.put('files',{id,blob:f});await DB.put('comics',c);comics.push(c);ok++;
-    }catch(e){console.error(f.name,e);bad.push(f.name+' ('+(/senha|encrypted/i.test(e?.message)?'protegido por senha':(e?.message||'erro desconhecido'))+')')}
+      const c={id,type,title:p.title,series:p.series,num:p.num,pages:r.count,page:0,added:Date.now(),read:0,size:f.size,cover:r.cover};
+      row(k,'work',`${r.count} páginas · salvando…`,r.cover);
+      await DB.put('files',{id,blob:f});await DB.put('comics',c);comics.push(c);added.push(c);ok++;
+      row(k,'ok',`${r.count} páginas · pronta`);
+    }catch(e){console.error(f.name,e);fail++;row(k,'bad',/senha|encrypted/i.test(e?.message)?'protegida por senha':(e?.message||'erro desconhecido'))}
+    doneN++;doneBytes+=f.size;upd();
   }
-  $('busy').classList.remove('on');render();
-  toast(`${ok} HQ${ok===1?'':'s'} importada${ok===1?'':'s'}`+(bad.length?`. Não abriu: ${bad.join(', ')}`:''));
+  let next=0;const worker=async()=>{while(next<list.length)await one(next++)};
+  await Promise.all(Array.from({length:Math.min(3,list.length)},worker));
+  render();
+  ov.classList.add('fin');$('impEta').textContent='';
+  $('impTitle').textContent=ok?`${ok} HQ${ok>1?'s':''} na estante!`:'Nada foi importado';
+  $('impCount').textContent=fail?`${fail} não abri${fail>1?'ram':'u'}: veja o motivo na lista`:`em ${((performance.now()-t0)/1000).toFixed(1).replace('.',',')} s`;
+  const cols=[...new Set(added.map(colOf))];
+  $('impDone').hidden=false;$('impDone').textContent=cols.length===1?`Abrir ${cols[0]}`:'Ver estante';
+  $('impDone').onclick=()=>{ov.classList.remove('on');if(cols.length===1){view.col=cols[0];render();scrollTo(0,0)}};
 }
 $('impBtn').onclick=()=>$('imp').click();
 $('imp').onchange=e=>{importFiles(e.target.files);e.target.value=''};
@@ -656,7 +761,10 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instBt
 $('instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('instBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('instBtn').hidden=true;toast('Nicks instalado na tela inicial!')});
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-openDB().then(db=>{idb=db;load()});
+const splashT=performance.now();
+const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),400)},Math.max(0,1300-(performance.now()-splashT)));
+openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
+setTimeout(hideSplash,5000);
 }
 </script>
 </body>
