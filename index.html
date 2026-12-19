@@ -1243,14 +1243,14 @@ function layout(){
 }
 function clampZ(){
   const im=$('pimg');if(!im)return;
-  const W=st.clientWidth,H=st.clientHeight,dw=Z.bw*Z.z,dh=Z.bh*Z.z;
+  const W=st.clientWidth,H=Z.limH||st.clientHeight,dw=Z.bw*Z.z,dh=Z.bh*Z.z;
   Z.x=dw<=W?(W-dw)/2:Math.min(0,Math.max(W-dw,Z.x));
   Z.y=dh<=H?(H-dh)/2:Math.min(0,Math.max(H-dh,Z.y));
   im.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.z})`;
   if(typeof ordWork!=='undefined'&&ordWork){const mk=$('bmk');mk.style.width=Z.bw+'px';mk.style.height=Z.bh+'px';mk.style.transform=im.style.transform}
 }
 function zoomTo(nz,cx,cy){
-  nz=Math.max(1,Math.min(6,nz));
+  nz=Math.max(Z.minz||1,Math.min(6,nz));
   const px=(cx-Z.x)/Z.z,py=(cy-Z.y)/Z.z;
   Z.z=nz;Z.x=cx-px*nz;Z.y=cy-py*nz;clampZ();
 }
@@ -1274,7 +1274,7 @@ st.addEventListener('pointermove',e=>{
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(S.mode==='webtoon')return;
   if(pts.size>=2&&g.m0){
-    const m=mid(),nz=Math.max(1,Math.min(6,g.z0*m.d/g.m0.d));
+    const m=mid(),nz=Math.max(Z.minz||1,Math.min(6,g.z0*m.d/g.m0.d));
     const px=(g.m0.x-g.x0)/g.z0,py=(g.m0.y-g.y0)/g.z0;
     Z.z=nz;Z.x=m.x-px*nz;Z.y=m.y-py*nz;clampZ();
   }else if(pts.size===1&&!g.pinched){
@@ -1290,7 +1290,7 @@ const endPt=e=>{
   if(pts.size===1&&g.pinched){const [p]=pts.values();g.x=p.x;g.y=p.y;g.zx=Z.x;g.zy=Z.y;g.m0=null;return}
   if(pts.size)return;
   const G=g;g=null;
-  if(G.pinched){if(Z.z<1.05){Z.z=1;clampZ()}return}
+  if(G.pinched){if(!Z.minz&&Z.z<1.05){Z.z=1;clampZ()}return}
   if(e.type==='pointercancel')return;
   tapOrSwipe(e,G);
 };
@@ -1349,33 +1349,38 @@ function detectBalloons(px,W,H,rtl,opt){
   // características e nota de uma região candidata
   const why=(k,L,r)=>{if(opt.dbg&&L.A[k]>N*.001)opt.dbg.push({x:L.X0[k]/W,y:L.Y0[k]/H,w:(L.X1[k]-L.X0[k])/W,h:(L.Y1[k]-L.Y0[k])/H,r});return null};
   function judge(L,k,force){
-    const a=L.A[k],bw=L.X1[k]-L.X0[k]+1,bh=L.Y1[k]-L.Y0[k]+1;
+    let a=L.A[k];const bw=L.X1[k]-L.X0[k]+1,bh=L.Y1[k]-L.Y0[k]+1;
     if(a<N*.00012||a>N*.2||bw<7||bh<6||bw/bh>8||bh/bw>6)return why(k,L,'tam');
     const lw=bw+2,lh=bh+2,ox=L.X0[k]-1,oy=L.Y0[k]-1,LN=lw*lh,m=new Uint8Array(LN);// 1=balão 2=fora 3=furo
-    let sl=0,sl2=0,cr=0,cg=0,cb=0;
-    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&L.lab[gy*W+gx]===k){const g=gy*W+gx;m[y*lw+x]=1;const v=lum[g];sl+=v;sl2+=v*v;cr+=px[g*4];cg+=px[g*4+1];cb+=px[g*4+2]}}
-    const ml=sl/a,sd=Math.sqrt(Math.max(0,sl2/a-ml*ml));
-    if(sd>30&&!force)return why(k,L,'sd '+sd.toFixed(0));
+    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const gx=ox+x,gy=oy+y;if(gx>=0&&gy>=0&&gx<W&&gy<H&&L.lab[gy*W+gx]===k)m[y*lw+x]=1}
     let sp=0;const ls=new Int32Array(LN);
     for(let x=0;x<lw;x++){for(const y of [0,lh-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
     for(let y=0;y<lh;y++){for(const x of [0,lw-1]){const i=y*lw+x;if(!m[i]){m[i]=2;ls[sp++]=i}}}
     while(sp){const p=ls[--sp],x=p%lw,y=(p-x)/lw;
       if(x>0&&!m[p-1]){m[p-1]=2;ls[sp++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=2;ls[sp++]=p+1}
       if(y>0&&!m[p-lw]){m[p-lw]=2;ls[sp++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=2;ls[sp++]=p+lw}}
-    let holes=0,hl=0,hmax=0,hcx=0,hcy=0;const HC=[];
+    // modo "região fechada": dentro da região, claro = balão e escuro = letra
+    if(L.reg){let n=0;for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const i=y*lw+x;if(m[i]===2)continue;const v=lum[(oy+y)*W+ox+x]>=L.reg;m[i]=v?1:0;if(v)n++}a=n;if(!a)return null}
+    let sl=0,sl2=0,cr=0,cg=0,cb=0;
+    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++)if(m[y*lw+x]===1){const g=(oy+y)*W+ox+x,v=lum[g];sl+=v;sl2+=v*v;cr+=px[g*4];cg+=px[g*4+1];cb+=px[g*4+2]}
+    const ml=sl/a,sd=Math.sqrt(Math.max(0,sl2/a-ml*ml));
+    if(sd>30&&!force)return why(k,L,'sd '+sd.toFixed(0));
+    let holes=0,hl=0,hmax=0,hcx=0,hcy=0,edge=0;const HC=[],cl=[];
     for(let i=0;i<LN;i++){if(m[i])continue;
-      let s2=0,ha=0,hx0=lw,hy0=lh,hx1=0,hy1=0;ls[s2++]=i;m[i]=3;
-      while(s2){const p=ls[--s2],x=p%lw,y=(p-x)/lw;ha++;hl+=lum[(oy+y)*W+ox+x];hcx+=x;hcy+=y;
+      let s2=0,ha=0,hx0=lw,hy0=lh,hx1=0,hy1=0,sl3=0,sx3=0,sy3=0,tch=false;ls[s2++]=i;m[i]=3;cl.length=0;
+      while(s2){const p=ls[--s2],x=p%lw,y=(p-x)/lw;ha++;sl3+=lum[(oy+y)*W+ox+x];sx3+=x;sy3+=y;cl.push(p);
         if(x<hx0)hx0=x;if(x>hx1)hx1=x;if(y<hy0)hy0=y;if(y>hy1)hy1=y;
+        if((x>0&&m[p-1]===2)||(x<lw-1&&m[p+1]===2)||(y>0&&m[p-lw]===2)||(y<lh-1&&m[p+lw]===2))tch=true;
         if(x>0&&!m[p-1]){m[p-1]=3;ls[s2++]=p-1}if(x<lw-1&&!m[p+1]){m[p+1]=3;ls[s2++]=p+1}
         if(y>0&&!m[p-lw]){m[p-lw]=3;ls[s2++]=p-lw}if(y<lh-1&&!m[p+lw]){m[p+lw]=3;ls[s2++]=p+lw}}
-      holes+=ha;if(ha>hmax)hmax=ha;HC.push({a:ha,x:hx0,y:hy0,w:hx1-hx0+1,h:hy1-hy0+1})}
+      if(L.reg&&tch){edge+=ha;for(const q of cl)m[q]=4;continue}// contorno colado na região (modo região)
+      holes+=ha;hl+=sl3;hcx+=sx3;hcy+=sy3;if(ha>hmax)hmax=ha;HC.push({a:ha,x:hx0,y:hy0,w:hx1-hx0+1,h:hy1-hy0+1})}
     const solid=a+holes,fill=solid/(bw*bh),hr=holes/solid;
     if(!force&&(!holes||fill<.4||hr>.6||hmax>solid*.3||solid>N*.2))return why(k,L,`forma fill${fill.toFixed(2)} hr${hr.toFixed(2)} hmax${(hmax/solid).toFixed(2)}`);
     const hd=holes?(hl/holes)/Math.max(1,ml):1;
     if(!force&&hd>.8)return why(k,L,'hd');
     let one=0;
-    for(let y=1;y<lh-1;y++){let runs=0,inr=false;for(let x=0;x<lw;x++){const v=m[y*lw+x]===1||m[y*lw+x]===3;if(v&&!inr)runs++;inr=v}if(runs<=1)one++}
+    for(let y=1;y<lh-1;y++){let runs=0,inr=false;for(let x=0;x<lw;x++){const q=m[y*lw+x],v=q===1||q===3||q===4;if(v&&!inr)runs++;inr=v}if(runs<=1)one++}
     const orr=one/Math.max(1,lh-2);
     if(!force&&orr<.35)return why(k,L,'orr '+orr.toFixed(2));
     // letras
@@ -1389,7 +1394,7 @@ function detectBalloons(px,W,H,rtl,opt){
     const nbf=nL?nb/nL:0;
     // texto centralizado (balões pequenos com uma palavra)
     const cdx=Math.abs(hcx/Math.max(1,holes)-lw/2)/lw,cdy=Math.abs(hcy/Math.max(1,holes)-lh/2)/lh,cen=cdx<.18&&cdy<.22;
-    const f={lh:hm/H,sd,hr,fill,cr:cr/a,cg:cg/a,cb:cb/a,nL,a:solid/N};
+    const f={lh:hm/H,sd,hr,fill,cr:cr/a,cg:cg/a,cb:cb/a,nL,a:solid/N,reg:L.reg?1:0,orr,lpr,nbf};
     let s=1.0*soft(fill,.55,1,.15)+1.2*soft(orr,.86,1,.2)+1.0*soft(sd,0,14,12)+1.4*soft(lpr,.55,1,.3)
       +1.4*(nL>=3?soft(nbf,.6,1,.3):nL===2?(nbf>0?.8:.4):nL===1?.35:0)
       +.8*soft(hr,.02,.42,.03)+.6*soft(hd,0,.45,.3)+.6*(nL>=3?1:nL/3)+.7*(cen?1:0);
@@ -1400,10 +1405,21 @@ function detectBalloons(px,W,H,rtl,opt){
     if(prof){const z=zd(f,prof.mu,prof.sd);s+=2.2*(Math.exp(-z/2)-.3);
       for(const g of prof.neg||[])if(zd(f,g,prof.sd)<.25){s-=3;break}}
     const thr=opt.thr||5.8;
+    if(L.reg&&!force){// região fechada: exige contorno escuro em volta e nota um pouco maior
+      let ring=0,dk=0;for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const i=y*lw+x;if(m[i]!==2)continue;
+        if((x>0&&m[i-1]!==2)||(x<lw-1&&m[i+1]!==2)||(y>0&&m[i-lw]!==2)||(y<lh-1&&m[i+lw]!==2)){ring++;const gx=ox+x,gy=oy+y;let mn=255;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const X=gx+dx,Y=gy+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&lum[Y*W+X]<mn)mn=lum[Y*W+X]}if(mn<T0*.55)dk++}}
+      if(!ring||dk/ring<.6||s<thr+.4||f.lh<.006||hr<.05||lpr<.5)return why(k,L,'reg anel '+(dk/Math.max(1,ring)).toFixed(2)+' s'+s.toFixed(1))}
     if(!force&&s<thr)return null;
-    const R=2,mw=lw+2*R,mh=lh+2*R,mk=new Uint8Array(mw*mh),tmp=new Uint8Array(mw*lh);
-    for(let y=0;y<lh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sx=x-R+d;if(sx>=0&&sx<lw){const q=m[y*lw+sx];if(q===1||q===3)v=1}}tmp[y*mw+x]=v}
+    // máscara do formato: engorda para pegar o contorno e letras que encostam na borda, depois preenche o miolo
+    const R=Math.max(4,Math.round(Math.min(bw,bh)*.04),Math.round(hm*(fill>.85?1.4:.8))),mw=lw+2*R,mh=lh+2*R,mk=new Uint8Array(mw*mh),tmp=new Uint8Array(mw*lh);
+    if(fill>.85){mk.fill(1);// caixa retangular (legenda): recorta o retângulo inteiro com folga de uma linha
+      return{x:L.X0[k],y:L.Y0[k],w:bw,h:bh,a:solid,mx:ox-R,my:oy-R,mw,mh,mk,f,s:+s.toFixed(2),force:!!force}}
+    for(let y=0;y<lh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sx=x-R+d;if(sx>=0&&sx<lw){const q=m[y*lw+sx];if(q===1||q===3||q===4)v=1}}tmp[y*mw+x]=v}
     for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){let v=0;for(let d=-R;d<=R&&!v;d++){const sy=y-R+d;if(sy>=0&&sy<lh&&tmp[sy*mw+x])v=1}mk[y*mw+x]=v}
+    {const q=[];for(let x=0;x<mw;x++)for(const y of [0,mh-1]){const i=y*mw+x;if(!mk[i]){mk[i]=2;q.push(i)}}
+     for(let y=0;y<mh;y++)for(const x of [0,mw-1]){const i=y*mw+x;if(!mk[i]){mk[i]=2;q.push(i)}}
+     while(q.length){const p=q.pop(),x=p%mw,y=(p-x)/mw;for(const n of [x>0?p-1:-1,x<mw-1?p+1:-1,y>0?p-mw:-1,y<mh-1?p+mw:-1])if(n>=0&&!mk[n]){mk[n]=2;q.push(n)}}
+     for(let i=0;i<mk.length;i++)mk[i]=mk[i]===2?0:1}
     return{x:L.X0[k],y:L.Y0[k],w:bw,h:bh,a:solid,mx:ox-R,my:oy-R,mw,mh,mk,f,s:+s.toFixed(2),force:!!force};
   }
   const out=[],ov=(x0,y0,x1,y1)=>out.some(b=>x0<b.x+b.w&&x1>=b.x&&y0<b.y+b.h&&y1>=b.y);
@@ -1420,6 +1436,13 @@ function detectBalloons(px,W,H,rtl,opt){
   const m0=shrink(T0);
   const P0=pass(m0,true);
   pass(shrink(T0-32),false);
+  for(const r of [2,4,7]){const a1=new Uint8Array(N),a2=new Uint8Array(N),m=shrink(T0);
+   for(let y=0;y<H;y++){let c=0;for(let x=-r;x<W;x++){if(x+r<W&&m[y*W+x+r])c++;if(x-r-1>=0&&m[y*W+x-r-1])c--;if(x>=0)a1[y*W+x]=c>0?1:0}}
+   for(let x=0;x<W;x++){let c=0;for(let y=-r;y<H;y++){if(y+r<H&&a1[(y+r)*W+x])c++;if(y-r-1>=0&&a1[(y-r-1)*W+x])c--;if(y>=0)a2[y*W+x]=c>0?1:0}}
+   for(let y=0;y<H;y++){let c=0;for(let x=-r;x<W;x++){if(x+r<W&&!a2[y*W+x+r])c++;if(x-r-1>=0&&!a2[y*W+x-r-1])c--;if(x>=0)a1[y*W+x]=c>0?0:1}}
+   for(let x=0;x<W;x++){let c=0;for(let y=-r;y<H;y++){if(y+r<H&&!a1[(y+r)*W+x])c++;if(y-r-1>=0&&!a1[(y-r-1)*W+x])c--;if(y>=0)a2[y*W+x]=c>0?0:1}}
+   const L=label(a2);L.reg=T0;
+   for(let k=0;k<L.nl;k++){if(L.BD[k]&&L.A[k]>N*.004)continue;if(ov(L.X0[k],L.Y0[k],L.X1[k],L.Y1[k]))continue;const b=judge(L,k,false);if(b)out.push(b)}}
   for(const c of (prof&&prof.colors)||[]){
     const mc=new Uint8Array(N);let any=0;
     for(let i=0,j=0;i<N;i++,j+=4)if(Math.abs(px[j]-c[0])<34&&Math.abs(px[j+1]-c[1])<34&&Math.abs(px[j+2]-c[2])<34){mc[i]=1;any++}
@@ -1634,13 +1657,15 @@ function ordThumbs(){
 async function openOrd(){
   if(BZ.page!==idx||!BZ.list.length)return toast('Nenhum balão encontrado nesta página.');
   if(BZ.open)await shrinkGrow(true);
-  Z.z=1;Z.fresh=1;layout();
+  Z.z=1;Z.fresh=1;layout();Z.minz=0;
   ordBase=(await getBal(idx,$('pimg')));ordWork=[...BZ.list];
   const P=BL[serieOf()];$('ordLearn').textContent=P&&P.pos.length?`Aprendendo com esta série: ${P.pos.length} ${P.pos.length===1?'balão visto':'balões vistos'}`:'';
   $('toast').classList.remove('on');
-  ordMarks();ordThumbs();$('bmk').classList.add('on');$('ordSh').classList.add('on');R.classList.remove('hide');clearTimeout(hideT);
+  ordMarks();ordThumbs();$('bmk').classList.add('on');$('ordSh').classList.add('on');R.classList.add('hide');clearTimeout(hideT);
+  // a página encolhe para caber acima da gaveta: todos os balões ficam ao alcance do dedo
+  Z.limH=Math.max(160,st.clientHeight-$('ordSh').offsetHeight-8);const k=Math.min(1,Z.limH/Z.bh);Z.minz=k;Z.z=k;Z.x=(st.clientWidth-Z.bw*k)/2;Z.y=0;clampZ();ordMarks();
 }
-function closeOrd(){ordWork=null;$('bmk').classList.remove('on');$('ordSh').classList.remove('on');showUI()}
+function closeOrd(){ordWork=null;$('bmk').classList.remove('on');$('ordSh').classList.remove('on');Z.limH=0;Z.minz=0;Z.z=1;Z.fresh=1;layout();showUI()}
 $('rOrd').onclick=openOrd;
 $('bzExit').onclick=()=>{setBal(false);showUI();toast('Leitura balão por balão desligada.')};
 async function ordTap(cx,cy){
@@ -1850,7 +1875,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 43';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 44';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
