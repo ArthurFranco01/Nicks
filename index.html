@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nicks</title>
 <meta name="claude:search" content="Nicks é um aplicativo de biblioteca e leitor de HQs em português. A pessoa importa arquivos CBR, CBZ, RAR, ZIP e PDF, que são separados automaticamente em coleções por série e edição, e lê com modos página, mangá e webtoon, filtro de luz azul, brilho, modo noturno e toque nas bordas para virar a página. Inclui uma aba com fontes gratuitas e legais de quadrinhos. Lembra leitores como ComiQuest e CDisplay.">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=15">
 <meta name="theme-color" content="#e2302a">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -816,7 +816,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 14';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 15';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
