@@ -156,6 +156,36 @@ h2{font-size:30px;margin:8px 0 12px}
 .crumb{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .crumb h2{margin:0;flex:1 1 100%;order:-1;font-size:32px}
 .demo{font-size:13px;color:var(--mut);margin:-6px 0 14px}
+.pbar2{height:8px;border-radius:5px;background:rgba(127,127,127,.3);overflow:hidden}.pbar2 i{display:block;height:100%;background:var(--yel)}
+/* A prateleiras */
+.haHero{display:flex;gap:16px;padding:16px;border-radius:22px;background:linear-gradient(135deg,var(--red),color-mix(in srgb,var(--red),#000 40%));color:#fff;box-shadow:0 14px 30px color-mix(in srgb,var(--red),transparent 65%);margin-bottom:8px}
+.haInfo{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.haInfo span{font-weight:800;font-size:12px;opacity:.85}.haInfo b{font:30px/1 Bangers,Impact,sans-serif;letter-spacing:.02em}.haInfo .pbar2{background:rgba(255,255,255,.25)}
+.haInfo .btn{margin-top:auto;align-self:flex-start;background:var(--yel);color:#16131b}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 6px 4px;margin-bottom:22px;position:relative}
+.shelf::after{content:"";position:absolute;left:-6px;right:-6px;top:calc((100% - 52px)*1);height:10px;border-radius:4px;background:linear-gradient(#7a5233,#4a2c17);box-shadow:0 6px 10px rgba(0,0,0,.35);display:none}
+.shelf .cv .img{box-shadow:0 8px 14px rgba(0,0,0,.35)}
+.shelf{border-bottom:12px solid #6b4528;box-shadow:0 8px 0 -2px #4a2c17,0 14px 14px -6px rgba(0,0,0,.35);border-radius:0 0 4px 4px}
+/* B página de gibi */
+.hb{background:#fffbea;color:#16131b;margin:0 -16px;padding:16px;background-image:radial-gradient(color-mix(in srgb,var(--red),transparent 85%) 1.5px,transparent 2px);background-size:12px 12px}
+.hbHero{display:flex;gap:12px;align-items:center;background:#fff;border:4px solid #16131b;padding:12px;box-shadow:5px 5px 0 #16131b;margin-bottom:14px}
+.hbInfo{display:flex;flex-direction:column;gap:6px;min-width:0}.hbInfo b{font:26px/1 Bangers,Impact,sans-serif}
+.tag{background:var(--yel);border:2px solid #16131b;align-self:flex-start;padding:2px 8px;font:15px Bangers,Impact,sans-serif;color:#16131b}
+.hbInfo .btn{align-self:flex-start;border:3px solid #16131b;border-radius:0}
+.hbGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hbPanel{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:4px solid #16131b;padding:8px;box-shadow:4px 4px 0 #16131b;border-radius:0;color:#16131b}
+.hbPanel .img{display:block;aspect-ratio:16/10;background:#ddd center/cover}.hbPanel b{font:18px/1.05 Bangers,Impact,sans-serif}.hbPanel small{font-weight:700;font-size:12px;color:#5f5a66}
+/* C destaques e filtros */
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}.chips button{flex:none;border-radius:20px;background:var(--card);font-weight:800;font-size:14px;min-height:40px}.chips button[aria-pressed=true]{background:var(--yel);color:#16131b}
+.hcGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.hcTile{display:flex;align-items:center;gap:10px;padding:0 10px 0 0;background:var(--card);border-radius:10px;overflow:hidden;text-align:left;min-height:62px}.hcTile .img{width:46px;height:62px;flex:none;background:#333 center/cover}.hcTile b{font-size:13px;line-height:1.2}
+.hcBig{flex:0 0 140px!important}.hcBig .pbar2{margin-top:8px;height:5px}.hcBig .pbar2 i{background:var(--red)}
+/* D capa em destaque */
+.hd{position:relative;isolation:isolate;margin:-20px -16px 0;padding:26px 16px 20px;display:grid;justify-items:center;gap:8px;text-align:center;overflow:hidden}
+.hd::before{content:"";position:absolute;inset:-30px;background:var(--cov) center/cover;filter:blur(24px) saturate(1.3);opacity:.7;z-index:-1}
+.hd::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,var(--bg));z-index:-1}
+.hd h2{margin:4px 0 0;font-size:34px}.hd small{font-weight:700;color:var(--mut)}.hd .btn{width:100%;max-width:420px;min-height:52px;font-size:16px}
+.tag2{font-weight:800;font-size:12px;letter-spacing:.06em;color:var(--red)}
+.hdGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.hdGrid .cv .img{border-width:2px;box-shadow:none}
 </style>
 <section id="lib">
   <div class="bar">
@@ -244,6 +274,10 @@ h2{font-size:30px;margin:8px 0 12px}
     .thm{display:grid;justify-items:center;gap:6px;padding:10px 4px;background:var(--card);border-radius:14px;font-weight:700;font-size:14px;min-height:auto;border:3px solid transparent}
     .thm span{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
     .thm[aria-pressed=true]{border-color:var(--red)}
+    .homes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .homes button{display:grid;justify-items:center;gap:8px;padding:10px;background:var(--card);border-radius:16px;font-weight:800;font-size:14px;border:3px solid transparent;min-height:auto}
+    .homes img{width:100%;height:auto;aspect-ratio:120/260;object-fit:cover;object-position:top;border-radius:12px;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+    .homes button[aria-pressed=true]{border-color:var(--red)}
     .prev{display:flex;align-items:center;gap:10px;background:var(--red);color:#fff;border-radius:16px;padding:12px 14px;background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px}
     .prev b{font:30px Bangers,Impact,sans-serif;text-shadow:2px 2px 0 #16131b;flex:1}
     .prev i{font-style:normal;background:var(--yel);color:#16131b;font-weight:800;border-radius:10px;padding:6px 10px;font-size:14px}
@@ -254,6 +288,12 @@ h2{font-size:30px;margin:8px 0 12px}
       <fieldset><legend>Tema de cores</legend><div class="thms" id="thms"><button type="button" class="thm" data-th="classico" aria-pressed="false"><span style="background:linear-gradient(135deg,#e2302a 0 50%,#ffd23f 50% 100%)"></span>Clássico</button><button type="button" class="thm" data-th="noir" aria-pressed="false"><span style="background:linear-gradient(135deg,#1b1b1f 0 50%,#e2302a 50% 100%)"></span>Noir</button><button type="button" class="thm" data-th="oceano" aria-pressed="false"><span style="background:linear-gradient(135deg,#1668d8 0 50%,#42d4ff 50% 100%)"></span>Oceano</button><button type="button" class="thm" data-th="floresta" aria-pressed="false"><span style="background:linear-gradient(135deg,#1f8a4c 0 50%,#c6ef4a 50% 100%)"></span>Floresta</button><button type="button" class="thm" data-th="cosmico" aria-pressed="false"><span style="background:linear-gradient(135deg,#6a2fd6 0 50%,#ff5fc8 50% 100%)"></span>Cósmico</button><button type="button" class="thm" data-th="por-do-sol" aria-pressed="false"><span style="background:linear-gradient(135deg,#ee5a24 0 50%,#ffc048 50% 100%)"></span>Pôr do sol</button><button type="button" class="thm" data-th="manga" aria-pressed="false"><span style="background:linear-gradient(135deg,#16131b 0 50%,#f2f2f2 50% 100%)"></span>Mangá</button><button type="button" class="thm" data-th="rosa" aria-pressed="false"><span style="background:linear-gradient(135deg,#e84393 0 50%,#fdcb6e 50% 100%)"></span>Chiclete</button></div></fieldset>
       <fieldset><legend>Modo</legend><div class="seg" id="segMode"><button type="button" data-look="mode" data-v="auto">Automático</button><button type="button" data-look="mode" data-v="light">Claro</button><button type="button" data-look="mode" data-v="dark">Escuro</button></div></fieldset>
       <fieldset><legend>Tamanho do texto</legend><div class="seg"><button type="button" data-look="fs" data-v="p">Pequeno</button><button type="button" data-look="fs" data-v="n">Normal</button><button type="button" data-look="fs" data-v="g">Grande</button></div></fieldset>
+      <fieldset><legend>Estilo da tela inicial</legend><div class="homes">
+        <button type="button" data-look="home" data-v="a"><img src="img/home-a.png" alt="" width="120" height="260">Prateleiras</button>
+        <button type="button" data-look="home" data-v="b"><img src="img/home-b.png" alt="" width="120" height="260">Página de gibi</button>
+        <button type="button" data-look="home" data-v="c"><img src="img/home-c.png" alt="" width="120" height="260">Destaques e filtros</button>
+        <button type="button" data-look="home" data-v="d"><img src="img/home-d.png" alt="" width="120" height="260">Capa em destaque</button>
+      </div></fieldset>
       <fieldset><legend>Capas na estante</legend><div class="seg"><button type="button" data-look="cv" data-v="gibi">Moldura de gibi</button><button type="button" data-look="cv" data-v="simples">Simples</button></div></fieldset>
     </div>
     <h2>Conforto de leitura</h2>
@@ -667,8 +707,8 @@ function render(){
   const groups={};for(const c of comics){if(q&&!(c.title+' '+colOf(c)).toLowerCase().includes(q))continue;(groups[colOf(c)]??=[]).push(c)}
   let cols=Object.entries(groups).map(([n,l])=>({n,l:l.sort((a,b)=>(a.num??1e9)-(b.num??1e9)),read:Math.max(0,...l.map(c=>c.read||0)),added:Math.max(...l.map(c=>c.added||0))}));
   cols.sort(sort==='name'?(a,b)=>nat.compare(a.n,b.n):(a,b)=>b[sort]-a[sort]);
-  el.innerHTML=(reading.length&&!q?`<h2>Continuar lendo</h2><div class="row">${reading.map(c=>card(c)).join('')}</div>`:'')+
-   `<h2>Coleções</h2>`+(cols.length?`<div class="grid">${cols.map(g=>{const r=g.l.filter(done).length;return`<button class="cv" data-col="${esc(g.n)}"><div class="img ${g.l.length>1?'stack':''}" style="background-image:url('${esc(g.l[0].cover||'')}')"><span class="badge">${g.l.length}</span><div class="prog"><i style="width:${Math.round(r/g.l.length*100)}%"></i></div></div><b>${esc(g.n)}</b><small>${g.l.length} ediç${g.l.length>1?'ões':'ão'} · ${r} lida${r===1?'':'s'}</small></button>`}).join('')}</div>`:'<p>Nada encontrado.</p>');
+  el.innerHTML=homeHTML(LOOK.home||'a',reading,cols,q);
+  const fb=el.querySelector('#hFilt');if(fb)fb.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){homeFilter=b.dataset.f;render()}});
 }
 $('libView').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'),c=e.target.closest('[data-col]'),ed=e.target.closest('[data-edit]');
@@ -700,6 +740,34 @@ async function removeDemos(silent){
   if(view.col&&!comics.some(c=>colOf(c)===view.col))view.col=null;
   render();renderCont();
   if(!silent)toast('A HQ de demonstração saiu da estante. Toque no + para importar as suas.');
+}
+/* ---- estilos da tela inicial ---- */
+let homeFilter='tudo';
+const bgc=c=>`background-image:url('${esc(c.cover||'')}')`;
+const colInfo=g=>{const r=g.l.filter(done).length;return{r,txt:`${g.l.length} ediç${g.l.length>1?'ões':'ão'} · ${r} lida${r===1?'':'s'}`}};
+const colBtn=g=>{const {r,txt}=colInfo(g);return`<button class="cv" data-col="${esc(g.n)}"><div class="img ${g.l.length>1?'stack':''}" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span><div class="prog"><i style="width:${Math.round(r/g.l.length*100)}%"></i></div></div><b>${esc(g.n)}</b><small>${txt}</small></button>`};
+const pgTxt=c=>done(c)?'Lida até o fim':`pág. ${(c.page||0)+1} de ${c.pages}`;
+function homeHTML(h,reading,cols,q){
+  const last=!q&&(reading[0]||comics.filter(c=>c.read).sort((a,b)=>b.read-a.read)[0]);
+  const none=cols.length?'':'<p>Nada encontrado.</p>';
+  if(h==='b'){
+    return`<div class="hb">${last?`<div class="hbHero"><button class="cv" data-open="${esc(last.id)}" style="width:104px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="hbInfo"><span class="tag">Continuar lendo</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Ler agora</button></div></div>`:''}
+    <div class="hbGrid">${cols.map(g=>`<button class="hbPanel" data-col="${esc(g.n)}"><span class="img" style="${bgc(g.l[0])}"></span><b>${esc(g.n)}</b><small>${colInfo(g).txt}</small></button>`).join('')}</div>${none}</div>`;
+  }
+  if(h==='c'){
+    const f=homeFilter,fl=cols.filter(g=>f==='tudo'||(f==='lendo'&&g.l.some(c=>c.read&&!done(c)))||(f==='lidas'&&g.l.every(done))||(f==='novas'&&g.l.every(c=>!c.read)));
+    return`<div class="hc"><div class="chips" id="hFilt">${[['tudo','Tudo'],['lendo','Lendo'],['lidas','Lidas'],['novas','Novas']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${f===k}">${t}</button>`).join('')}</div>
+    <div class="hcGrid">${fl.map(g=>`<button class="hcTile" data-col="${esc(g.n)}"><span class="img" style="${bgc(g.l[0])}"></span><b>${esc(g.n)}</b></button>`).join('')||'<p>Nenhuma coleção aqui.</p>'}</div>
+    ${reading.length&&!q?`<h2>Continue de onde parou</h2><div class="row">${reading.map(c=>`<button class="cv hcBig" data-open="${esc(c.id)}"><div class="img" style="${bgc(c)}"></div><div class="pbar2"><i style="width:${pct(c)}%"></i></div><b>${esc(c.title)}</b></button>`).join('')}</div>`:''}</div>`;
+  }
+  if(h==='d'){
+    return`${last?`<div class="hd" style="--cov:url('${esc(last.cover||'')}')"><button class="cv" data-open="${esc(last.id)}" style="width:150px;margin:auto"><div class="img" style="${bgc(last)}"></div></button><span class="tag2">Continuar lendo</span><h2>${esc(last.title)}</h2><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Continuar leitura</button></div>`:''}
+    <h2>Coleções</h2>${cols.length?`<div class="hdGrid">${cols.map(g=>`<button class="cv" data-col="${esc(g.n)}" aria-label="${esc(g.n)}"><div class="img" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span></div></button>`).join('')}</div>`:none}`;
+  }
+  // A: prateleiras (padrão)
+  const shelves=[];for(let i=0;i<cols.length;i+=3)shelves.push(cols.slice(i,i+3));
+  return`${last?`<div class="haHero"><button class="cv" data-open="${esc(last.id)}" style="width:108px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="haInfo"><span>CONTINUAR LENDO</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><div class="pbar2"><i style="width:${pct(last)}%"></i></div><button class="btn" data-open="${esc(last.id)}">Continuar</button></div></div>`:''}
+  <h2>Suas coleções</h2>${shelves.map(row=>`<div class="shelf">${row.map(colBtn).join('')}</div>`).join('')}${none}`;
 }
 async function addDemo(){
   for(const n of [1,2]){const c={id:'demo-'+n,type:'demo',title:'O Guardião da Estante #'+n,series:'O Guardião da Estante',num:n,pages:7,page:0,read:0,added:Date.now()};c.cover=await makeCover(demoPage(n,0,7));await DB.put('comics',c);comics.push(c)}
@@ -965,14 +1033,14 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 28';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 29';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.replace(location.pathname+'?atualizar='+Date.now());
 };
 const viewerTheme=document.documentElement.dataset.theme;
-const LOOK=Object.assign({th:'classico',mode:'auto',fs:'n',cv:'gibi'},ls.get('gib-look',{}));
+const LOOK=Object.assign({th:'classico',mode:'auto',fs:'n',cv:'gibi',home:'a'},ls.get('gib-look',{}));
 function applyLook(){
   const r=document.documentElement;r.dataset.th=LOOK.th;r.dataset.fs=LOOK.fs;r.dataset.cv=LOOK.cv;
   if(LOOK.mode==='auto'){if(viewerTheme)r.dataset.theme=viewerTheme;else delete r.dataset.theme}else r.dataset.theme=LOOK.mode;
@@ -980,7 +1048,7 @@ function applyLook(){
   document.querySelectorAll('#setLook [data-look]').forEach(b=>b.setAttribute('aria-pressed',LOOK[b.dataset.look]===b.dataset.v));
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--red').trim()||'#e2302a';
 }
-$('setLook').addEventListener('click',e=>{const b=e.target.closest('[data-th],[data-look]');if(!b)return;if(b.dataset.th)LOOK.th=b.dataset.th;else LOOK[b.dataset.look]=b.dataset.v;ls.set('gib-look',LOOK);applyLook()});
+$('setLook').addEventListener('click',e=>{const b=e.target.closest('[data-th],[data-look]');if(!b)return;if(b.dataset.th)LOOK.th=b.dataset.th;else LOOK[b.dataset.look]=b.dataset.v;ls.set('gib-look',LOOK);applyLook();render()});
 applyLook();
 drawSets();renderFind();applyS();
 let instEv=null;
