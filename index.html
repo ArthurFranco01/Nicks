@@ -426,8 +426,6 @@ h2{font-size:30px;margin:8px 0 12px}
 <style>
 #reader{position:fixed;inset:0;height:100vh;height:100lvh;z-index:50;background:var(--rbg,#000);display:none;overflow:hidden;touch-action:pan-x pan-y}
 #reader.on{display:block}
-#bgDim{position:absolute;inset:0;background:rgba(8,6,12,.55);opacity:0;pointer-events:none;transition:opacity .25s}
-#bgDim.on{opacity:1}
 #bgrow{position:absolute;left:0;top:0;display:none;transform-origin:0 0;pointer-events:none;will-change:transform}
 #rBal[aria-pressed=true]{background:var(--yel);color:#16131b}
 .m-webtoon #rBal{opacity:.35}
@@ -448,6 +446,21 @@ h2{font-size:30px;margin:8px 0 12px}
 #pg{font-weight:800;min-width:5.5em;text-align:center}
 #sheet{position:absolute;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;padding:18px 16px max(24px,env(safe-area-inset-bottom));z-index:3;transform:translateY(105%);transition:transform .25s}
 #sheet.on{transform:none}
+#bmk{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;display:none}
+#bmk.on{display:block}
+#bmk i{position:absolute;border:2.5px solid #e2302a;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.6);transition:background .2s}
+#bmk i.hl{background:rgba(226,48,42,.25)}
+#bmk b{position:absolute;left:-11px;top:-11px;width:24px;height:24px;border-radius:50%;background:#e2302a;color:#fff;font:800 13px/24px Nunito,sans-serif;text-align:center;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+#ordSh{position:absolute;left:0;right:0;bottom:0;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;padding:16px 14px max(18px,env(safe-area-inset-bottom));z-index:3;transform:translateY(105%);transition:transform .25s;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+#ordSh.on{transform:none}
+#ordSh .in{max-width:640px;margin:auto}
+#ordGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:4px 0 14px;max-height:32vh;overflow:auto;padding:12px 4px 4px}
+.ot{position:relative;height:64px;border-radius:12px;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;touch-action:none;user-select:none;cursor:grab}
+.ot canvas{max-width:92%;max-height:54px}
+.ot b{position:absolute;left:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#e2302a;color:#fff;font:800 13px/24px Nunito,sans-serif;text-align:center}
+.ot.drag{z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.4);border-color:var(--acc);cursor:grabbing}
+.ot.tgt{border-color:var(--acc);border-style:dashed}
+.ordBt{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.ordBt button{min-height:50px}
 #sheet .in{max-width:640px;margin:auto}
 .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .zones{position:absolute;inset:0;display:none;pointer-events:none;z-index:1}
@@ -457,12 +470,13 @@ h2{font-size:30px;margin:8px 0 12px}
 </style>
 <div id="reader" aria-modal="true" role="dialog" aria-label="Leitor">
   <div id="stage"></div>
-  <div id="bgDim"></div><canvas id="bgrow" aria-hidden="true"></canvas>
+  <div id="bmk" aria-hidden="true"></div><canvas id="bgrow" aria-hidden="true"></canvas>
   <div id="blue"></div><div id="dim"></div>
   <div class="zones" id="zones"><div id="zL"></div><div>Mostrar controles</div><div id="zR"></div></div>
   <div class="rui t">
     <button id="rBack" aria-label="Voltar">←</button>
     <span class="tt" id="rTitle"></span>
+    <button id="rOrd" aria-label="Ordem dos balões" style="display:none;font-size:14px">Ordem</button>
     <button id="rBal" aria-label="Ler balão por balão" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4 20l1.3-4C3.8 14.7 3 13 3 11c0-4 4-7 9-7z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg></button>
     <button id="rFull" aria-label="Tela cheia">⛶</button>
     <button id="rSet" aria-label="Ajustes de leitura">Aa</button>
@@ -473,6 +487,11 @@ h2{font-size:30px;margin:8px 0 12px}
     <span id="pg">1 / 1</span>
     <button id="rNext" aria-label="Próxima página">›</button>
   </div>
+  <div id="ordSh"><div class="in">
+    <div class="sh"><div><h2 style="margin:0">Ordem dos balões</h2><small style="color:var(--mut);font-weight:700">Toque e arraste para mudar a ordem</small></div><button class="ghost" id="ordAuto" style="font-size:14px">Automática</button></div>
+    <div id="ordGrid"></div>
+    <div class="ordBt"><button class="ghost" id="ordNo">Cancelar</button><button class="btn" id="ordOk">Salvar</button></div>
+  </div></div>
   <div id="sheet"><div class="in">
     <div class="sh"><h2 style="margin:0">Ajustes de leitura</h2><button class="ghost" id="shClose">Fechar</button></div>
     <div class="set" id="setReader"></div>
@@ -1168,7 +1187,7 @@ function build(){
 async function show(){
   const im=$('pimg');if(!im)return;
   if(S.anim)im.style.opacity=.25;
-  hideGrow();BZ.list=[];BZ.i=-1;BZ.page=-1;
+  hideGrow();BZ.list=[];BZ.i=-1;BZ.page=-1;if(ordWork)closeOrd();
   const i=idx,u=await src.get(i);if(i!==idx)return;
   im.src=u;im.alt='Página '+(i+1);await im.decode?.().catch(()=>{});Z.z=1;Z.fresh=1;layout();im.style.opacity=1;
   if(S.bal||BZ.on)balForPage();
@@ -1217,6 +1236,7 @@ function clampZ(){
   Z.x=dw<=W?(W-dw)/2:Math.min(0,Math.max(W-dw,Z.x));
   Z.y=dh<=H?(H-dh)/2:Math.min(0,Math.max(H-dh,Z.y));
   im.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.z})`;
+  if(typeof ordWork!=='undefined'&&ordWork){const mk=$('bmk');mk.style.width=Z.bw+'px';mk.style.height=Z.bh+'px';mk.style.transform=im.style.transform}
 }
 function zoomTo(nz,cx,cy){
   nz=Math.max(1,Math.min(6,nz));
@@ -1270,7 +1290,7 @@ function tapOrSwipe(e,G){
     const rt=S.mode==='manga'!==S.swap,xx=e.clientX/innerWidth,small=Math.abs(dx)<10&&Math.abs(dy)<10;
     if(!small&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&!(Z.z>1.05)){if(BZ.on){bzStep((dx<0)!==rt?1:-1);return}if(BZ.open){shrinkGrow();return}}
     if(small){
-      if(BZ.on&&(xx<.3||xx>.7)){bzStep((xx>.7)!==rt?1:-1);return}
+      if(BZ.on&&e.clientY/innerHeight>.12){const back=rt?xx>.7:xx<.3;bzStep(back?-1:1);return}
       if(BZ.open){shrinkGrow();return}
       if(!(Z.z>1.05)&&(BZ.on||!(S.edges&&(xx<.12||xx>.88)))){const k=balAt(e.clientX,e.clientY);if(k>=0){growBal(k);return}}
     }
@@ -1394,7 +1414,7 @@ async function balForPage(){
   const i=idx,im=$('pimg');if(!im||!cur||S.mode==='webtoon')return;
   const L=await getBal(i,im);
   if(i!==idx||!R.classList.contains('on'))return;
-  BZ.list=L;BZ.page=i;BZ.i=-1;
+  BZ.list=ordApply(L,i);BZ.page=i;BZ.i=-1;
   if(BZ.on){
     if(!L.length){toast('Nenhum balão nesta página. Toque na borda para seguir.');BZ.wantLast=false}
     else{const k=BZ.wantLast?L.length-1:0;BZ.wantLast=false;setTimeout(()=>{if(idx===i&&BZ.on)growBal(k)},180)}
@@ -1427,23 +1447,23 @@ function growBal(k){
   const im=$('pimg'),b=BZ.list[k],cv=$('bgrow');if(!im||!b)return;
   const tok=++growTok;BZ.i=k;BZ.open=true;
   const s0=balRect(b),W=st.clientWidth,H=st.clientHeight,M=14;
-  let sc=Math.min((W-2*M)/s0.w,(H*.74)/s0.h,2.6);if(sc<1.12)sc=Math.min(1.12,(W-4)/s0.w);
+  let sc=Math.min((W-2*M)/s0.w,(H*.6)/s0.h,1.9);if(sc<1.15)sc=Math.min(1.15,(W-4)/s0.w);
   const w1=s0.w*sc,h1=s0.h*sc,cx=s0.x+s0.w/2,cy=s0.y+s0.h/2;
   const x1=w1>=W-2*M?(W-w1)/2:Math.max(M,Math.min(W-M-w1,cx-w1/2)),y1=h1>=H-2*M?(H-h1)/2:Math.max(M+40,Math.min(H-M-h1,cy-h1/2));
   const dpr=Math.min(devicePixelRatio||1,2.5);
   paintBal(cv,im,b,Math.round(w1*dpr),Math.round(h1*dpr));
-  Object.assign(cv.style,{left:x1+'px',top:y1+'px',width:w1+'px',height:h1+'px',display:'block',filter:(TONES[S.tone]!=='none'?TONES[S.tone]+' ':'')+'drop-shadow(0 10px 22px rgba(0,0,0,.55))'});
+  Object.assign(cv.style,{left:x1+'px',top:y1+'px',width:w1+'px',height:h1+'px',display:'block',filter:(TONES[S.tone]!=='none'?TONES[S.tone]+' ':'')+'drop-shadow(0 6px 10px rgba(0,0,0,.5)) drop-shadow(0 18px 30px rgba(0,0,0,.35))'});
   cv.dataset.from=JSON.stringify({dx:s0.x-x1,dy:s0.y-y1,sx:s0.w/w1,sy:s0.h/h1});
   cv.getAnimations().forEach(a=>a.cancel());
   cv.animate([{transform:`translate(${s0.x-x1}px,${s0.y-y1}px) scale(${s0.w/w1},${s0.h/h1})`},{transform:'none'}],{duration:S.anim?460:0,easing:'cubic-bezier(.18,1.55,.4,1)'});
-  $('bgDim').classList.add('on');R.classList.add('hide');clearTimeout(hideT);
+  R.classList.add('hide');clearTimeout(hideT);
   if(sess)sess.lastAct=Date.now();
   return tok;
 }
-function hideGrow(){growTok++;BZ.open=false;const cv=$('bgrow');if(!cv)return;cv.getAnimations().forEach(a=>a.cancel());cv.style.display='none';$('bgDim').classList.remove('on')}
+function hideGrow(){growTok++;BZ.open=false;const cv=$('bgrow');if(!cv)return;cv.getAnimations().forEach(a=>a.cancel());cv.style.display='none';}
 async function shrinkGrow(fast){
   if(!BZ.open)return;BZ.open=false;const cv=$('bgrow'),tok=++growTok;
-  $('bgDim').classList.remove('on');
+  
   let f={dx:0,dy:0,sx:1,sy:1};try{f=JSON.parse(cv.dataset.from)}catch(e){}
   if(S.anim){const a=cv.animate([{transform:'none'},{transform:`translate(${f.dx}px,${f.dy}px) scale(${f.sx},${f.sy})`}],{duration:fast?150:230,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'});try{await a.finished}catch(e){}}
   if(tok===growTok){cv.getAnimations().forEach(a=>a.cancel());cv.style.display='none'}
@@ -1458,12 +1478,62 @@ async function bzStep(d){
 function setBal(on){
   if(on&&S.mode==='webtoon')return toast('A leitura balão por balão funciona nos modos Página e Mangá.');
   BZ.on=on;$('rBal').setAttribute('aria-pressed',on);
+  $('rOrd').style.display=on?'':'none';
   if(on){
-    if(!ls.get('nicks-baltip2',0)){ls.set('nicks-baltip2',1);toast('Toque nas laterais e os balões crescem um por um. Toque no meio para fechar.')}
-    if(BZ.page===idx){if(BZ.list.length)growBal(0);else toast('Nenhum balão nesta página. Toque na borda para seguir.')}else balForPage();
+    if(!ls.get('nicks-baltip2',0)){ls.set('nicks-baltip2',1);toast('Toque na tela e os balões crescem um por um. Toque na lateral de trás para voltar.')}
+    if(BZ.page===idx){if(BZ.list.length)growBal(Math.max(0,BZ.i));else toast('Nenhum balão nesta página. Toque na borda para seguir.')}else balForPage();
   }else shrinkGrow();
 }
 $('rBal').onclick=()=>{setBal(!BZ.on);if(!BZ.on)showUI()};
+/* ---- ordem dos balões (editável e salva por página) ---- */
+const ORD=ls.get('nicks-ord',{});
+const ordKey=i=>cur.id+':'+i+':'+(S.mode==='manga'?1:0);
+function ordApply(L,i){const o=ORD[ordKey(i)];if(!o||o.length!==L.length)return L;return o.map(k=>L[k]).filter(Boolean)}
+let ordWork=null,ordBase=null;
+function ordMarks(){
+  const mk=$('bmk');const L=ordWork||[];
+  mk.innerHTML=L.map((b,n)=>`<i data-o="${n}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%"><b>${n+1}</b></i>`).join('');
+  const im=$('pimg');if(im){mk.style.width=Z.bw+'px';mk.style.height=Z.bh+'px';mk.style.transform=im.style.transform}
+}
+function ordThumbs(){
+  const im=$('pimg'),g=$('ordGrid');g.innerHTML='';
+  ordWork.forEach((b,n)=>{const d=document.createElement('div');d.className='ot';d.dataset.o=n;
+    const r=b.w*im.naturalWidth/(b.h*im.naturalHeight),h=Math.min(54,Math.round(70/Math.max(r,.01))),w=Math.round(h*r);
+    const cv=document.createElement('canvas');paintBal(cv,im,b,Math.max(8,w*2),Math.max(8,h*2));cv.style.width=w+'px';cv.style.height=h+'px';
+    d.appendChild(cv);d.insertAdjacentHTML('beforeend',`<b>${n+1}</b>`);g.appendChild(d)});
+}
+async function openOrd(){
+  if(BZ.page!==idx||!BZ.list.length)return toast('Nenhum balão encontrado nesta página.');
+  if(BZ.open)await shrinkGrow(true);
+  Z.z=1;Z.fresh=1;layout();
+  ordBase=(await getBal(idx,$('pimg')));ordWork=[...BZ.list];
+  $('toast').classList.remove('on');
+  ordMarks();ordThumbs();$('bmk').classList.add('on');$('ordSh').classList.add('on');R.classList.remove('hide');clearTimeout(hideT);
+}
+function closeOrd(){ordWork=null;$('bmk').classList.remove('on');$('ordSh').classList.remove('on');showUI()}
+$('rOrd').onclick=openOrd;
+$('ordNo').onclick=closeOrd;
+$('ordAuto').onclick=()=>{ordWork=[...ordBase];ordMarks();ordThumbs()};
+$('ordOk').onclick=()=>{
+  const k=ordKey(idx),perm=ordWork.map(b=>ordBase.indexOf(b));
+  if(perm.every((v,n)=>v===n))delete ORD[k];else ORD[k]=perm;
+  ls.set('nicks-ord',ORD);BZ.list=[...ordWork];BZ.i=-1;closeOrd();toast('Ordem dos balões salva para esta página.');
+};
+// arrastar miniaturas
+let od=null;
+$('ordGrid').addEventListener('pointerdown',e=>{const t=e.target.closest('.ot');if(!t)return;od={t,x:e.clientX,y:e.clientY,on:false,from:+t.dataset.o};try{t.setPointerCapture(e.pointerId)}catch(_){}
+  $('bmk').querySelectorAll('i').forEach(i=>i.classList.toggle('hl',+i.dataset.o===od.from))});
+$('ordGrid').addEventListener('pointermove',e=>{if(!od)return;const dx=e.clientX-od.x,dy=e.clientY-od.y;
+  if(!od.on&&Math.hypot(dx,dy)>6){od.on=true;od.t.classList.add('drag')}
+  if(!od.on)return;od.t.style.transform=`translate(${dx}px,${dy}px) scale(1.06)`;
+  od.t.style.pointerEvents='none';const u=document.elementFromPoint(e.clientX,e.clientY)?.closest('.ot');od.t.style.pointerEvents='';
+  $('ordGrid').querySelectorAll('.ot').forEach(x=>x.classList.toggle('tgt',x===u&&x!==od.t));od.to=u&&u!==od.t?+u.dataset.o:null});
+const odEnd=()=>{if(!od)return;const o=od;od=null;o.t.classList.remove('drag');o.t.style.transform='';
+  setTimeout(()=>$('bmk').querySelectorAll('i').forEach(i=>i.classList.remove('hl')),500);
+  if(o.on&&o.to!=null){const [it]=ordWork.splice(o.from,1);ordWork.splice(o.to,0,it);ordMarks();ordThumbs()}
+  else $('ordGrid').querySelectorAll('.ot').forEach(x=>x.classList.remove('tgt'))};
+$('ordGrid').addEventListener('pointerup',odEnd);$('ordGrid').addEventListener('pointercancel',odEnd);
+
 addEventListener('resize',()=>{if(BZ.open)hideGrow()});
 $('rBack').onclick=()=>closeReader();
 $('winOk').onclick=()=>{$('win').classList.remove('on');closeReader()};
@@ -1626,7 +1696,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 38';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 39';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
