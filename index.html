@@ -123,7 +123,6 @@ section[hidden]{display:none}
   <div class="hwrap">
     <div class="top">
       <img src="icons/icon-any-192.png" alt="" width="60" height="60" style="filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))"><h1>Nicks</h1>
-      <p>Sua estante de HQs: importe, organize por coleção e leia com conforto.</p>
       <button class="btn" id="instBtn" hidden style="background:var(--yel);color:#16131b">Instalar app</button>
       <input type="file" id="imp" multiple hidden accept=".cbr,.cbz,.rar,.zip,.pdf,application/pdf,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/x-cbr,application/vnd.comicbook-rar,application/vnd.rar,application/x-rar,application/x-rar-compressed,application/octet-stream">
     </div>
@@ -966,7 +965,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipe').textContent='Apagar toda a biblioteca';render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 27';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 28';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updBtn').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
