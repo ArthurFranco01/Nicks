@@ -449,6 +449,7 @@ h2{font-size:30px;margin:8px 0 12px}
 #bzExit{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:2;display:none;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 14px;border-radius:99px;background:rgba(18,16,22,.86);color:#fff;border:2px solid rgba(255,255,255,.22);font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:bottom .2s}
 #bzExit b{background:var(--yel);color:#16131b;border-radius:99px;padding:5px 11px;font-size:13px}
 #bzExit.on{display:flex}
+#reader.hide #bzExit{display:none}
 #reader:not(.hide) #bzExit{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px)}
 #bmk{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;display:none}
 #bmk.on{display:block}
@@ -1518,7 +1519,7 @@ function setBal(on){
   BZ.on=on;$('rBal').setAttribute('aria-pressed',on);
   $('rOrd').style.display=on?'':'none';$('bzExit').classList.toggle('on',on);
   if(on){
-    if(!ls.get('nicks-baltip2',0)){ls.set('nicks-baltip2',1);toast('Toque na tela e os balões crescem um por um. Toque no topo para ver os controles.')}
+    if(!ls.get('nicks-baltip2',0)){ls.set('nicks-baltip2',1);toast('Toque na tela e os balões crescem um por um. Toque no topo para ver os controles e o botão de sair.')}
     if(BZ.page===idx){if(BZ.list.length)growBal(Math.max(0,BZ.i));else toast('Nenhum balão nesta página. Toque na borda para seguir.')}else balForPage();
   }else shrinkGrow();
 }
@@ -1769,7 +1770,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 41';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 42';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
