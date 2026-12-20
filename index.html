@@ -1900,7 +1900,7 @@ addEventListener('keydown',e=>{
 /* ---------- segurar a HQ: menu do Continuar lendo ---------- */
 (()=>{let t=null,el=null,x0=0,y0=0,eat=false;
   const clear=()=>{clearTimeout(t);t=null;if(el)el.classList.remove('holding');el=null};
-  document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold]');if(!h||e.button>0)return;
+  document.addEventListener('pointerdown',e=>{eat=false;const h=e.target.closest('[data-hold]');if(!h||e.button>0)return;
     el=h;x0=e.clientX;y0=e.clientY;h.classList.add('holding');
     t=setTimeout(()=>{const id=h.dataset.hold;clear();eat=true;if(navigator.vibrate)navigator.vibrate(18);holdMenu(id)},480)},{passive:true});
   document.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)clear()},{passive:true});
@@ -2063,10 +2063,18 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 50';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 51';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
-  $('updT').textContent='Atualizando…';
-  try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+  const T=$('updT'),B=$('updBtn');if(B.dataset.busy)return;B.dataset.busy=1;T.textContent='Procurando…';
+  const ate=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+  const fim=m=>{delete B.dataset.busy;T.textContent='Procurar atualização';toast(m)};
+  let nova=null;
+  try{const r=await ate(fetch('./index.html?v='+Date.now(),{cache:'no-store'}),10000);if(r&&r.ok){const m=(await r.text()).match(/APP_VERSION='([^']+)'/);nova=m&&m[1]}}catch(e){}
+  if(!nova)return fim('Não consegui falar com o servidor. Confira a internet e tente de novo.');
+  if(nova===APP_VERSION)return fim(`Tudo certo: você já está na ${nova}, a mais nova.`);
+  T.textContent=`Atualizando para a ${nova}…`;
+  try{const regs=await ate(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([]),3000)||[];await ate(Promise.all(regs.map(r=>r.unregister())),3000)}catch(e){}
+  try{await ate(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))),3000)}catch(e){}
   location.replace(location.pathname+'?atualizar='+Date.now());
 };
 const viewerTheme=document.documentElement.dataset.theme;
