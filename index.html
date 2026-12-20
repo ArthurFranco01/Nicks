@@ -1806,6 +1806,12 @@ function learn(f,pos,w,key){
   const mx=pos?160:60;if(A.length>mx)A.splice(0,A.length-mx);
   clearTimeout(blT);blT=setTimeout(()=>ls.set('nicks-blearn',BL),800);
 }
+// o mesmo balão visto de novo: características praticamente iguais
+const fsame=(a,b)=>LK.every(k=>Math.abs(a[k]-b[k])<=Math.max(Math.abs(b[k])*.03,k[0]==='c'?3:k==='sd'?.3:1e-4));
+// tirar um falso balão também apaga o registro de "balão certo" que ele ganhou quando foi ampliado
+function unlearnPos(f){const P=BL[serieOf()];if(!P||!f)return;const g=fpack(f),n=P.pos.length;P.pos=P.pos.filter(x=>!fsame(x,g));return n-P.pos.length}
+// limpeza única: registros de "certo" que são cópia de um erro já ensinado
+if(!ls.get('nicks-blfix1',0)){for(const k in BL){const P=BL[k];P.pos=P.pos.filter(x=>!P.neg.some(g=>fsame(x,g)))}ls.set('nicks-blearn',BL);ls.set('nicks-blfix1',1)}
 function profFor(ser=serieOf()){
   const P=BL[ser];if(P&&P.pos.length>=4)return profFrom(P.pos,P.neg);
   const all=Object.values(BL).flatMap(p=>p.pos.slice(-40));
@@ -1985,7 +1991,7 @@ $('ordOk').onclick=()=>{
   const k=ordKey(idx),gone=ordBase.filter(b=>!ordWork.includes(b));
   // aprendizado: mantidos e adicionados ensinam o que é balão; removidos ensinam o que não é
   for(const b of ordWork)learn(b.f,true,b.seed?3:1,b.seed?null:balKey(b));
-  for(const b of gone)learn(b.f,false,3);
+  for(const b of gone){unlearnPos(b.f);learn(b.f,false,3)}
   const same=!gone.length&&ordWork.length===ordBase.length&&ordWork.every((b,n)=>b===ordBase[n]);
   if(same)delete ORD[k];else ORD[k]={o:ordWork.map(b=>b.seed?{s:b.seed}:{c:bcen(b)}),x:gone.map(bcen)};
   if(cur&&cur.type!=='demo'){const kept=ordWork.filter(b=>ordBase.includes(b)),ko=ordBase.filter(b=>kept.includes(b));
@@ -2304,9 +2310,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 58';
+const APP_VERSION='versão 59';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:59,fix:['Quando você tira um falso balão pela Ordem, o Nicks agora também apaga o registro de “balão certo” que ele ganhou ao ser ampliado, e limpa os registros desse tipo que já estavam guardados.']},
  {v:58,fix:['A precisão do aprendizado dos balões agora é proporcional: conta balão por balão (uma página de 10 balões pesa mais que uma de 2), balões falsos tiram ponto e a tela mostra os números, como “47 de 52 balões”.']},
  {v:57,novo:['Nova tela “Aprendizado dos balões” em Ajustes: faz um teste prático nas páginas que você corrigiu, mostra a precisão sem e com o aprendizado, a evolução a cada correção e o resultado de cada série.']},
  {v:56,fix:['Botão de fechar da caixa de novidades com visual mais limpo.']},
