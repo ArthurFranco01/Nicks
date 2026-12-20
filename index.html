@@ -1795,7 +1795,7 @@ function profFrom(pos,neg){
 }
 const BL=ls.get('nicks-blearn',{}),blSeen=new Set();let blVer=0,blT=null;
 // histórico das curadorias (cada vez que você salva a ordem/correção de uma página) e páginas lidas balão por balão
-const BCUR=ls.get('nicks-bcur',[]),BZPG=ls.get('nicks-bzpg',{}),BBEN=ls.get('nicks-bbench',{runs:[],pages:{}});let bzpT=null;
+const BCUR=ls.get('nicks-bcur',[]),BZPG=ls.get('nicks-bzpg2',{}),BBEN=ls.get('nicks-bbench',{runs:[],pages:{}});let bzpT=null;
 const serieOf=()=>cur?colOf(cur):'';
 const fpack=f=>({lh:+f.lh.toFixed(5),sd:+f.sd.toFixed(2),hr:+f.hr.toFixed(4),fill:+f.fill.toFixed(3),cr:Math.round(f.cr),cg:Math.round(f.cg),cb:Math.round(f.cb)});
 function learn(f,pos,w,key){
@@ -1848,7 +1848,7 @@ async function balForPage(){
   if(i!==idx||!R.classList.contains('on'))return;
   const LL=ordApply(L,i);
   BZ.list=LL;BZ.page=i;BZ.i=-1;
-  if(BZ.on&&cur.type!=='demo'){const kk=ordKey(i);if(!BZPG[kk]){BZPG[kk]=1;clearTimeout(bzpT);bzpT=setTimeout(()=>ls.set('nicks-bzpg',BZPG),1000)}}
+  if(BZ.on&&cur.type!=='demo'){const kk=ordKey(i);if(BZPG[kk]!==LL.length){BZPG[kk]=LL.length;clearTimeout(bzpT);bzpT=setTimeout(()=>ls.set('nicks-bzpg2',BZPG),1000)}}
   if(BZ.on){
     if(!L.length){toast('Nenhum balão nesta página. Toque na borda para seguir.');BZ.wantLast=false}
     else{const sv=BZ.mem[cur.id+':'+i],k=sv!=null&&sv<LL.length?sv:BZ.wantLast?LL.length-1:0;BZ.wantLast=false;setTimeout(()=>{if(idx===i&&BZ.on)growBal(k)},180)}
@@ -2196,33 +2196,37 @@ $('statBody').addEventListener('click',e=>{
 });
 let toT=null;
 function toast(m,act,fn){$('tMsg').textContent=m;const a=$('tAct');a.hidden=!act;if(act){a.textContent=act;a.onclick=()=>{$('toast').classList.remove('on');fn()}}$('toast').classList.add('on');clearTimeout(toT);toT=setTimeout(()=>$('toast').classList.remove('on'),act?7000:4500)}
-function blInfo(){const ser=Object.keys(BL).filter(k=>BL[k].pos.length),n=ser.reduce((a,k)=>a+BL[k].pos.length,0),last=BBEN.runs[BBEN.runs.length-1];
+function blInfo(){const ser=Object.keys(BL).filter(k=>BL[k].pos.length),n=ser.reduce((a,k)=>a+BL[k].pos.length,0),last=BBEN.runs.filter(r=>r.T).pop();
   $('blT').textContent='Aprendizado dos balões';
-  $('blS').textContent=last?`Acertando ${last.a1}% dos balões · veja a evolução`:n?`${n} balões aprendidos · veja como está evoluindo`:'Veja como o Nicks aprende com suas correções'}
+  $('blS').textContent=last?`Acertando ${last.h1} de ${last.T} balões (${last.a1}%) · veja a evolução`:n?`${n} balões aprendidos · veja como está evoluindo`:'Veja como o Nicks aprende com suas correções'}
 $('blReset').onclick=()=>openBl();
 /* ---------- tela do aprendizado: teste prático e evolução ---------- */
 const blPct=v=>Math.round(v*100);
-function blScore(L,T){ // T: balões que você aprovou (centros e toques); L: o que o detector achou
-  const used=new Set();let hit=0;
-  for(const it of T){const pt=it.s||it.c;const j=L.findIndex((b,n)=>!used.has(n)&&((pt[0]>=b.x&&pt[0]<=b.x+b.w&&pt[1]>=b.y&&pt[1]<=b.y+b.h)||bnear(b,pt)));if(j>=0){used.add(j);hit++}}
-  const extra=L.length-used.size,den=T.length+extra;return den?hit/den:1}
+function blScore(L,T){ // conta por balão. T: balões que você aprovou (centros e toques); L: o que o detector achou
+  const used=new Set();let h=0;
+  for(const it of T){const pt=it.s||it.c;const j=L.findIndex((b,n)=>!used.has(n)&&((pt[0]>=b.x&&pt[0]<=b.x+b.w&&pt[1]>=b.y&&pt[1]<=b.y+b.h)||bnear(b,pt)));if(j>=0){used.add(j);h++}}
+  return{h,t:T.length,e:L.length-used.size}}
+// precisão proporcional: soma todos os balões (acertos ÷ (balões certos + falsos)), uma página de 10 balões pesa 5 vezes mais que uma de 2
+const blSum=(arr,k)=>arr.reduce((o,r)=>{const c=r[k];o.h+=c.h;o.t+=c.t;o.e+=c.e;return o},{h:0,t:0,e:0});
+const blAcc=c=>c.t+c.e?c.h/(c.t+c.e):1;
 const curKeys=()=>Object.keys(ORD).filter(k=>ORD[k]&&ORD[k].o&&ORD[k].o.length&&comics.some(c=>c.id===k.slice(0,k.lastIndexOf(':',k.lastIndexOf(':')-1))&&c.type!=='demo'));
-const blSig=()=>curKeys().length+':'+BCUR.length+':'+Object.values(BL).reduce((a,p)=>a+p.pos.length+p.neg.length,0);
+const blSig=()=>'v2:'+curKeys().length+':'+BCUR.length+':'+Object.values(BL).reduce((a,p)=>a+p.pos.length+p.neg.length,0);
 let blBusy=false,blArm=0;
 async function blBench(){
   if(blBusy)return;blBusy=true;renderBl();
-  const keys=curKeys().slice(-24),srcs=new Map(),res={};let i=0;
+  const keys=curKeys().slice(-60),srcs=new Map(),res={};let i=0;
   for(const k of keys){i++;const pr=$('blProgI');if(pr)pr.style.width=(i/keys.length*100)+'%';const pt=$('blProgT');if(pt)pt.textContent=`Testando página ${i} de ${keys.length}…`;
     const b=k.lastIndexOf(':'),a=k.lastIndexOf(':',b-1),cid=k.slice(0,a),pg=+k.slice(a+1,b),rtl=k.slice(b+1)==='1';
     const c=comics.find(x=>x.id===cid);if(!c)continue;
     try{let sr=srcs.get(cid);if(!sr){sr=await sourceFor(c);srcs.set(cid,sr)}if(pg>=sr.count)continue;
       const im=new Image();im.src=await sr.get(pg);await im.decode();
       const prof=profFor(colOf(c)),A=await detectImg(im,rtl,{}),B=prof?await detectImg(im,rtl,{prof}):A,T=ORD[k].o;
-      res[k]={t:c.title,s:colOf(c),p:pg,a0:blScore(A,T),a1:blScore(B,T)}}catch(e){}
+      res[k]={t:c.title,s:colOf(c),p:pg,b0:blScore(A,T),b1:blScore(B,T)}}catch(e){}
     await new Promise(r=>setTimeout(r,0))}
   const v=Object.values(res);
-  if(v.length){const a0=blPct(v.reduce((x,r)=>x+r.a0,0)/v.length),a1=blPct(v.reduce((x,r)=>x+r.a1,0)/v.length);
-    BBEN.pages=res;BBEN.sig=blSig();BBEN.runs.push({t:Date.now(),n:keys.length,c:BCUR.length,a0,a1});if(BBEN.runs.length>60)BBEN.runs.splice(0,BBEN.runs.length-60);ls.set('nicks-bbench',BBEN)}
+  if(v.length){const s0=blSum(v,'b0'),s1=blSum(v,'b1');
+    BBEN.runs=BBEN.runs.filter(r=>r.T);   // descarta testes antigos, que davam o mesmo peso a toda página
+    BBEN.pages=res;BBEN.sig=blSig();BBEN.runs.push({t:Date.now(),n:v.length,c:keys.length,T:s1.t,a0:blPct(blAcc(s0)),a1:blPct(blAcc(s1)),h0:s0.h,e0:s0.e,h1:s1.h,e1:s1.e});if(BBEN.runs.length>60)BBEN.runs.splice(0,BBEN.runs.length-60);ls.set('nicks-bbench',BBEN)}
   blBusy=false;renderBl();blInfo();
 }
 function blLineSvg(runs){
@@ -2234,36 +2238,46 @@ function blLineSvg(runs){
   return`<svg class="blLine" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução da precisão a cada teste">${g}<path d="${path('a0')}" fill="none" stroke="var(--mut)" stroke-opacity=".6" stroke-width="2" stroke-dasharray="5 5"/><path d="${path('a1')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}${lab}</svg>`}
 function renderBl(){
   const el=$('blBody'),ser=Object.keys(BL).filter(k=>BL[k].pos.length||BL[k].neg.length);
-  const pos=ser.reduce((a,k)=>a+BL[k].pos.length,0),neg=ser.reduce((a,k)=>a+BL[k].neg.length,0),ck=curKeys(),runs=BBEN.runs,last=runs[runs.length-1];
-  const read=Object.keys(BZPG).length,curSet=new Set(ck),ok=Object.keys(BZPG).filter(k=>!curSet.has(k)).length;
-  const fresh=last&&BBEN.sig===blSig();
-  const hero=`<div class="stHero"><img src="img/nick-detetive.png" alt="" width="96" height="96"><div><b>${last?`Acertando ${last.a1}%`:'Aprendendo com você'}</b><span>${ck.length} ${ck.length===1?'página corrigida':'páginas corrigidas'} · ${pos} ${pos===1?'balão':'balões'} e ${neg} ${neg===1?'erro aprendido':'erros aprendidos'}</span></div></div>`;
+  const pos=ser.reduce((a,k)=>a+BL[k].pos.length,0),neg=ser.reduce((a,k)=>a+BL[k].neg.length,0),ck=curKeys();
+  const runs=BBEN.runs.filter(r=>r.T),last=runs[runs.length-1],fresh=last&&BBEN.sig===blSig();
+  const P=Object.values(BBEN.pages||{}).filter(r=>r.b0);
+  const nb=(n,w='balão',ws='balões')=>`${n} ${n===1?w:ws}`;
+  const hero=`<div class="stHero"><img src="img/nick-detetive.png" alt="" width="96" height="96"><div><b>${last?`Acertando ${last.a1}%`:'Aprendendo com você'}</b><span>${last?`${last.h1} de ${nb(last.T)} certos, em ${last.n} ${last.n===1?'página corrigida':'páginas corrigidas'}`:`${ck.length} ${ck.length===1?'página corrigida':'páginas corrigidas'}`} · ${nb(pos)} e ${neg} ${neg===1?'erro aprendido':'erros aprendidos'}</span></div></div>`;
   let test;
-  if(!ck.length)test=`<div class="stCard"><h3><span>Teste prático</span></h3><p class="stNote" style="margin:0">Ainda não há páginas corrigidas. No leitor, abra <b>Ordem</b> na leitura balão por balão, ajuste os balões de uma página e toque em salvar. Depois volte aqui para ver o Nicks melhorando.</p></div>`;
+  if(!ck.length)test=`<div class="stCard"><h3><span>Teste prático</span></h3><p class="stNote" style="margin:0">Ainda não há páginas corrigidas. No leitor, abra <b>Ordem</b> na leitura balão por balão, ajuste os balões de uma página e toque em <b>Salvar</b>. Depois volte aqui para ver o Nicks melhorando.</p></div>`;
   else{
-    const d=last?last.a1-last.a0:0;
-    test=`<div class="stCard"><h3><span>Teste prático<small>O Nicks procura os balões sozinho nas páginas que você corrigiu, sem e com o que aprendeu</small></span></h3>
+    const d=last?last.a1-last.a0:0,few=last&&last.T<30;
+    test=`<div class="stCard"><h3><span>Teste prático<small>O Nicks procura sozinho os balões das páginas que você corrigiu, sem e com o que aprendeu. Conta balão por balão: uma página de 10 balões pesa 5 vezes mais que uma de 2, e balão falso também tira ponto.</small></span></h3>
     ${last?`<div class="blCmp"><div><b>${last.a0}%</b><small>Sem aprendizado</small></div><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="now"><b>${last.a1}%</b><small>Com aprendizado</small></div></div>
-    <div class="blDelta"><span class="${d>0?'':'neu'}">${d>0?`+${d} pontos graças às suas correções`:d<0?`${d} pontos: corrija mais páginas desta série`:'Mesmo resultado: o detector já acerta estas páginas'}</span></div>`:''}
+    <div class="blRows" style="margin-top:12px">
+      <div class="blRow"><div class="t"><span>Sem aprendizado</span><em>${last.h0} de ${last.T}${last.e0?` · ${last.e0} ${last.e0===1?'falso':'falsos'}`:''}</em></div></div>
+      <div class="blRow"><div class="t"><span>Com aprendizado</span><em class="${last.a1>last.a0?'up':''}">${last.h1} de ${last.T}${last.e1?` · ${last.e1} ${last.e1===1?'falso':'falsos'}`:''}</em></div></div>
+    </div>
+    <div class="blDelta"><span class="${d>0&&!few?'':'neu'}">${few?`Só ${nb(last.T)} testados: ainda é pouco para concluir. Corrija mais páginas.`:d>0?`+${d} pontos graças às suas correções`:d<0?`${d} pontos: corrija mais páginas desta série`:'Mesmo resultado com e sem aprendizado'}</span></div>`:''}
     ${blBusy?`<div class="blProg"><i id="blProgI"></i></div><p class="stNote" id="blProgT" style="margin-top:8px">Preparando o teste…</p>`:
     `<div class="blRun"><button class="btn" id="blTest">${last?'Testar de novo':'Fazer o teste'}</button><small>${last?(fresh?`Último teste ${ago(last.t)}, já com todas as suas correções.`:'Você corrigiu mais páginas desde o último teste.'):'Leva alguns segundos por página.'}</small></div>`}</div>`}
-  const evo=`<div class="stCard"><h3><span>Evolução<small>Precisão em cada teste, conforme você corrige mais páginas</small></span></h3>${runs.length>=2?blLineSvg(runs.slice(-20))+'<div class="blLeg"><span><i></i>Com aprendizado</span><span><i class="o"></i>Sem aprendizado</span></div>':`<p class="stNote" style="margin:0">${runs.length?'Corrija mais algumas páginas e teste de novo: a linha da evolução aparece a partir do segundo teste.':'Faça o primeiro teste para começar a linha da evolução.'}</p>`}</div>`;
-  const lc=BCUR.slice(-24);let cor='';
-  if(lc.length){const acc=c=>c.k+c.r+c.a?c.k/(c.k+c.r+c.a):1,fix=c=>c.r+c.a;
-    const h=Math.max(1,Math.ceil(lc.length/2)),avg=a=>a.reduce((x,c)=>x+fix(c),0)/Math.max(1,a.length),f1=avg(lc.slice(0,h)),f2=avg(lc.slice(h));
-    const msg=lc.length<4?'Cada barra é uma página que você corrigiu: quanto mais alta, menos o Nicks errou antes da sua correção.':
-      `Nas primeiras correções desta lista você ajustou em média <b>${f1.toFixed(1).replace('.',',')}</b> balões por página; nas mais recentes, <b>${f2.toFixed(1).replace('.',',')}</b>.${f2<f1?' O Nicks está errando menos.':''}`;
-    cor=`<div class="stCard"><h3><span>Antes de cada correção<small>Quanto o Nicks já tinha acertado quando você abriu a página</small></span></h3>
-    <div class="bars bl">${lc.map(c=>{const a=acc(c);return`<i class="${a<.5?'bad':a<.85?'mid':''}" title="${blPct(a)}%"><u style="height:${Math.max(4,a*100)}%"></u></i>`}).join('')}</div>
-    <p class="stNote" style="margin-top:10px">${msg}</p></div>`}
-  const tiles=`<div class="tiles"><div class="tile t2"><b>${read?blPct(ok/read)+'%':'—'}</b><small>Páginas sem precisar corrigir</small></div><div class="tile"><b>${pos}</b><small>Balões aprendidos</small></div><div class="tile t3"><b>${neg}</b><small>Erros aprendidos</small></div></div>
-  <p class="stNote">${read?`Você leu ${read} ${read===1?'página':'páginas'} balão por balão e corrigiu ${read-ok}.`:'Leia balão por balão para medir quantas páginas o Nicks acerta sozinho.'}</p>`;
-  const P=Object.values(BBEN.pages||{});
+  const evo=`<div class="stCard"><h3><span>Evolução<small>Precisão por balão em cada teste. As duas linhas usam sempre as mesmas páginas, então a distância entre elas é o que o aprendizado acrescentou.</small></span></h3>${runs.length>=2?blLineSvg(runs.slice(-20))+'<div class="blLeg"><span><i></i>Com aprendizado</span><span><i class="o"></i>Sem aprendizado</span></div>':`<p class="stNote" style="margin:0">${runs.length?'Corrija mais algumas páginas e teste de novo: a linha da evolução aparece a partir do segundo teste.':'Faça o primeiro teste para começar a linha da evolução.'}</p>`}</div>`;
+  // antes de cada correção: barra com largura proporcional ao número de balões da página
+  const lc=BCUR.slice(-30);let cor='';
+  if(lc.length){const cnt=c=>({h:c.k,t:c.k+c.a,e:c.r}),bal=c=>c.k+c.r+c.a;
+    const h=Math.ceil(lc.length/2),A1=blSum(lc.slice(0,h).map(c=>({x:cnt(c)})),'x'),A2=blSum(lc.slice(h).map(c=>({x:cnt(c)})),'x');
+    const ok=lc.length>=4&&A1.t+A1.e>=15&&A2.t+A2.e>=15;
+    const line=(c,lbl)=>`<div class="blRow"><div class="t"><span>${lbl}</span><em>${c.h} de ${c.t+c.e} certos · ${blPct(blAcc(c))}%</em></div><div class="blTwo"><u style="width:${blPct(blAcc(c))}%;background:#1f9d55"></u></div></div>`;
+    cor=`<div class="stCard"><h3><span>Antes de cada correção<small>Quanto o Nicks já tinha acertado quando você abriu a Ordem. Cada barra é uma página, e a largura acompanha quantos balões ela tem.</small></span></h3>
+    <div class="bars bl">${lc.map(c=>{const a=blAcc(cnt(c));return`<i class="${a<.5?'bad':a<.85?'mid':''}" style="flex:${Math.max(1,bal(c))}" title="${c.k} de ${bal(c)}"><u style="height:${Math.max(4,a*100)}%"></u></i>`}).join('')}</div>
+    ${ok?`<div class="blRows" style="margin-top:14px">${line(A1,`${h} primeiras correções`)}${line(A2,`${lc.length-h} mais recentes`)}</div><p class="stNote" style="margin-top:10px">${blAcc(A2)>blAcc(A1)+.02?'O Nicks está errando menos, contando balão por balão.':blAcc(A2)<blAcc(A1)-.02?'As páginas recentes deram mais trabalho: continue corrigindo que ele aprende com elas.':'Ainda sem diferença clara entre as primeiras e as mais recentes.'}</p>`
+      :`<p class="stNote" style="margin-top:10px">A comparação entre as primeiras e as mais recentes aparece com pelo menos 4 páginas e 15 balões em cada metade.</p>`}</div>`}
+  // uso real: balões das páginas lidas balão por balão
+  const fixedK=new Map();for(const c of BCUR)fixedK.set(c.c+':'+c.p,c);
+  const rk=Object.keys(BZPG);let rg=0,rt=0,rf=0;
+  for(const k of rk){const b=k.lastIndexOf(':'),a2=k.lastIndexOf(':',b-1),ck2=k.slice(0,b),f=fixedK.get(ck2);if(f){rg+=f.k;rt+=f.k+f.r+f.a;rf++}else{rg+=BZPG[k];rt+=BZPG[k]}}
+  const tiles=`<div class="tiles"><div class="tile t2"><b>${rt?blPct(rg/rt)+'%':'—'}</b><small>Balões certos no uso real</small></div><div class="tile"><b>${pos}</b><small>Balões aprendidos</small></div><div class="tile t3"><b>${neg}</b><small>Erros aprendidos</small></div></div>
+  <p class="stNote">${rt?`Nas ${rk.length} ${rk.length===1?'página lida':'páginas lidas'} balão por balão, o Nicks acertou ${rg} de ${nb(rt)}. ${rf?`Você corrigiu ${rf===1?'uma delas':rf+' delas'}.`:'Você não precisou corrigir nenhuma.'}`:'Leia balão por balão para medir quantos balões o Nicks acerta sozinho no dia a dia.'}</p>`;
   const bySer=ser.map(k=>{const pp=P.filter(r=>r.s===k),cn=ck.filter(x=>{const c=comics.find(c=>x.startsWith(c.id+':'));return c&&colOf(c)===k}).length;
-    return{k,pos:BL[k].pos.length,neg:BL[k].neg.length,cn,a0:pp.length?blPct(pp.reduce((a,r)=>a+r.a0,0)/pp.length):null,a1:pp.length?blPct(pp.reduce((a,r)=>a+r.a1,0)/pp.length):null}}).sort((a,b)=>b.pos-a.pos);
-  const sers=bySer.length?`<div class="stCard"><h3><span>Por série<small>Cada série tem o seu próprio aprendizado</small></span></h3><div class="blRows">${bySer.map(r=>`<div class="blRow"><div class="t"><span>${esc(r.k)}</span>${r.a1!=null?`<em class="${r.a1>r.a0?'up':''}">${r.a0}% → ${r.a1}%</em>`:''}</div>
-    ${r.a1!=null?`<div class="blTwo"><u style="width:${r.a1}%"></u><i style="width:${r.a0}%"></i></div>`:''}<small>${r.pos} ${r.pos===1?'balão':'balões'} e ${r.neg} ${r.neg===1?'erro aprendido':'erros aprendidos'} · ${r.cn} ${r.cn===1?'página corrigida':'páginas corrigidas'}${r.pos<4?' · precisa de pelo menos 4 balões para começar a usar':''}</small></div>`).join('')}</div></div>`:'';
-  const pages=P.length?`<div class="stCard"><h3><span>Página por página<small>Resultado do último teste: cinza é sem aprendizado, verde é o que o aprendizado ganhou</small></span></h3><div class="blRows">${P.slice().reverse().map(r=>`<div class="blRow"><div class="t"><span>${esc(r.t)} · pág. ${r.p+1}</span><em class="${r.a1>r.a0?'up':''}">${blPct(r.a0)}% → ${blPct(r.a1)}%</em></div><div class="blTwo"><u style="width:${blPct(r.a1)}%"></u><i style="width:${blPct(r.a0)}%"></i></div></div>`).join('')}</div></div>`:'';
+    return{k,pos:BL[k].pos.length,neg:BL[k].neg.length,cn,s0:pp.length?blSum(pp,'b0'):null,s1:pp.length?blSum(pp,'b1'):null}}).sort((a,b)=>(b.s1?b.s1.t:0)-(a.s1?a.s1.t:0)||b.pos-a.pos);
+  const sers=bySer.length?`<div class="stCard"><h3><span>Por série<small>Cada série tem o seu próprio aprendizado. Cinza é sem aprendizado, verde é o que ele acrescentou.</small></span></h3><div class="blRows">${bySer.map(r=>`<div class="blRow"><div class="t"><span>${esc(r.k)}</span>${r.s1?`<em class="${blAcc(r.s1)>blAcc(r.s0)?'up':''}">${blPct(blAcc(r.s0))}% → ${blPct(blAcc(r.s1))}%</em>`:''}</div>
+    ${r.s1?`<div class="blTwo"><u style="width:${blPct(blAcc(r.s1))}%"></u><i style="width:${blPct(blAcc(r.s0))}%"></i></div>`:''}<small>${r.s1?`${r.s0.h} → ${r.s1.h} de ${nb(r.s1.t)} · `:''}${nb(r.pos)} e ${r.neg} ${r.neg===1?'erro aprendido':'erros aprendidos'} · ${r.cn} ${r.cn===1?'página corrigida':'páginas corrigidas'}${r.pos<4?' · precisa de pelo menos 4 balões para começar a usar':''}</small></div>`).join('')}</div></div>`:'';
+  const pages=P.length?`<div class="stCard"><h3><span>Página por página<small>Resultado do último teste: cinza é sem aprendizado, verde é o que o aprendizado acrescentou</small></span></h3><div class="blRows">${P.slice().reverse().map(r=>`<div class="blRow"><div class="t"><span>${esc(r.t)} · pág. ${r.p+1}</span><em class="${blAcc(r.b1)>blAcc(r.b0)?'up':''}">${r.b0.h} → ${r.b1.h} de ${r.b1.t}${r.b1.e?` · ${r.b1.e} ${r.b1.e===1?'falso':'falsos'}`:''}</em></div><div class="blTwo"><u style="width:${blPct(blAcc(r.b1))}%"></u><i style="width:${blPct(blAcc(r.b0))}%"></i></div></div>`).join('')}</div></div>`:'';
   const zero=ser.length?`<button class="btn ghost blZero" id="blZero">${blArm?'Toque de novo para zerar tudo':'Zerar o aprendizado'}</button>`:'';
   el.innerHTML=hero+test+evo+cor+tiles+sers+pages+zero;
   const t=$('blTest');if(t)t.onclick=blBench;
@@ -2290,9 +2304,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 57';
+const APP_VERSION='versão 58';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:58,fix:['A precisão do aprendizado dos balões agora é proporcional: conta balão por balão (uma página de 10 balões pesa mais que uma de 2), balões falsos tiram ponto e a tela mostra os números, como “47 de 52 balões”.']},
  {v:57,novo:['Nova tela “Aprendizado dos balões” em Ajustes: faz um teste prático nas páginas que você corrigiu, mostra a precisão sem e com o aprendizado, a evolução a cada correção e o resultado de cada série.']},
  {v:56,fix:['Botão de fechar da caixa de novidades com visual mais limpo.']},
  {v:55,novo:['Esta caixa de novidades: sempre que o Nicks atualizar, ela mostra o que mudou.']},
