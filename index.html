@@ -1161,7 +1161,7 @@ for(const box of ['setMain','setReader']){
 /* ---------- leitor ---------- */
 const R=$('reader'),st=$('stage');
 let cur=null,src=null,idx=0,hideT=null,wl=null,io=null;
-const BZ={on:false,list:[],i:0,open:false,wantLast:false};
+const BZ={on:false,list:[],i:0,open:false,wantLast:false,mem:{}};  // mem: último balão lido em cada página (volta nele)
 const TONES={normal:'none',sepia:'sepia(.55) brightness(.97)',cinza:'grayscale(1)',contraste:'contrast(1.25) saturate(1.1)'};
 const BGS={preto:'#000',cinza:'#3a3a40',branco:'#fff'};
 function applyS(rebuild){
@@ -1789,7 +1789,7 @@ async function balForPage(){
   BZ.list=LL;BZ.page=i;BZ.i=-1;
   if(BZ.on){
     if(!L.length){toast('Nenhum balão nesta página. Toque na borda para seguir.');BZ.wantLast=false}
-    else{const k=BZ.wantLast?L.length-1:0;BZ.wantLast=false;setTimeout(()=>{if(idx===i&&BZ.on)growBal(k)},180)}
+    else{const sv=BZ.mem[cur.id+':'+i],k=sv!=null&&sv<LL.length?sv:BZ.wantLast?LL.length-1:0;BZ.wantLast=false;setTimeout(()=>{if(idx===i&&BZ.on)growBal(k)},180)}
   }
   if(i+1<src.count)setTimeout(()=>{if(cur)getBal(i+1)},700);
 }
@@ -1817,7 +1817,7 @@ function paintBal(cv,im,b,TW,TH){
 }
 function growBal(k){
   const im=$('pimg'),b=BZ.list[k],cv=$('bgrow');if(!im||!b)return;
-  const tok=++growTok;BZ.i=k;BZ.open=true;learn(b.f,true,1,balKey(b));
+  const tok=++growTok;BZ.i=k;BZ.open=true;if(BZ.on&&cur&&BZ.page===idx)BZ.mem[cur.id+':'+idx]=k;learn(b.f,true,1,balKey(b));
   const s0=balRect(b),W=st.clientWidth,H=st.clientHeight,M=14;
   // o balão ampliado mantém a proporção real, mesmo com a página esticada (Preencher tela)
   const ar=(b.w*im.naturalWidth)/(b.h*im.naturalHeight),hs=Math.sqrt(s0.w*s0.h/ar),ws=hs*ar;
@@ -2151,7 +2151,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 53';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 54';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   const T=$('updT'),B=$('updBtn');if(B.dataset.busy)return;B.dataset.busy=1;T.textContent='Procurando…';
   const ate=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
