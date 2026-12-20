@@ -687,8 +687,40 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
   </div>
 </div>
 <style>
-#statPg{position:fixed;inset:0;z-index:70;background:var(--bg);overflow:auto;display:none;padding-bottom:40px}
-#statPg.on{display:block;animation:pgin .28s cubic-bezier(.2,1,.4,1)}
+#statPg,#blPg{position:fixed;inset:0;z-index:70;background:var(--bg);overflow:auto;display:none;padding-bottom:40px}
+#statPg.on,#blPg.on{display:block;animation:pgin .28s cubic-bezier(.2,1,.4,1)}
+.blCmp{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
+.blCmp div{display:grid;gap:4px;padding:12px 6px;border-radius:16px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.blCmp div.now{background:color-mix(in srgb,#1f9d55 18%,var(--bg));box-shadow:inset 0 0 0 2px #1f9d55}
+.blCmp b{font:44px/1 Bangers,Impact,sans-serif;letter-spacing:.02em}
+.blCmp div.now b{color:color-mix(in oklab,#1f9d55 70%,var(--ink))}
+.blCmp small{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.blCmp>svg{width:26px;height:26px;fill:none;stroke:var(--mut);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.blDelta{display:flex;justify-content:center;margin-top:12px}
+.blDelta span{font-weight:800;font-size:15px;padding:6px 14px;border-radius:99px;background:var(--yel);color:#16131b}
+.blDelta span.neu{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.blRun{display:flex;align-items:center;gap:10px;margin-top:14px}
+.blRun .btn{flex:none}
+.blRun small{color:var(--mut);font-weight:700;font-size:13px;line-height:1.35}
+.blProg{height:8px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-top:12px}
+.blProg i{display:block;height:100%;width:0;background:var(--acc);border-radius:5px;transition:width .25s}
+.blLine{width:100%;height:auto;display:block;overflow:visible}
+.blLine text{font:700 11px Nunito,sans-serif;fill:var(--mut)}
+.blLeg{display:flex;gap:16px;justify-content:center;margin-top:8px;font-size:13px;font-weight:700;color:var(--mut)}
+.blLeg i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--acc)}
+.blLeg i.o{background:var(--mut);opacity:.6}
+.bars.bl i u{background:#1f9d55}.bars.bl i.bad u{background:#e5484d}.bars.bl i.mid u{background:#d4a106}
+.blRows{display:grid;gap:10px}
+.blRow{display:grid;gap:6px}
+.blRow .t{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14.5px}
+.blRow .t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blRow .t em{font-style:normal;font-weight:800;white-space:nowrap}
+.blRow .t em.up{color:color-mix(in oklab,#1f9d55 75%,var(--ink))}
+.blRow small{color:var(--mut);font-weight:700;font-size:12.5px}
+.blTwo{position:relative;height:8px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.blTwo i,.blTwo u{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.blTwo u{background:color-mix(in srgb,#1f9d55 45%,transparent)}.blTwo i{background:color-mix(in srgb,var(--ink) 55%,var(--bg));z-index:1}
+.blZero{width:100%;justify-content:center;color:#e5484d!important;background:color-mix(in srgb,#e5484d 10%,transparent)!important}
 .stHero{display:flex;align-items:center;gap:6px;background:var(--red);color:var(--on-red);border:3px solid #16131b;border-radius:22px;padding:14px 16px;box-shadow:5px 5px 0 #16131b;background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 1.6px);background-size:12px 12px}
 .stHero img{width:96px;height:96px;object-fit:contain;flex:none;margin:-14px -4px -14px -8px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3));animation:nkfl 2.4s ease-in-out infinite alternate}
 .stHero b{display:block;font:30px/1 Bangers,Impact,sans-serif;letter-spacing:.02em;text-shadow:2px 2px 0 #16131b}
@@ -737,6 +769,10 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 <div id="statPg" role="dialog" aria-modal="true" aria-labelledby="statT">
   <div class="pgh"><button class="ghost" id="statBack" aria-label="Voltar">←</button><h2 id="statT">Estatísticas</h2></div>
   <div class="pgb" id="statBody"></div>
+</div>
+<div id="blPg" role="dialog" aria-modal="true" aria-labelledby="blPT">
+  <div class="pgh"><button class="ghost" id="blBack" aria-label="Voltar">←</button><h2 id="blPT">Aprendizado</h2></div>
+  <div class="pgb" id="blBody"></div>
 </div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden></button></div>
 <div id="busy"><span id="busyMsg">Abrindo…</span></div>
@@ -1758,6 +1794,8 @@ function profFrom(pos,neg){
   return{n:pos.length,mu,sd,colors,neg:(neg||[]).slice(-40)};
 }
 const BL=ls.get('nicks-blearn',{}),blSeen=new Set();let blVer=0,blT=null;
+// histórico das curadorias (cada vez que você salva a ordem/correção de uma página) e páginas lidas balão por balão
+const BCUR=ls.get('nicks-bcur',[]),BZPG=ls.get('nicks-bzpg',{}),BBEN=ls.get('nicks-bbench',{runs:[],pages:{}});let bzpT=null;
 const serieOf=()=>cur?colOf(cur):'';
 const fpack=f=>({lh:+f.lh.toFixed(5),sd:+f.sd.toFixed(2),hr:+f.hr.toFixed(4),fill:+f.fill.toFixed(3),cr:Math.round(f.cr),cg:Math.round(f.cg),cb:Math.round(f.cb)});
 function learn(f,pos,w,key){
@@ -1768,8 +1806,8 @@ function learn(f,pos,w,key){
   const mx=pos?160:60;if(A.length>mx)A.splice(0,A.length-mx);
   clearTimeout(blT);blT=setTimeout(()=>ls.set('nicks-blearn',BL),800);
 }
-function profFor(){
-  const P=BL[serieOf()];if(P&&P.pos.length>=4)return profFrom(P.pos,P.neg);
+function profFor(ser=serieOf()){
+  const P=BL[ser];if(P&&P.pos.length>=4)return profFrom(P.pos,P.neg);
   const all=Object.values(BL).flatMap(p=>p.pos.slice(-40));
   if(all.length>=8){const pr=profFrom(all,[]);if(pr){pr.colors=[];return pr}}
   return null;
@@ -1810,6 +1848,7 @@ async function balForPage(){
   if(i!==idx||!R.classList.contains('on'))return;
   const LL=ordApply(L,i);
   BZ.list=LL;BZ.page=i;BZ.i=-1;
+  if(BZ.on&&cur.type!=='demo'){const kk=ordKey(i);if(!BZPG[kk]){BZPG[kk]=1;clearTimeout(bzpT);bzpT=setTimeout(()=>ls.set('nicks-bzpg',BZPG),1000)}}
   if(BZ.on){
     if(!L.length){toast('Nenhum balão nesta página. Toque na borda para seguir.');BZ.wantLast=false}
     else{const sv=BZ.mem[cur.id+':'+i],k=sv!=null&&sv<LL.length?sv:BZ.wantLast?LL.length-1:0;BZ.wantLast=false;setTimeout(()=>{if(idx===i&&BZ.on)growBal(k)},180)}
@@ -1949,6 +1988,9 @@ $('ordOk').onclick=()=>{
   for(const b of gone)learn(b.f,false,3);
   const same=!gone.length&&ordWork.length===ordBase.length&&ordWork.every((b,n)=>b===ordBase[n]);
   if(same)delete ORD[k];else ORD[k]={o:ordWork.map(b=>b.seed?{s:b.seed}:{c:bcen(b)}),x:gone.map(bcen)};
+  if(cur&&cur.type!=='demo'){const kept=ordWork.filter(b=>ordBase.includes(b)),ko=ordBase.filter(b=>kept.includes(b));
+    BCUR.push({t:Date.now(),s:serieOf(),c:cur.id,p:idx,n:ordBase.length,k:kept.length,r:gone.length,a:ordWork.length-kept.length,o:kept.some((b,n)=>b!==ko[n])?1:0});
+    if(BCUR.length>400)BCUR.splice(0,BCUR.length-400);ls.set('nicks-bcur',BCUR)}
   ls.set('nicks-ord',ORD);ls.set('nicks-blearn',BL);blVer++;
   const taught=gone.length||ordWork.some(b=>b.seed);
   BZ.list=[...ordWork];BZ.i=-1;closeOrd();
@@ -2154,11 +2196,85 @@ $('statBody').addEventListener('click',e=>{
 });
 let toT=null;
 function toast(m,act,fn){$('tMsg').textContent=m;const a=$('tAct');a.hidden=!act;if(act){a.textContent=act;a.onclick=()=>{$('toast').classList.remove('on');fn()}}$('toast').classList.add('on');clearTimeout(toT);toT=setTimeout(()=>$('toast').classList.remove('on'),act?7000:4500)}
-function blInfo(){const ser=Object.keys(BL).filter(k=>BL[k].pos.length),n=ser.reduce((a,k)=>a+BL[k].pos.length,0);
-  $('blT').textContent='Aprendizado dos balões';$('blS').textContent=n?`${n} balões aprendidos em ${ser.length} ${ser.length===1?'série':'séries'} · toque para zerar`:'Aprende sozinho enquanto você lê e corrige os balões'}
-let blArm=0;
-$('blReset').onclick=()=>{if(!Object.keys(BL).length)return;if(!blArm){blArm=1;$('blT').textContent='Toque de novo para zerar o aprendizado';setTimeout(()=>{blArm=0;blInfo()},4000);return}
-  for(const k of Object.keys(BL))delete BL[k];ls.set('nicks-blearn',BL);blVer++;blArm=0;blInfo();toast('Aprendizado dos balões zerado.')};
+function blInfo(){const ser=Object.keys(BL).filter(k=>BL[k].pos.length),n=ser.reduce((a,k)=>a+BL[k].pos.length,0),last=BBEN.runs[BBEN.runs.length-1];
+  $('blT').textContent='Aprendizado dos balões';
+  $('blS').textContent=last?`Acertando ${last.a1}% dos balões · veja a evolução`:n?`${n} balões aprendidos · veja como está evoluindo`:'Veja como o Nicks aprende com suas correções'}
+$('blReset').onclick=()=>openBl();
+/* ---------- tela do aprendizado: teste prático e evolução ---------- */
+const blPct=v=>Math.round(v*100);
+function blScore(L,T){ // T: balões que você aprovou (centros e toques); L: o que o detector achou
+  const used=new Set();let hit=0;
+  for(const it of T){const pt=it.s||it.c;const j=L.findIndex((b,n)=>!used.has(n)&&((pt[0]>=b.x&&pt[0]<=b.x+b.w&&pt[1]>=b.y&&pt[1]<=b.y+b.h)||bnear(b,pt)));if(j>=0){used.add(j);hit++}}
+  const extra=L.length-used.size,den=T.length+extra;return den?hit/den:1}
+const curKeys=()=>Object.keys(ORD).filter(k=>ORD[k]&&ORD[k].o&&ORD[k].o.length&&comics.some(c=>c.id===k.slice(0,k.lastIndexOf(':',k.lastIndexOf(':')-1))&&c.type!=='demo'));
+const blSig=()=>curKeys().length+':'+BCUR.length+':'+Object.values(BL).reduce((a,p)=>a+p.pos.length+p.neg.length,0);
+let blBusy=false,blArm=0;
+async function blBench(){
+  if(blBusy)return;blBusy=true;renderBl();
+  const keys=curKeys().slice(-24),srcs=new Map(),res={};let i=0;
+  for(const k of keys){i++;const pr=$('blProgI');if(pr)pr.style.width=(i/keys.length*100)+'%';const pt=$('blProgT');if(pt)pt.textContent=`Testando página ${i} de ${keys.length}…`;
+    const b=k.lastIndexOf(':'),a=k.lastIndexOf(':',b-1),cid=k.slice(0,a),pg=+k.slice(a+1,b),rtl=k.slice(b+1)==='1';
+    const c=comics.find(x=>x.id===cid);if(!c)continue;
+    try{let sr=srcs.get(cid);if(!sr){sr=await sourceFor(c);srcs.set(cid,sr)}if(pg>=sr.count)continue;
+      const im=new Image();im.src=await sr.get(pg);await im.decode();
+      const prof=profFor(colOf(c)),A=await detectImg(im,rtl,{}),B=prof?await detectImg(im,rtl,{prof}):A,T=ORD[k].o;
+      res[k]={t:c.title,s:colOf(c),p:pg,a0:blScore(A,T),a1:blScore(B,T)}}catch(e){}
+    await new Promise(r=>setTimeout(r,0))}
+  const v=Object.values(res);
+  if(v.length){const a0=blPct(v.reduce((x,r)=>x+r.a0,0)/v.length),a1=blPct(v.reduce((x,r)=>x+r.a1,0)/v.length);
+    BBEN.pages=res;BBEN.sig=blSig();BBEN.runs.push({t:Date.now(),n:keys.length,c:BCUR.length,a0,a1});if(BBEN.runs.length>60)BBEN.runs.splice(0,BBEN.runs.length-60);ls.set('nicks-bbench',BBEN)}
+  blBusy=false;renderBl();blInfo();
+}
+function blLineSvg(runs){
+  const W=320,H=150,pl=30,pr=10,pt=10,pb=22,n=runs.length,x=i=>pl+(n<2?0:(W-pl-pr)*i/(n-1)),y=v=>pt+(H-pt-pb)*(1-v/100);
+  const path=k=>runs.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(r[k]).toFixed(1)).join(' ');
+  let g='';for(const v of [0,50,100])g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v}%</text>`;
+  const lab=[0,n-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>`<text x="${x(i)}" y="${H-4}" text-anchor="${i?'end':'start'}">${runs[i].c} ${runs[i].c===1?'correção':'correções'}</text>`).join('');
+  const dots=runs.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.a1)}" r="3.5" fill="var(--acc)"/>`).join('');
+  return`<svg class="blLine" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução da precisão a cada teste">${g}<path d="${path('a0')}" fill="none" stroke="var(--mut)" stroke-opacity=".6" stroke-width="2" stroke-dasharray="5 5"/><path d="${path('a1')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}${lab}</svg>`}
+function renderBl(){
+  const el=$('blBody'),ser=Object.keys(BL).filter(k=>BL[k].pos.length||BL[k].neg.length);
+  const pos=ser.reduce((a,k)=>a+BL[k].pos.length,0),neg=ser.reduce((a,k)=>a+BL[k].neg.length,0),ck=curKeys(),runs=BBEN.runs,last=runs[runs.length-1];
+  const read=Object.keys(BZPG).length,curSet=new Set(ck),ok=Object.keys(BZPG).filter(k=>!curSet.has(k)).length;
+  const fresh=last&&BBEN.sig===blSig();
+  const hero=`<div class="stHero"><img src="img/nick-detetive.png" alt="" width="96" height="96"><div><b>${last?`Acertando ${last.a1}%`:'Aprendendo com você'}</b><span>${ck.length} ${ck.length===1?'página corrigida':'páginas corrigidas'} · ${pos} ${pos===1?'balão':'balões'} e ${neg} ${neg===1?'erro aprendido':'erros aprendidos'}</span></div></div>`;
+  let test;
+  if(!ck.length)test=`<div class="stCard"><h3><span>Teste prático</span></h3><p class="stNote" style="margin:0">Ainda não há páginas corrigidas. No leitor, abra <b>Ordem</b> na leitura balão por balão, ajuste os balões de uma página e toque em salvar. Depois volte aqui para ver o Nicks melhorando.</p></div>`;
+  else{
+    const d=last?last.a1-last.a0:0;
+    test=`<div class="stCard"><h3><span>Teste prático<small>O Nicks procura os balões sozinho nas páginas que você corrigiu, sem e com o que aprendeu</small></span></h3>
+    ${last?`<div class="blCmp"><div><b>${last.a0}%</b><small>Sem aprendizado</small></div><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="now"><b>${last.a1}%</b><small>Com aprendizado</small></div></div>
+    <div class="blDelta"><span class="${d>0?'':'neu'}">${d>0?`+${d} pontos graças às suas correções`:d<0?`${d} pontos: corrija mais páginas desta série`:'Mesmo resultado: o detector já acerta estas páginas'}</span></div>`:''}
+    ${blBusy?`<div class="blProg"><i id="blProgI"></i></div><p class="stNote" id="blProgT" style="margin-top:8px">Preparando o teste…</p>`:
+    `<div class="blRun"><button class="btn" id="blTest">${last?'Testar de novo':'Fazer o teste'}</button><small>${last?(fresh?`Último teste ${ago(last.t)}, já com todas as suas correções.`:'Você corrigiu mais páginas desde o último teste.'):'Leva alguns segundos por página.'}</small></div>`}</div>`}
+  const evo=`<div class="stCard"><h3><span>Evolução<small>Precisão em cada teste, conforme você corrige mais páginas</small></span></h3>${runs.length>=2?blLineSvg(runs.slice(-20))+'<div class="blLeg"><span><i></i>Com aprendizado</span><span><i class="o"></i>Sem aprendizado</span></div>':`<p class="stNote" style="margin:0">${runs.length?'Corrija mais algumas páginas e teste de novo: a linha da evolução aparece a partir do segundo teste.':'Faça o primeiro teste para começar a linha da evolução.'}</p>`}</div>`;
+  const lc=BCUR.slice(-24);let cor='';
+  if(lc.length){const acc=c=>c.k+c.r+c.a?c.k/(c.k+c.r+c.a):1,fix=c=>c.r+c.a;
+    const h=Math.max(1,Math.ceil(lc.length/2)),avg=a=>a.reduce((x,c)=>x+fix(c),0)/Math.max(1,a.length),f1=avg(lc.slice(0,h)),f2=avg(lc.slice(h));
+    const msg=lc.length<4?'Cada barra é uma página que você corrigiu: quanto mais alta, menos o Nicks errou antes da sua correção.':
+      `Nas primeiras correções desta lista você ajustou em média <b>${f1.toFixed(1).replace('.',',')}</b> balões por página; nas mais recentes, <b>${f2.toFixed(1).replace('.',',')}</b>.${f2<f1?' O Nicks está errando menos.':''}`;
+    cor=`<div class="stCard"><h3><span>Antes de cada correção<small>Quanto o Nicks já tinha acertado quando você abriu a página</small></span></h3>
+    <div class="bars bl">${lc.map(c=>{const a=acc(c);return`<i class="${a<.5?'bad':a<.85?'mid':''}" title="${blPct(a)}%"><u style="height:${Math.max(4,a*100)}%"></u></i>`}).join('')}</div>
+    <p class="stNote" style="margin-top:10px">${msg}</p></div>`}
+  const tiles=`<div class="tiles"><div class="tile t2"><b>${read?blPct(ok/read)+'%':'—'}</b><small>Páginas sem precisar corrigir</small></div><div class="tile"><b>${pos}</b><small>Balões aprendidos</small></div><div class="tile t3"><b>${neg}</b><small>Erros aprendidos</small></div></div>
+  <p class="stNote">${read?`Você leu ${read} ${read===1?'página':'páginas'} balão por balão e corrigiu ${read-ok}.`:'Leia balão por balão para medir quantas páginas o Nicks acerta sozinho.'}</p>`;
+  const P=Object.values(BBEN.pages||{});
+  const bySer=ser.map(k=>{const pp=P.filter(r=>r.s===k),cn=ck.filter(x=>{const c=comics.find(c=>x.startsWith(c.id+':'));return c&&colOf(c)===k}).length;
+    return{k,pos:BL[k].pos.length,neg:BL[k].neg.length,cn,a0:pp.length?blPct(pp.reduce((a,r)=>a+r.a0,0)/pp.length):null,a1:pp.length?blPct(pp.reduce((a,r)=>a+r.a1,0)/pp.length):null}}).sort((a,b)=>b.pos-a.pos);
+  const sers=bySer.length?`<div class="stCard"><h3><span>Por série<small>Cada série tem o seu próprio aprendizado</small></span></h3><div class="blRows">${bySer.map(r=>`<div class="blRow"><div class="t"><span>${esc(r.k)}</span>${r.a1!=null?`<em class="${r.a1>r.a0?'up':''}">${r.a0}% → ${r.a1}%</em>`:''}</div>
+    ${r.a1!=null?`<div class="blTwo"><u style="width:${r.a1}%"></u><i style="width:${r.a0}%"></i></div>`:''}<small>${r.pos} ${r.pos===1?'balão':'balões'} e ${r.neg} ${r.neg===1?'erro aprendido':'erros aprendidos'} · ${r.cn} ${r.cn===1?'página corrigida':'páginas corrigidas'}${r.pos<4?' · precisa de pelo menos 4 balões para começar a usar':''}</small></div>`).join('')}</div></div>`:'';
+  const pages=P.length?`<div class="stCard"><h3><span>Página por página<small>Resultado do último teste: cinza é sem aprendizado, verde é o que o aprendizado ganhou</small></span></h3><div class="blRows">${P.slice().reverse().map(r=>`<div class="blRow"><div class="t"><span>${esc(r.t)} · pág. ${r.p+1}</span><em class="${r.a1>r.a0?'up':''}">${blPct(r.a0)}% → ${blPct(r.a1)}%</em></div><div class="blTwo"><u style="width:${blPct(r.a1)}%"></u><i style="width:${blPct(r.a0)}%"></i></div></div>`).join('')}</div></div>`:'';
+  const zero=ser.length?`<button class="btn ghost blZero" id="blZero">${blArm?'Toque de novo para zerar tudo':'Zerar o aprendizado'}</button>`:'';
+  el.innerHTML=hero+test+evo+cor+tiles+sers+pages+zero;
+  const t=$('blTest');if(t)t.onclick=blBench;
+  const z=$('blZero');if(z)z.onclick=()=>{if(!blArm){blArm=1;renderBl();setTimeout(()=>{blArm=0;if($('blPg').classList.contains('on'))renderBl()},4000);return}
+    for(const k of Object.keys(BL))delete BL[k];ls.set('nicks-blearn',BL);BBEN.runs=[];BBEN.pages={};BBEN.sig='';ls.set('nicks-bbench',BBEN);blVer++;blArm=0;renderBl();blInfo();toast('Aprendizado dos balões zerado.')};
+}
+function openBl(){renderBl();$('blPg').classList.add('on');$('blPg').scrollTop=0;try{history.pushState({pg:3},'')}catch(e){}
+  if(curKeys().length&&BBEN.sig!==blSig()&&!blBusy)setTimeout(blBench,350)}
+const closeBl=()=>{$('blPg').classList.remove('on');blInfo()};
+$('blBack').onclick=()=>{if(history.state?.pg===3)history.back();else closeBl()};
+addEventListener('popstate',()=>{if($('blPg').classList.contains('on'))closeBl()});
 async function storeInfo(){blInfo();
   const mb=comics.reduce((s,c)=>s+(c.size||0),0)/1048576;
   let pct=0,q='';try{const e=await navigator.storage?.estimate();if(e&&e.quota){pct=Math.min(100,(e.usage||0)/e.quota*100);q=` · ${(e.quota/1073741824).toFixed(1)} GB livres`}}catch(e){}
@@ -2174,9 +2290,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 56';
+const APP_VERSION='versão 57';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:57,novo:['Nova tela “Aprendizado dos balões” em Ajustes: faz um teste prático nas páginas que você corrigiu, mostra a precisão sem e com o aprendizado, a evolução a cada correção e o resultado de cada série.']},
  {v:56,fix:['Botão de fechar da caixa de novidades com visual mais limpo.']},
  {v:55,novo:['Esta caixa de novidades: sempre que o Nicks atualizar, ela mostra o que mudou.']},
  {v:54,novo:['Na leitura balão por balão, ao voltar para uma página o app retoma no balão em que você parou, e não no último.']},
