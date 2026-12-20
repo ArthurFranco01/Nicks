@@ -1444,6 +1444,7 @@ function curlStart(G,edge,dir,ni,keepUI){
   const ui=el.querySelector('.cu img');
   src.get(ni).then(u=>{if(!CU||CU.ni!==ni)return;CU.u=u;ui.onload=()=>{const b=fitBox(ui.naturalWidth,ui.naturalHeight);ui.style.cssText=`width:${b.bw}px;height:${b.bh}px;transform:translate(${b.x}px,${b.y}px)`};ui.src=u});
   CU={el,edge,dir,ni,x0:G.x,y0:G.y,W,H,px:edge,py:G.y,t:Date.now(),lx:G.x,lt:Date.now(),v:0};
+  curlDraw(edge,G.y);   // já começa sem dobra: o verso do papel não pode cobrir a tela enquanto a próxima página carrega
   el.classList.add('on');if(!keepUI){R.classList.add('hide');clearTimeout(hideT)}
 }
 function clipHalf(P,M,n,sg){const o=[],f=q=>((q[0]-M[0])*n[0]+(q[1]-M[1])*n[1])*sg;
@@ -2338,9 +2339,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 61';
+const APP_VERSION='versão 62';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:62,fix:['Tirado o clarão branco que aparecia ao tocar na borda para passar de página.']},
  {v:61,novo:['Ao passar de página tocando na borda, deslizando ou avançando nos balões, a página vira com o efeito de folhear. Dá para desligar em Ajustes, na opção de animações.']},
  {v:60,fix:['Os nomes das HQs voltaram a aparecer nas coleções em todos os estilos de tela inicial, e o estilo “Capa em destaque” mostra o nome de cada coleção.']},
  {v:59,fix:['Quando você tira um falso balão pela Ordem, o Nicks agora também apaga o registro de “balão certo” que ele ganhou ao ser ampliado, e limpa os registros desse tipo que já estavam guardados.']},
