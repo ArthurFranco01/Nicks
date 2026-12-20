@@ -282,7 +282,10 @@ h2{font-size:30px;margin:8px 0 12px}
 .histRow .hn{width:26px;text-align:center;font:22px Bangers,Impact,sans-serif;color:var(--acc);flex:none}
 .histRow .img{width:52px;aspect-ratio:2/3;border-radius:6px;background:#333 center/cover;flex:none}
 .histRow .hi{display:grid;gap:2px;min-width:0}.histRow b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.histRow small{color:var(--mut);font-size:13px}.histRow .ht{color:var(--acc);font-weight:700}
-.last{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:18px;align-items:start}
+.hbHero,.hd,.haHero{position:relative}.haInfo,.hbInfo{padding-right:30px}#toast{width:max-content}#toast button{white-space:nowrap;flex:none}
+.noC{position:absolute;top:8px;right:8px;z-index:3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink);border:2px solid color-mix(in srgb,var(--ink) 25%,transparent)}.noC svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.histW{position:relative}.histW .histRow{padding-right:52px}.noC.sm{top:50%;transform:translateY(-50%);right:8px}
+.last{position:relative;display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:18px;align-items:start}
 .last .cv .img{box-shadow:6px 6px 0 #16131b}
 .last .inf{display:grid;gap:10px;align-content:start}
 .last .inf small{color:var(--mut);font-weight:700}
@@ -949,7 +952,7 @@ function render(){
     $('up').onclick=()=>{view.col=null;render()};
     $('delColBtn').onclick=()=>askDelCol(view.col,list);return;
   }
-  const reading=comics.filter(c=>c.read&&!done(c)).sort((a,b)=>b.read-a.read);
+  const reading=comics.filter(c=>c.read&&!c.noCont&&!done(c)).sort((a,b)=>b.read-a.read);
   const groups={};for(const c of comics){if(q&&!(c.title+' '+colOf(c)).toLowerCase().includes(q))continue;(groups[colOf(c)]??=[]).push(c)}
   let cols=Object.entries(groups).map(([n,l])=>({n,l:l.sort((a,b)=>(a.num??1e9)-(b.num??1e9)),read:Math.max(0,...l.map(c=>c.read||0)),added:Math.max(...l.map(c=>c.added||0))}));
   cols.sort(sort==='name'?(a,b)=>nat.compare(a.n,b.n):(a,b)=>b[sort]-a[sort]);
@@ -959,6 +962,7 @@ function render(){
 }
 $('libView').addEventListener('click',e=>{
   if(e.target.closest('[data-stats]'))return openStats();
+  const nc=e.target.closest('[data-nocont]');if(nc)return noCont(nc.dataset.nocont);
   const gt=e.target.closest('[data-gotab]');if(gt)return document.querySelector(`.dock [data-tab=${gt.dataset.gotab}]`).click();
   const o=e.target.closest('[data-open]'),c=e.target.closest('[data-col]'),ed=e.target.closest('[data-edit]');
   if(ed)return openEdit(ed.dataset.edit);
@@ -997,14 +1001,14 @@ const colInfo=g=>{const r=g.l.filter(done).length;return{r,txt:`${g.l.length} ed
 const colBtn=g=>{const {r,txt}=colInfo(g);return`<button class="cv" data-col="${esc(g.n)}"><div class="img ${g.l.length>1?'stack':''}" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span><div class="prog"><i style="width:${Math.round(r/g.l.length*100)}%"></i></div></div><b>${esc(g.n)}</b><small>${txt}</small></button>`};
 const pgTxt=c=>done(c)?'Lida até o fim':`pág. ${(c.page||0)+1} de ${c.pages}`;
 function homeHTML(h,reading,cols,q){
-  const last=!q&&(reading[0]||comics.filter(c=>c.read).sort((a,b)=>b.read-a.read)[0]);
+  const last=!q&&(reading[0]||comics.filter(c=>c.read&&!c.noCont).sort((a,b)=>b.read-a.read)[0]);
   const none=cols.length?'':'<p>Nada encontrado.</p>';
   if(h==='b'){
-    return`<div class="hb">${last?`<div class="hbHero"><button class="cv" data-open="${esc(last.id)}" style="width:104px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="hbInfo"><span class="tag">Continuar lendo</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Ler agora</button></div></div>`:''}
+    return`<div class="hb">${last?`<div class="hbHero"><button class="noC" data-nocont="${esc(last.id)}" aria-label="Tirar ${esc(last.title)} do Continuar lendo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="cv" data-open="${esc(last.id)}" style="width:104px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="hbInfo"><span class="tag">Continuar lendo</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Ler agora</button></div></div>`:''}
     <div class="hbGrid">${cols.map(g=>`<button class="hbPanel" data-col="${esc(g.n)}"><span class="img" style="${bgc(g.l[0])}"></span><b>${esc(g.n)}</b><small>${colInfo(g).txt}</small></button>`).join('')}</div>${none}</div>`;
   }
   if(h==='c'){
-    const f=homeFilter,fl=cols.filter(g=>f==='tudo'||(f==='lendo'&&g.l.some(c=>c.read&&!done(c)))||(f==='lidas'&&g.l.every(done))||(f==='novas'&&g.l.every(c=>!c.read)));
+    const f=homeFilter,fl=cols.filter(g=>f==='tudo'||(f==='lendo'&&g.l.some(c=>c.read&&!c.noCont&&!done(c)))||(f==='lidas'&&g.l.every(done))||(f==='novas'&&g.l.every(c=>!c.read)));
     return`<div class="hc"><div class="chips" id="hFilt">${[['tudo','Tudo'],['lendo','Lendo'],['lidas','Lidas'],['novas','Novas']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${f===k}">${t}</button>`).join('')}</div>
     <div class="hcGrid">${fl.map(g=>`<button class="hcTile" data-col="${esc(g.n)}"><span class="img" style="${bgc(g.l[0])}"></span><b>${esc(g.n)}</b></button>`).join('')||'<p>Nenhuma coleção aqui.</p>'}</div>
     ${reading.length&&!q?`<h2>Continue de onde parou</h2><div class="row">${reading.map(c=>`<button class="cv hcBig" data-open="${esc(c.id)}"><div class="img" style="${bgc(c)}"></div><div class="pbar2"><i style="width:${pct(c)}%"></i></div><b>${esc(c.title)}</b></button>`).join('')}</div>`:''}</div>`;
@@ -1018,19 +1022,19 @@ function homeHTML(h,reading,cols,q){
       <div class="heStats">${tl('t6',D.streak,D.streak===1?'Dia seguido':'Dias seguidos','fire')}${tl('t4',wp,'Páginas na semana','pg')}${tl('t5',tempo(ws),'Tempo na semana','tm')}</div></div>`}catch(e){}
     const rd=q?[]:reading.slice(0,8);
     const car=rd.length?`<div><div class="heH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg><h2>Continuar lendo <em>${reading.length}</em></h2><button data-gotab="cont">Ver tudo${chev}</button></div>
-      <div class="heCar" id="heCar">${rd.map(c=>`<div class="heCard" style="--cov:url('${esc(c.cover||'')}')"><button class="cv" data-open="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><div class="img" style="${bgc(c)}"></div></button><div class="heInf"><small class="c">${esc(colOf(c))}</small><b>${esc(c.title)}</b><span class="ag">Aberta ${ago(c.read)}</span><span class="pr">${(c.page||0)+1}/${c.pages} páginas<i>${pct(c)}%</i></span><div class="pb"><u style="width:${pct(c)}%"></u></div><button class="btn" data-open="${esc(c.id)}"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Continuar</button></div></div>`).join('')}</div>
+      <div class="heCar" id="heCar">${rd.map(c=>`<div class="heCard" style="--cov:url('${esc(c.cover||'')}')"><button class="noC" data-nocont="${esc(c.id)}" aria-label="Tirar ${esc(c.title)} do Continuar lendo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="cv" data-open="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><div class="img" style="${bgc(c)}"></div></button><div class="heInf"><small class="c">${esc(colOf(c))}</small><b>${esc(c.title)}</b><span class="ag">Aberta ${ago(c.read)}</span><span class="pr">${(c.page||0)+1}/${c.pages} páginas<i>${pct(c)}%</i></span><div class="pb"><u style="width:${pct(c)}%"></u></div><button class="btn" data-open="${esc(c.id)}"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Continuar</button></div></div>`).join('')}</div>
       ${rd.length>1?`<div class="heDots" id="heDots">${rd.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>`:'';
     const mos=g=>{const cs=g.l.slice(0,4);return`<div class="heMos${cs.length<4?' one':''}">${(cs.length<4?cs.slice(0,1):cs).map(c=>`<span style="${bgc(c)}"></span>`).join('')}<em>${g.l.length} ${g.l.length>1?'edições':'edição'}</em>${g.l.length&&g.l.every(done)?'<s>✓</s>':''}</div>`};
     return`<div class="he">${q?'':st}${car}<div><div class="heH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15-3.5 1z"/></svg><h2>Minhas coleções <em>${cols.length}</em></h2></div>
       ${cols.length?`<div class="heCols">${cols.map(g=>`<button class="heCol" data-col="${esc(g.n)}">${mos(g)}<span>${esc(g.n)}</span><small>${colInfo(g).r}/${g.l.length} lidas</small></button>`).join('')}</div>`:none}</div></div>`;
   }
   if(h==='d'){
-    return`${last?`<div class="hd" style="--cov:url('${esc(last.cover||'')}')"><button class="cv" data-open="${esc(last.id)}" style="width:150px;margin:auto"><div class="img" style="${bgc(last)}"></div></button><span class="tag2">Continuar lendo</span><h2>${esc(last.title)}</h2><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Continuar leitura</button></div>`:''}
+    return`${last?`<div class="hd" style="--cov:url('${esc(last.cover||'')}')"><button class="noC" data-nocont="${esc(last.id)}" aria-label="Tirar ${esc(last.title)} do Continuar lendo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="cv" data-open="${esc(last.id)}" style="width:150px;margin:auto"><div class="img" style="${bgc(last)}"></div></button><span class="tag2">Continuar lendo</span><h2>${esc(last.title)}</h2><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Continuar leitura</button></div>`:''}
     <h2>Coleções</h2>${cols.length?`<div class="hdGrid">${cols.map(g=>`<button class="cv" data-col="${esc(g.n)}" aria-label="${esc(g.n)}"><div class="img" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span></div></button>`).join('')}</div>`:none}`;
   }
   // A: prateleiras (padrão)
   const shelves=[];for(let i=0;i<cols.length;i+=3)shelves.push(cols.slice(i,i+3));
-  return`${last?`<div class="haHero"><button class="cv" data-open="${esc(last.id)}" style="width:108px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="haInfo"><span>CONTINUAR LENDO</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><div class="pbar2"><i style="width:${pct(last)}%"></i></div><button class="btn" data-open="${esc(last.id)}">Continuar</button></div></div>`:''}
+  return`${last?`<div class="haHero"><button class="noC" data-nocont="${esc(last.id)}" aria-label="Tirar ${esc(last.title)} do Continuar lendo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="cv" data-open="${esc(last.id)}" style="width:108px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="haInfo"><span>CONTINUAR LENDO</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><div class="pbar2"><i style="width:${pct(last)}%"></i></div><button class="btn" data-open="${esc(last.id)}">Continuar</button></div></div>`:''}
   <h2>Suas coleções</h2>${shelves.map(row=>`<div class="shelf">${row.map(colBtn).join('')}</div>`).join('')}${none}`;
 }
 const edBtn=c=>`<button class="edb" data-edit="${esc(c.id)}" aria-label="Editar ${esc(c.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button>`;
@@ -1150,7 +1154,7 @@ function applyS(rebuild){
   if(rebuild&&cur)build();else if(cur&&$('pimg')){Z.fresh=1;layout()}
 }
 async function openReader(id){
-  cur=comics.find(c=>c.id===id);if(!cur)return;
+  cur=comics.find(c=>c.id===id);if(!cur)return;if(cur.noCont){cur.noCont=false;DB.put('comics',cur)}
   $('busy').classList.add('on');$('busyMsg').textContent='Abrindo…';
   try{src=await sourceFor(cur)}catch(e){$('busy').classList.remove('on');return toast('Não foi possível abrir esta HQ.')}
   $('busy').classList.remove('on');
@@ -1886,7 +1890,7 @@ const hora=t=>{const d=new Date(t),hoje=new Date(),ont=new Date(Date.now()-864e5
   return`${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})} às ${hh}`};
 function bigCard(c){
   const pg=(c.page||0)+1;
-  return`<div class="last">
+  return`<div class="last"><button class="noC" data-nocont="${esc(c.id)}" aria-label="Tirar ${esc(c.title)} do Continuar lendo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="cv" data-open="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><div class="img" style="background-image:url('${esc(c.cover||'')}')"></div></button>
     <div class="inf">
       <small>${esc(colOf(c))}</small>
@@ -1896,9 +1900,9 @@ function bigCard(c){
       <small>Lida ${ago(c.read)} · ${hora(c.read)} · ${pct(c)}%</small>
     </div></div>`;
 }
-const smallRow=(c,n,fin)=>`<button class="histRow" data-open="${esc(c.id)}"><span class="hn">${fin?'✓':n}</span><span class="img" style="background-image:url('${esc(c.cover||'')}')"></span><span class="hi"><b>${esc(c.title)}</b><small>${fin?'Leitura finalizada · 100%':`Página ${(c.page||0)+1} de ${c.pages} · ${pct(c)}%`}</small><small class="ht">${fin?'Terminada '+hora(c.finishedAt||c.read):hora(c.read)}</small></span></button>`;
+const smallRow=(c,n,fin)=>`<div class="histW"><button class="histRow" data-open="${esc(c.id)}"><span class="hn">${fin?'✓':n}</span><span class="img" style="background-image:url('${esc(c.cover||'')}')"></span><span class="hi"><b>${esc(c.title)}</b><small>${fin?'Leitura finalizada · 100%':`Página ${(c.page||0)+1} de ${c.pages} · ${pct(c)}%`}</small><small class="ht">${fin?'Terminada '+hora(c.finishedAt||c.read):hora(c.read)}</small></span></button><button class="noC sm" data-nocont="${esc(c.id)}" aria-label="Tirar ${esc(c.title)} do Continuar lendo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 function renderCont(){
-  const all=comics.filter(c=>c.read).sort((a,b)=>b.read-a.read),el=$('contView');const ban=statBanner();
+  const all=comics.filter(c=>c.read&&!c.noCont).sort((a,b)=>b.read-a.read),el=$('contView');const ban=statBanner();
   if(!all.length){el.innerHTML=ban+'<div style="text-align:center;padding:8px 0"><img class="nick" src="img/nick-guia.png" alt="Nick, o mascote, apontando" width="190" height="190"><div class="speech">Você ainda não leu nenhuma HQ. Abra uma na Estante que eu guardo a página pra você!</div></div>';return}
   const lendo=all.filter(c=>!done(c)),fin=all.filter(done).sort((a,b)=>(b.finishedAt||b.read)-(a.finishedAt||a.read));
   const top=lendo.slice(0,5),rest=lendo.slice(5);
@@ -1906,7 +1910,9 @@ function renderCont(){
     (rest.length?`<h2 style="margin-top:26px">Leituras anteriores</h2><div class="hist">${rest.map((c,i)=>smallRow(c,i+6)).join('')}</div>`:'')+
     (fin.length?`<h2 style="margin-top:26px">Leituras finalizadas</h2><div class="hist">${fin.map(c=>smallRow(c,0,1)).join('')}</div>`:'');
 }
-$('contView').addEventListener('click',e=>{if(e.target.closest('#statOpen'))return openStats();const o=e.target.closest('[data-open]');if(o)openReader(o.dataset.open)});
+function noCont(id){const c=comics.find(x=>x.id===id);if(!c)return;c.noCont=true;DB.put('comics',c);render();renderCont();
+  toast('Tirada do Continuar lendo.','Desfazer',()=>{c.noCont=false;DB.put('comics',c);render();renderCont()})}
+$('contView').addEventListener('click',e=>{if(e.target.closest('#statOpen'))return openStats();const nc=e.target.closest('[data-nocont]');if(nc)return noCont(nc.dataset.nocont);const o=e.target.closest('[data-open]');if(o)openReader(o.dataset.open)});
 document.querySelector('.dock').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;scrollTo({top:0,behavior:'smooth'});document.querySelectorAll('.dock [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='cfg')storeInfo();if(b.dataset.tab==='cont')renderCont();if(b.dataset.tab==='lib')render()});
 
 /* ---------- tela de estatísticas ---------- */
@@ -2019,7 +2025,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 48';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 49';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   $('updT').textContent='Atualizando…';
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
