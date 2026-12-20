@@ -542,8 +542,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 #novas .nwH img{width:64px;height:64px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
 #novas .nwH small{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
 #novas .nwH h2{margin:0;font-size:24px;line-height:1.1;color:#fff}
-#novas .nwX{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.22);color:#fff;border:0}
-#novas .nwX svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+#novas .nwX{position:absolute;top:12px;right:12px;width:32px;height:32px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);color:#fff;border:0;outline:none;box-shadow:none;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .15s}
+#novas .nwX:active{background:rgba(255,255,255,.3);transform:scale(.92)}
+#novas .nwX:focus-visible{box-shadow:0 0 0 2px rgba(255,255,255,.75)}
+#novas .nwX svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 #novas .nwB{overflow:auto;padding:6px 18px 18px}
 #novas .nwV{margin-top:12px;font-size:13px;font-weight:800;opacity:.6}
 #novas h3{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:16px}
@@ -581,7 +583,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 <dialog id="novas" aria-labelledby="nwT">
   <div class="nwH"><img src="img/nick-campeao.png" alt=""><div><small>Atualização</small><h2 id="nwT"></h2></div>
     <button class="nwX" id="nwX" aria-label="Fechar novidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="nwB" id="nwB"></div>
+  <div class="nwB" id="nwB" tabindex="-1" autofocus style="outline:none"></div>
 </dialog>
 <dialog id="finQ" aria-labelledby="fqT" style="text-align:center">
   <form method="dialog" style="justify-items:center">
@@ -2172,9 +2174,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 55';
+const APP_VERSION='versão 56';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:56,fix:['Botão de fechar da caixa de novidades com visual mais limpo.']},
  {v:55,novo:['Esta caixa de novidades: sempre que o Nicks atualizar, ela mostra o que mudou.']},
  {v:54,novo:['Na leitura balão por balão, ao voltar para uma página o app retoma no balão em que você parou, e não no último.']},
  {v:53,novo:['Efeito de folhear: arraste de um lado da tela ao outro e a página dobra seguindo o dedo. Nos balões, comece o arraste perto da borda.']},
