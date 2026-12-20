@@ -165,6 +165,9 @@ h2{font-size:30px;margin:8px 0 12px}
 .cv .img{aspect-ratio:2/3;border-radius:10px;background:var(--card) center/cover no-repeat;border:3px solid #16131b;box-shadow:4px 4px 0 #16131b;position:relative;overflow:hidden}
 .cv .stack{box-shadow:4px 4px 0 #16131b,9px 9px 0 var(--yel),12px 12px 0 #16131b}
 .cv b{display:block;margin-top:10px;line-height:1.25;font-size:15px}
+b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.hdGrid .cv b.tl{margin-top:6px;font-size:12.5px;font-weight:800;text-align:left}
+.hbPanel b.tl{margin-top:6px}
 .cv small{color:var(--mut);font-size:13px}
 .prog{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.35)}.prog i{display:block;height:100%;background:var(--yel)}
 .badge{position:absolute;top:6px;right:6px;background:var(--red);color:var(--on-red);font-weight:800;font-size:13px;border-radius:8px;padding:1px 8px}
@@ -1111,7 +1114,7 @@ function homeHTML(h,reading,cols,q){
   }
   if(h==='d'){
     return`${last?`<div class="hd" data-hold="${esc(last.id)}" style="--cov:url('${esc(last.cover||'')}')"><button class="cv" data-open="${esc(last.id)}" style="width:150px;margin:auto"><div class="img" style="${bgc(last)}"></div></button><span class="tag2">Continuar lendo</span><h2>${esc(last.title)}</h2><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Continuar leitura</button></div>`:''}
-    <h2>Coleções</h2>${cols.length?`<div class="hdGrid">${cols.map(g=>`<button class="cv" data-col="${esc(g.n)}" aria-label="${esc(g.n)}"><div class="img" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span></div></button>`).join('')}</div>`:none}`;
+    <h2>Coleções</h2>${cols.length?`<div class="hdGrid">${cols.map(g=>`<button class="cv" data-col="${esc(g.n)}" aria-label="${esc(g.n)}"><div class="img" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span></div><b class="tl">${esc(g.n)}</b></button>`).join('')}</div>`:none}`;
   }
   // A: prateleiras (padrão)
   const shelves=[];for(let i=0;i<cols.length;i+=3)shelves.push(cols.slice(i,i+3));
@@ -1120,10 +1123,12 @@ function homeHTML(h,reading,cols,q){
 }
 const edBtn=c=>`<button class="edb" data-edit="${esc(c.id)}" aria-label="Editar ${esc(c.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button>`;
 const numT=c=>c.num!=null?'#'+c.num:c.title;
+// nome completo da HQ nas páginas de coleção (igual ao estilo Prateleiras): número + título
+const colLbl=c=>c.num!=null?'#'+c.num+' · '+c.title.replace(/\s#\d+$/,''):c.title;
 function colBody(h,list){
-  if(h==='b')return`<div class="hb"><div class="hbGrid">${list.map(c=>`<div class="hbPanel"><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}"><div class="img" style="${bgc(c)}">${done(c)?'<span class="badge">Lida</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div></button><b>${esc(numT(c))}</b><small>${c.pages} pág.${c.read?' · '+pct(c)+'%':''}</small>${edBtn(c)}</div>`).join('')}</div></div>`;
-  if(h==='c')return`<div class="hcList">${list.map(c=>`<div class="hcRow"><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}" style="width:64px;flex:none"><div class="img" style="${bgc(c)}"></div></button><div class="hcInfo"><b>${esc(numT(c))}</b><small>${c.pages} páginas${c.read?' · lida '+ago(c.read):''}</small><div class="pbar2"><i style="width:${c.read?pct(c):0}%"></i></div></div>${edBtn(c)}</div>`).join('')}</div>`;
-  if(h==='d'||h==='e')return`<div class="hdGrid hdBig">${list.map(c=>`<div><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}"><div class="img" style="${bgc(c)}">${done(c)?'<span class="badge">Lida</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div><b>${esc(numT(c))}</b></button>${edBtn(c)}</div>`).join('')}</div>`;
+  if(h==='b')return`<div class="hb"><div class="hbGrid">${list.map(c=>`<div class="hbPanel"><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}"><div class="img" style="${bgc(c)}">${done(c)?'<span class="badge">Lida</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div></button><b class="tl">${esc(colLbl(c))}</b><small>${c.pages} pág.${c.read?' · '+pct(c)+'%':''}</small>${edBtn(c)}</div>`).join('')}</div></div>`;
+  if(h==='c')return`<div class="hcList">${list.map(c=>`<div class="hcRow"><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}" style="width:64px;flex:none"><div class="img" style="${bgc(c)}"></div></button><div class="hcInfo"><b class="tl">${esc(colLbl(c))}</b><small>${c.pages} páginas${c.read?' · lida '+ago(c.read):''}</small><div class="pbar2"><i style="width:${c.read?pct(c):0}%"></i></div></div>${edBtn(c)}</div>`).join('')}</div>`;
+  if(h==='d'||h==='e')return`<div class="hdGrid hdBig">${list.map(c=>`<div><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}"><div class="img" style="${bgc(c)}">${done(c)?'<span class="badge">Lida</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div><b class="tl">${esc(colLbl(c))}</b></button>${edBtn(c)}</div>`).join('')}</div>`;
   const rows=[];for(let i=0;i<list.length;i+=3)rows.push(list.slice(i,i+3));
   return rows.map(r=>`<div class="shelf">${r.map(c=>`<div>${card(c,1)}${edBtn(c)}</div>`).join('')}</div>`).join('');
 }
@@ -2310,9 +2315,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 59';
+const APP_VERSION='versão 60';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:60,fix:['Os nomes das HQs voltaram a aparecer nas coleções em todos os estilos de tela inicial, e o estilo “Capa em destaque” mostra o nome de cada coleção.']},
  {v:59,fix:['Quando você tira um falso balão pela Ordem, o Nicks agora também apaga o registro de “balão certo” que ele ganhou ao ser ampliado, e limpa os registros desse tipo que já estavam guardados.']},
  {v:58,fix:['A precisão do aprendizado dos balões agora é proporcional: conta balão por balão (uma página de 10 balões pesa mais que uma de 2), balões falsos tiram ponto e a tela mostra os números, como “47 de 52 balões”.']},
  {v:57,novo:['Nova tela “Aprendizado dos balões” em Ajustes: faz um teste prático nas páginas que você corrigiu, mostra a precisão sem e com o aprendizado, a evolução a cada correção e o resultado de cada série.']},
