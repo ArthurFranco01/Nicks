@@ -536,6 +536,22 @@ h2{font-size:30px;margin:8px 0 12px}
 <style>
 dialog{border:3px solid #16131b;border-radius:16px;background:var(--bg);color:var(--ink);padding:20px;width:min(460px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+#novas{padding:0;max-height:84vh;overflow:hidden}
+#novas[open]{display:flex;flex-direction:column}
+#novas .nwH{position:relative;display:flex;align-items:center;gap:12px;padding:16px 52px 14px 16px;background:var(--red);color:#fff}
+#novas .nwH img{width:64px;height:64px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+#novas .nwH small{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+#novas .nwH h2{margin:0;font-size:24px;line-height:1.1;color:#fff}
+#novas .nwX{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.22);color:#fff;border:0}
+#novas .nwX svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+#novas .nwB{overflow:auto;padding:6px 18px 18px}
+#novas .nwV{margin-top:12px;font-size:13px;font-weight:800;opacity:.6}
+#novas h3{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:16px}
+#novas h3 i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font-style:normal;font-size:14px}
+#novas h3.nw i{background:color-mix(in srgb,var(--yel) 75%,transparent)}
+#novas h3.fx i{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+#novas ul{margin:0;padding-left:20px;display:grid;gap:6px}
+#novas li{line-height:1.4}
 dialog form{display:grid;gap:12px}
 dialog label{display:grid;gap:4px;font-weight:700}
 dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
@@ -561,6 +577,11 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
     <p style="color:#e2302a;font-weight:800">Essa ação não pode ser desfeita.</p>
     <div class="dact"><button value="cancel" class="ghost" autofocus>Cancelar</button><button value="ok" class="btn" id="dcOk">Sim, excluir tudo</button></div>
   </form>
+</dialog>
+<dialog id="novas" aria-labelledby="nwT">
+  <div class="nwH"><img src="img/nick-campeao.png" alt=""><div><small>Atualização</small><h2 id="nwT"></h2></div>
+    <button class="nwX" id="nwX" aria-label="Fechar novidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="nwB" id="nwB"></div>
 </dialog>
 <dialog id="finQ" aria-labelledby="fqT" style="text-align:center">
   <form method="dialog" style="justify-items:center">
@@ -2151,7 +2172,28 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 54';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 55';
+/* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
+const CHANGES=[
+ {v:55,novo:['Esta caixa de novidades: sempre que o Nicks atualizar, ela mostra o que mudou.']},
+ {v:54,novo:['Na leitura balão por balão, ao voltar para uma página o app retoma no balão em que você parou, e não no último.']},
+ {v:53,novo:['Efeito de folhear: arraste de um lado da tela ao outro e a página dobra seguindo o dedo. Nos balões, comece o arraste perto da borda.']},
+ {v:52,fix:['Contador de páginas inteligente: cada página conta uma vez só, e só se ficou na tela. Voltar páginas, reler ou folhear rápido não soma de novo.']},
+ {v:51,fix:['O botão “Procurar atualização” não trava mais e avisa se você já está na versão mais nova.','O primeiro toque no menu depois de segurar uma HQ agora funciona.']},
+ {v:50,novo:['Segure uma HQ do Continuar lendo para abrir um menu com a opção de tirá-la de lá.'],fix:['O botão X das HQs do Continuar lendo foi removido.']}
+];
+const verN=v=>+(String(v).match(/\d+/)||[0])[0];
+function showNews(){
+  const now=verN(APP_VERSION),seen=ls.get('nicks-seenver',null);ls.set('nicks-seenver',now);
+  const from=seen==null?now-1:seen;if(from>=now)return;   // quem já usava o app antes desta caixa vê só a versão atual
+  const list=CHANGES.filter(c=>c.v>from&&c.v<=now);if(!list.length)return;
+  $('nwT').textContent='Nova versão '+now;
+  const sec=(cls,ic,t,a)=>a&&a.length?`<h3 class="${cls}"><i>${ic}</i>${t}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  $('nwB').innerHTML=list.map(c=>(list.length>1?`<div class="nwV">Versão ${c.v}</div>`:'')+sec('nw','✨','Novidades',c.novo)+sec('fx','🔧','Correções',c.fix)).join('');
+  $('nwB').scrollTop=0;$('novas').showModal();
+}
+$('nwX').onclick=()=>$('novas').close();
+$('novas').addEventListener('click',e=>{if(e.target===$('novas'))$('novas').close()});$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   const T=$('updT'),B=$('updBtn');if(B.dataset.busy)return;B.dataset.busy=1;T.textContent='Procurando…';
   const ate=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
@@ -2248,10 +2290,11 @@ $('tSkip').onclick=endTour;
 $('tourBtn').onclick=()=>{document.querySelector('.dock [data-tab=lib]').click();setTimeout(startTour,350)};
 addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()});
 const splashT=performance.now();
-const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)},Math.max(0,4100-(performance.now()-splashT)));
+function afterSplash(){if(!ls.get('gib-tour',0)){ls.set('nicks-seenver',verN(APP_VERSION));startTour()}else showNews()}
+const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();afterSplash()},400)},Math.max(0,4100-(performance.now()-splashT)));
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
 setTimeout(hideSplash,8000);
-$('splash')?.addEventListener('click',()=>{const sp=$('splash');if(sp&&performance.now()-splashT>1500){sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();if(!ls.get('gib-tour',0))startTour()},400)}});
+$('splash')?.addEventListener('click',()=>{const sp=$('splash');if(sp&&performance.now()-splashT>1500){sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();afterSplash()},400)}});
 }
 </script>
 </body>
