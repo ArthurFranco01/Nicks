@@ -1174,7 +1174,7 @@ async function openReader(id){
   if(done(cur)&&!cur.finished){cur.finished=true;cur.finishedAt=cur.finishedAt||cur.read||Date.now()}
   sess={open:Date.now(),wasDone:done(cur),turned:0,justDone:false};
   idx=cur.finished?0:Math.min(cur.page||0,src.count-1);$('rTitle').textContent=cur.title;
-  sess.max=idx;sess.lastAct=Date.now();clearInterval(tick);tick=setInterval(()=>{if(sess&&!document.hidden&&Date.now()-sess.lastAct<180000)logAdd('s',15)},15000);
+  seenOf(cur,src.count);sess.pend=-1;sess.lastAct=Date.now();clearInterval(tick);tick=setInterval(()=>{if(sess&&!document.hidden&&Date.now()-sess.lastAct<180000)logAdd('s',15)},15000);
   if(cur.finished)toast('Você já leu esta HQ: abrindo do início.');
   BZ.on=false;BZ.list=[];BZ.i=-1;BZ.page=-1;BZ.wantLast=false;hideGrow();$('rBal').setAttribute('aria-pressed','false');$('bzExit').classList.remove('on');$('rOrd').style.display='none';
   $('slider').max=src.count;R.classList.add('on');applyS();build();showUI();
@@ -1190,14 +1190,23 @@ const LOG=ls.get('nicks-log',{}),FIN=ls.get('nicks-fin',{});
 const dk=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function logAdd(k,n){if(!cur||cur.type==='demo'||!n)return;const o=LOG[dk()]||(LOG[dk()]={p:0,s:0});o[k]=(o[k]||0)+n;ls.set('nicks-log',LOG)}
 function logFin(c){if(!c||c.type==='demo')return;FIN[c.id]=c.finishedAt||Date.now();ls.set('nicks-fin',FIN)}
-function trackPg(){if(!sess)return;sess.lastAct=Date.now();if(idx>sess.max){logAdd('p',idx-sess.max);sess.max=idx}}
+/* Contador inteligente: cada página de cada HQ conta uma vez só, e só se ficou na tela por pelo menos 1,2 s
+   (folhear rápido ou pular pela barra não conta; reler uma HQ ou voltar páginas não conta de novo). */
+let seenT=null;
+function seenOf(c,n){let s=c.seen;
+  if(typeof s!=='string'){const upto=c.finished?n:Math.min(c.page||0,n);s=Array.from({length:n},(_,i)=>i<upto?'1':'0').join('')}
+  else if(s.length!==n)s=s.padEnd(n,'0').slice(0,n);
+  return c.seen=s}
+function markSeen(i){if(!cur||!src)return;const s=seenOf(cur,src.count);if(s[i]!=='0')return;cur.seen=s.slice(0,i)+'1'+s.slice(i+1);logAdd('p',1);DB.put('comics',cur)}
+function trackPg(){if(!sess)return;sess.lastAct=Date.now();if(sess.pend===idx)return;
+  clearTimeout(seenT);const i=idx,c=cur;sess.pend=i;seenT=setTimeout(()=>{if(sess&&cur===c&&idx===i)markSeen(i)},1200)}
 function closeReader(fromPop){
   if(fromPop!==true&&history.state?.r){try{history.back();return}catch(e){}}
   if(cur&&sess&&cur.finished&&!sess.justDone&&src&&idx<src.count-1){
     const quick=Date.now()-sess.open<15000&&sess.turned<=3;
     if(!quick){const c=cur,p=idx;setTimeout(()=>askFinished(c,p),300)}
   }
-  sess=null;clearInterval(tick);BZ.on=false;hideGrow();$('bzExit').classList.remove('on');
+  clearTimeout(seenT);sess=null;clearInterval(tick);BZ.on=false;hideGrow();$('bzExit').classList.remove('on');
   imm=false;setTimeout(renderCont);if(cur?.type==='demo')setTimeout(()=>removeDemos(),350);R.classList.remove('on');$('sheet').classList.remove('on');st.innerHTML='';io?.disconnect();document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;if(document.fullscreenElement===R)document.exitFullscreen?.().catch(()=>{});render()}
 function build(){
   io?.disconnect();Z.z=1;
@@ -1231,7 +1240,7 @@ function updUI(){trackPg();$('slider').value=idx+1;$('pg').textContent=`${idx+1}
 function go(d){
   if(S.mode==='webtoon'){st.scrollBy({top:d*st.clientHeight*.85,behavior:S.anim?'smooth':'auto'});return}
   const n=idx+d;
-  if(n>=src.count){if(sess&&sess.max<src.count){logAdd('p',src.count-sess.max);sess.max=src.count}save();cur.page=src.count-1;if(!cur.finished){cur.finished=true;cur.finishedAt=Date.now();if(sess)sess.justDone=true;logFin(cur);DB.put('comics',cur)}return endOf()}
+  if(n>=src.count){if(sess){clearTimeout(seenT);markSeen(idx)}save();cur.page=src.count-1;if(!cur.finished){cur.finished=true;cur.finishedAt=Date.now();if(sess)sess.justDone=true;logFin(cur);DB.put('comics',cur)}return endOf()}
   if(n<0)return toast('Esta é a primeira página.');
   idx=n;if(sess)sess.turned++;updUI();show();
 }
@@ -2063,7 +2072,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 51';$('ver').textContent=APP_VERSION;
+const APP_VERSION='versão 52';$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   const T=$('updT'),B=$('updBtn');if(B.dataset.busy)return;B.dataset.busy=1;T.textContent='Procurando…';
   const ate=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
