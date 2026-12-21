@@ -2350,9 +2350,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 63';
+const APP_VERSION='versão 64';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:64,novo:['Login com Google liberado: em Ajustes → Sua conta, toque em Entrar com Google.']},
  {v:63,novo:['Entrar com Google: suas HQs ficam numa pasta Nicks no seu Google Drive e aparecem em todos os aparelhos em que você entrar, com o progresso, as coleções, as estatísticas e o aprendizado dos balões. HQs que estão só no Drive mostram uma nuvem e são baixadas ao abrir.']},
  {v:62,fix:['Tirado o clarão branco que aparecia ao tocar na borda para passar de página.']},
  {v:61,novo:['Ao passar de página tocando na borda, deslizando ou avançando nos balões, a página vira com o efeito de folhear. Dá para desligar em Ajustes, na opção de animações.']},
@@ -2479,7 +2480,7 @@ addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()}
    As HQs ficam numa pasta "Nicks" no Google Drive da própria pessoa (permissão drive.file:
    o app só enxerga o que ele mesmo criou). Progresso, coleções, estatísticas e aprendizado
    vão num arquivo leve "nicks-dados.json"; as capas em "nicks-capas.json". */
-const GCLIENT='';   // ID do cliente OAuth do Google Cloud (preencher)
+const GCLIENT='469845577206-0rd8747pa95kudirb5290tf3osgk2p30.apps.googleusercontent.com';   // ID do cliente OAuth do Google Cloud (preencher)
 const GSCOPE='https://www.googleapis.com/auth/drive.file email';
 const GREDIR=location.origin+location.pathname.replace(/[^/]*$/,'')+'auth.html';
 const IS_APK=!!window.Capacitor?.isNativePlatform?.();
