@@ -2358,9 +2358,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 66';
+const APP_VERSION='versão 67';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:67,fix:['Login com Google no app Android: o app agora sempre se reconhece e mostra a caixa para colar o código do Chrome.']},
  {v:66,fix:['Login com Google no app Android: se o Chrome não voltar sozinho para o Nicks, a página mostra um código para copiar e colar no app.']},
  {v:65,novo:['No app Android antigo, dá para entrar com Google colando um código, para guardar tudo no Drive antes de trocar de APK.']},
  {v:64,novo:['Login com Google liberado: em Ajustes → Sua conta, toque em Entrar com Google.']},
@@ -2493,7 +2494,8 @@ addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()}
 const GCLIENT='469845577206-0rd8747pa95kudirb5290tf3osgk2p30.apps.googleusercontent.com';   // ID do cliente OAuth do Google Cloud (preencher)
 const GSCOPE='https://www.googleapis.com/auth/drive.file email';
 const GREDIR=location.origin+location.pathname.replace(/[^/]*$/,'')+'auth.html';
-const isApk=()=>{const C=window.Capacitor;return !!(C&&(C.isNativePlatform?.()||C.getPlatform?.()==='android'||C.Plugins?.Nicks))};
+// dentro do APK: pela ponte do Capacitor ou, quando ela não carrega (página vinda do cache), pelo navegador interno do Android ("; wv)")
+const isApk=()=>{const C=window.Capacitor;return !!(C&&(C.isNativePlatform?.()||C.getPlatform?.()==='android'||C.Plugins?.Nicks))||/; wv\)/.test(navigator.userAgent)};
 const DEV=ls.get('nicks-dev',null)||(()=>{const d=Math.random().toString(36).slice(2,10);ls.set('nicks-dev',d);return d})();
 const AUTH=ls.get('nicks-auth',{}),DEL=ls.get('nicks-del',{}),DELQ=ls.get('nicks-delq',[]),SY={busy:false,again:false,last:ls.get('nicks-sync-last',0),msg:'',err:''};
 const tokOk=()=>!!(AUTH.tok&&Date.now()<AUTH.exp);
