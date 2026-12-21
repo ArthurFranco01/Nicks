@@ -917,7 +917,20 @@ async function zipSource(blob){
   return{count:names.length,blob:getB,get:i=>cache[i]||(cache[i]=getB(i).then(b=>URL.createObjectURL(b)))};
 }
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',avif:'image/avif'};
+// Safari antigo (iOS/iPadOS 15) não tem DecompressionStream, que o leitor de CBR usa: cria um substituto com o pako
+async function needDecomp(){
+  if(window.DecompressionStream)return;
+  try{await lib('https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako_inflate.min.js')}catch(e){await lib('https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako_inflate.min.js')}
+  const P=window.pako;if(!P)throw new Error('não consegui carregar o descompactador');
+  window.DecompressionStream=class{constructor(fmt){
+    const parts=[],fn=fmt==='deflate-raw'?P.inflateRaw:fmt==='gzip'?P.ungzip:P.inflate;
+    const ts=new TransformStream({
+      transform(c){parts.push(c instanceof Uint8Array?c:new Uint8Array(c.buffer||c,c.byteOffset||0,c.byteLength))},
+      flush(ctrl){let n=0;for(const c of parts)n+=c.length;const all=new Uint8Array(n);let o=0;for(const c of parts){all.set(c,o);o+=c.length}ctrl.enqueue(fn(all))}});
+    this.readable=ts.readable;this.writable=ts.writable}};
+}
 async function rarSource(blob){
+  await needDecomp();
   try{await lib('https://cdn.jsdelivr.net/npm/unrarit@0.0.6/dist/unrarit.umd.min.js')}catch(e){await lib('https://unpkg.com/unrarit@0.0.6/dist/unrarit.umd.min.js')}
   if(!window.unrarit)throw new Error('não consegui carregar o leitor de CBR');
   const {entries}=await unrarit.unrar(blob);
@@ -2386,9 +2399,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 72';
+const APP_VERSION='versão 73';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:73,fix:['HQs em CBR voltaram a abrir no iPad e no iPhone com sistema 15: o Nicks agora traz o descompactador que faltava nesse Safari.']},
  {v:71,fix:['Páginas pretas no iPad e no iPhone com sistema 15: as imagens das HQs agora são reconhecidas pelo Safari antigo.']},
  {v:70,fix:['O Nicks voltou a abrir no iPad e no iPhone com sistema 15, que travavam na tela de abertura.']},
  {v:69,fix:['Se o Nicks não conseguir abrir num aparelho, ele mostra o motivo na tela em vez de travar na abertura.']},
