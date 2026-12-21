@@ -859,7 +859,8 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 </div>
 
 <script>
-{
+// tudo dentro de uma função: o Safari 15 se perde com funções declaradas dentro de um bloco solto
+(function(){
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nat=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
@@ -2372,9 +2373,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 69';
+const APP_VERSION='versão 70';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:70,fix:['O Nicks voltou a abrir no iPad e no iPhone com sistema 15, que travavam na tela de abertura.']},
  {v:69,fix:['Se o Nicks não conseguir abrir num aparelho, ele mostra o motivo na tela em vez de travar na abertura.']},
  {v:68,fix:['Login com Google no app Android: a página com o código para copiar agora aparece mesmo quando o Nicks já foi usado no Chrome.']},
  {v:67,fix:['Login com Google no app Android: o app agora sempre se reconhece e mostra a caixa para colar o código do Chrome.']},
@@ -2694,7 +2696,7 @@ window.__nicksOk=true;
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
 setTimeout(hideSplash,8000);
 $('splash')?.addEventListener('click',()=>{const sp=$('splash');if(sp&&performance.now()-splashT>1500){sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();afterSplash()},400)}});
-}
+})();
 </script>
 </body>
 </html>
