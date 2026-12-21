@@ -1328,15 +1328,25 @@ function build(){
   }else{st.innerHTML='<img id="pimg" alt="">';show()}
   updUI();
 }
-let pgWarned=0;
+let pgWarned=0,pgStep='';
+// vigia: se a página não aparecer em 8 s, mostra em que etapa parou (para achar problemas em aparelhos diferentes)
+function pgWatch(){const me=++pgWatch.n;setTimeout(()=>{if(me!==pgWatch.n||!cur||!R.classList.contains('on')||S.mode==='webtoon')return;
+  const im=$('pimg'),r=im.getBoundingClientRect(),st2=st.getBoundingClientRect();
+  if(im.naturalWidth&&r.width>2&&r.height>2&&r.right>0&&r.bottom>0&&r.left<innerWidth&&r.top<innerHeight)return;
+  diag(`Página não apareceu · etapa: ${pgStep} · ${cur.type} · pág ${idx+1}/${src?src.count:'?'} · img ${im.naturalWidth}x${im.naturalHeight} · na tela ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} · palco ${Math.round(st2.width)}x${Math.round(st2.height)} · zoom ${Z.z} ${Math.round(Z.bw)}x${Math.round(Z.bh)} · ${navigator.userAgent.match(/Version\/[\d.]+|Chrome\/[\d.]+/)||''}. Tire um print e mande.`)},8000)}
+pgWatch.n=0;
+function diag(m){let d=$('diag');if(!d){d=document.createElement('div');d.id='diag';d.setAttribute('role','alert');
+  d.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:2147483000;background:#fff;color:#16131b;border-radius:14px;padding:14px 44px 14px 14px;font:14px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5);word-break:break-word';
+  d.innerHTML='<b>Para o Claude:</b> <span></span><button aria-label="Fechar" style="position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:#eee;font-size:16px">×</button>';
+  d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}d.querySelector('span').textContent=m}
 async function show(){
-  const im=$('pimg');if(!im)return;
+  const im=$('pimg');if(!im)return;pgStep='abrindo a página';pgWatch();
   if(S.anim)im.style.opacity=.25;
   hideGrow();BZ.list=[];BZ.i=-1;BZ.page=-1;if(ordWork)closeOrd();
-  const i=idx,u=await src.get(i);if(i!==idx)return;
-  im.src=u;im.alt='Página '+(i+1);await im.decode?.().catch(()=>{});Z.z=1;Z.fresh=1;layout();im.style.opacity=1;
+  const i=idx;let u;try{u=await src.get(i)}catch(e){pgStep='erro ao tirar a página do arquivo: '+e.message;throw e}if(i!==idx)return;
+  pgStep='mostrando a imagem';im.src=u;im.alt='Página '+(i+1);await im.decode?.().catch(e=>{pgStep='imagem não decodificou: '+(e&&e.message)});Z.z=1;Z.fresh=1;layout();im.style.opacity=1;if(pgStep==='mostrando a imagem')pgStep='posicionando';
   if(!im.naturalWidth&&!pgWarned){pgWarned=1;let info='';try{const b=src.blob?await src.blob(i):null;info=b?` (${cur.type} · ${Math.round(b.size/1024)} KB · ${b.type||'sem tipo'})`:` (${cur.type})`}catch(e){info=' ('+e.message+')'}
-    toast('Esta página não carregou'+info+'. Mande um print para o Claude.')}
+    diag('Esta página não carregou'+info+'. Tire um print e mande.')}
   if(S.bal||BZ.on)balForPage();
   for(const k of [1,2])if(idx+k<src.count)src.get(idx+k);
   save();
@@ -2376,7 +2386,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 71';
+const APP_VERSION='versão 72';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
  {v:71,fix:['Páginas pretas no iPad e no iPhone com sistema 15: as imagens das HQs agora são reconhecidas pelo Safari antigo.']},
