@@ -2510,6 +2510,8 @@ addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()}
    o app só enxerga o que ele mesmo criou). Progresso, coleções, estatísticas e aprendizado
    vão num arquivo leve "nicks-dados.json"; as capas em "nicks-capas.json". */
 const GCLIENT='469845577206-0rd8747pa95kudirb5290tf3osgk2p30.apps.googleusercontent.com';   // ID do cliente OAuth do Google Cloud (preencher)
+// Ponte de login no Google Apps Script da própria conta: guarda a chave secreta e troca/renova o login (assim ele não cai sozinho)
+const GBRIDGE='';
 const GSCOPE='https://www.googleapis.com/auth/drive.file email';
 const GREDIR=location.origin+location.pathname.replace(/[^/]*$/,'')+'auth.html';
 // dentro do APK: pela ponte do Capacitor ou, quando ela não carrega (página vinda do cache), pelo navegador interno do Android ("; wv)")
@@ -2522,7 +2524,8 @@ function gSignIn(silent){
   if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');
   const N=window.Capacitor?.Plugins?.Nicks,old=isApk()&&!N?.openUrl;   // app Android antigo: não recebe a volta do login, usa código colado
   const st=(old?'c':isApk()?'a':'w')+Math.random().toString(36).slice(2);ls.set('nicks-auth-st',st);
-  const q=new URLSearchParams({client_id:GCLIENT,redirect_uri:GREDIR,response_type:'token',scope:GSCOPE,state:st,include_granted_scopes:'true',prompt:silent?'none':'select_account'});
+  const q=new URLSearchParams({client_id:GCLIENT,redirect_uri:GREDIR,response_type:GBRIDGE?'code':'token',scope:GSCOPE,state:st,include_granted_scopes:'true',prompt:silent?'none':GBRIDGE?'consent select_account':'select_account'});
+  if(GBRIDGE)q.set('access_type','offline');   // pede o token de renovação
   if(AUTH.email)q.set('login_hint',AUTH.email);
   const url='https://accounts.google.com/o/oauth2/v2/auth?'+q;
   if(isApk()){   // abre no Chrome; se ele não devolver sozinho, cola o código que a página mostra
@@ -2537,13 +2540,25 @@ async function gAuthDone(qs){
   ls.set('nicks-auth-st','');
   if(p.get('error')){if(p.get('error')!=='access_denied'||!AUTH.email)toast('Não foi possível entrar com Google.');accInfo();return}
   if($('codeDlg').open)$('codeDlg').close();
-  AUTH.tok=p.get('access_token');AUTH.exp=Date.now()+(+p.get('expires_in')||3600)*1000-60000;saveAuth();
+  if(p.get('code')){   // troca o código pelo login permanente, pela ponte
+    let r=null;try{r=await bridge({op:'code',code:p.get('code'),redirect_uri:GREDIR})}catch(e){}
+    if(!r||!r.access_token){toast('Não foi possível concluir o login. Tente entrar de novo.');accInfo();return}
+    AUTH.tok=r.access_token;AUTH.exp=Date.now()+(+r.expires_in||3600)*1000-60000;if(r.refresh_token)AUTH.rt=r.refresh_token;saveAuth();
+  }else{AUTH.tok=p.get('access_token');AUTH.exp=Date.now()+(+p.get('expires_in')||3600)*1000-60000;saveAuth()}
   try{const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+AUTH.tok}})).json();if(u.email){AUTH.email=u.email;saveAuth()}}catch(e){}
   toast(`Conectado como ${AUTH.email||'sua conta Google'}.`);accInfo();syncNow();
 }
-function gSignOut(){for(const k of Object.keys(AUTH))delete AUTH[k];saveAuth();ls.set('nicks-gfolder','');accInfo();toast('Você saiu da conta. As HQs continuam neste aparelho.')}
+async function bridge(o){const r=await fetch(GBRIDGE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});return r.json()}
+// login sempre válido: quando vence (a cada hora), renova sozinho com o token de renovação
+let renewP=null;
+async function ensureTok(){if(tokOk())return true;if(!AUTH.rt||!GBRIDGE)return false;
+  if(!renewP)renewP=(async()=>{try{const r=await bridge({op:'refresh',refresh_token:AUTH.rt});
+    if(r&&r.access_token){AUTH.tok=r.access_token;AUTH.exp=Date.now()+(+r.expires_in||3600)*1000-60000;saveAuth();return true}
+    if(r&&r.error==='invalid_grant'){delete AUTH.rt;saveAuth()}return false}catch(e){return false}finally{setTimeout(()=>{renewP=null},0)}})();
+  return renewP}
+function gSignOut(){if(AUTH.rt)fetch('https://oauth2.googleapis.com/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'token='+encodeURIComponent(AUTH.rt)}).catch(()=>{});for(const k of Object.keys(AUTH))delete AUTH[k];saveAuth();ls.set('nicks-gfolder','');accInfo();toast('Você saiu da conta. As HQs continuam neste aparelho.')}
 async function gf(url,opt={}){
-  if(!tokOk())throw new Error('auth');
+  if(!(await ensureTok()))throw new Error('auth');
   const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+AUTH.tok}});
   if(r.status===401){AUTH.exp=0;saveAuth();throw new Error('auth')}
   if(!r.ok)throw new Error('drive '+r.status);
@@ -2579,7 +2594,7 @@ async function gUpload(c,blob,folder,onp){
   const loc=r.headers.get('Location');if(!loc)throw new Error('drive sem endereço de envio');
   const res=await gXhr('PUT',loc,blob,onp);return JSON.parse(res).id;
 }
-const gDownload=(fid,onp)=>gXhr('GET',`${GD}/${fid}?alt=media`,null,onp,true);
+const gDownload=async(fid,onp)=>{await ensureTok();return gXhr('GET',`${GD}/${fid}?alt=media`,null,onp,true)};
 const SYNC_SKIP=new Set(['cover','cloud']);
 const cMeta=c=>{const o={};for(const k in c)if(!SYNC_SKIP.has(k))o[k]=c[k];return o};
 function mergeBL(R){for(const k in R||{}){const P=BL[k]||(BL[k]={pos:[],neg:[]}),Q=R[k];
@@ -2587,7 +2602,7 @@ function mergeBL(R){for(const k in R||{}){const P=BL[k]||(BL[k]={pos:[],neg:[]})
   P.pos=P.pos.slice(-60);P.neg=P.neg.slice(-60)}}
 async function syncNow(manual){
   if(!AUTH.email||!GCLIENT)return;
-  if(!tokOk()){SY.err='auth';accInfo();if(manual)gSignIn(false);return}
+  if(!(await ensureTok())){SY.err='auth';accInfo();if(manual)gSignIn(false);return}
   if(SY.busy){SY.again=true;return}
   SY.busy=true;SY.err='';SY.msg='Sincronizando…';accInfo();
   try{
@@ -2639,7 +2654,7 @@ async function syncNow(manual){
   if(SY.again){SY.again=false;setTimeout(syncNow,500)}
 }
 let syT=null;
-function syncSoon(ms=4000){if(!AUTH.email||!GCLIENT)return;clearTimeout(syT);syT=setTimeout(()=>{if(tokOk())syncNow()},ms)}
+function syncSoon(ms=4000){if(!AUTH.email||!GCLIENT)return;clearTimeout(syT);syT=setTimeout(()=>{if(tokOk()||AUTH.rt)syncNow()},ms)}
 // HQ excluída: some de todos os aparelhos
 function markDeleted(list){let any=false;for(const c of list){if(c.type==='demo')continue;DEL[c.id]=Date.now();if(c.fid)DELQ.push(c.fid);any=true}
   if(any){ls.set('nicks-del',DEL);ls.set('nicks-delq',DELQ);syncSoon(1500)}}
@@ -2647,7 +2662,7 @@ function markDeleted(list){let any=false;for(const c of list){if(c.type==='demo'
 async function ensureLocal(c){
   if(c.type==='demo'||await DB.get('files',c.id))return true;
   if(!c.fid){toast('O arquivo desta HQ não está neste aparelho.');return false}
-  if(!tokOk()){toast('Entre de novo na conta Google para baixar esta HQ.','Entrar',()=>gSignIn(false));return false}
+  if(!(await ensureTok())){toast('Entre de novo na conta Google para baixar esta HQ.','Entrar',()=>gSignIn(false));return false}
   $('busy').classList.add('on');$('busyMsg').textContent='Baixando do Google Drive…';
   try{const blob=await gDownload(c.fid,p=>{$('busyMsg').textContent=`Baixando do Google Drive… ${Math.round(p*100)}%`});
     await DB.put('files',{id:c.id,blob});c.cloud=false;await DB.put('comics',c,true);return true}
@@ -2664,16 +2679,16 @@ function accInfo(){const T=$('accT'),Sx=$('accS');if(!T)return;$('accOut').hidde
   if(!GCLIENT){T.textContent='Conta Google';Sx.textContent='Login ainda não configurado';return}
   if(!AUTH.email){T.textContent='Entrar com Google';Sx.textContent='Guarde suas HQs no seu Google Drive e leia em qualquer aparelho';return}
   T.textContent=AUTH.email;
-  Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!tokOk()?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive`:'Toque para sincronizar'}
-$('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!tokOk())return gSignIn(false);syncNow(true)};
+  Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!(tokOk()||AUTH.rt)?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive`:'Toque para sincronizar'}
+$('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!(tokOk()||AUTH.rt))return gSignIn(false);syncNow(true)};
 $('accOut').onclick=gSignOut;
 $('codeOk').onclick=()=>{const v=$('codeIn').value.trim();if(!v)return $('codeIn').focus();$('codeDlg').close();
-  if(!v.includes('access_token='))return toast('Esse código não parece certo. Copie de novo na página do Nicks no Chrome.');gAuthDone(v)};
+  if(!v.includes('access_token=')&&!v.includes('code='))return toast('Esse código não parece certo. Copie de novo na página do Nicks no Chrome.');gAuthDone(v)};
 $('codeNo').onclick=()=>$('codeDlg').close();
 // volta do login
 {const r=ls.get('nicks-auth-ret','');if(r){ls.set('nicks-auth-ret','');gAuthDone(r)}}
 // o Google devolveu o login direto para cá (no Chrome, o Nicks salvo abre no lugar de auth.html)
-{const h=location.hash.slice(1);if(h.includes('access_token=')&&h.includes('state=')){history.replaceState(null,'',location.pathname);
+{const h=location.hash.slice(1)||location.search.slice(1);if((h.includes('access_token=')||h.includes('code='))&&h.includes('state=')){history.replaceState(null,'',location.pathname);
   const st=new URLSearchParams(h).get('state')||'';
   if(st[0]==='w')gAuthDone(h);
   else{const url='intent://auth?'+h+'#Intent;scheme=nicks;package=com.arthurfranco.nicks;end',d=document.createElement('div');
@@ -2686,8 +2701,8 @@ $('codeNo').onclick=()=>$('codeDlg').close();
     if(st[0]==='a')setTimeout(()=>{location.href=url},300)}}}
 if(isApk()){try{window.Capacitor.Plugins.Nicks.addListener('auth',e=>{const u=String(e.url||''),i=u.indexOf('?');if(i>=0)gAuthDone(u.slice(i+1))})}catch(e){}}
 accInfo();
-addEventListener('visibilitychange',()=>{if(document.hidden&&tokOk())syncSoon(200)});
-setTimeout(()=>{if(AUTH.email&&tokOk())syncNow()},2500);
+addEventListener('visibilitychange',()=>{if(document.hidden&&(tokOk()||AUTH.rt))syncSoon(200)});
+setTimeout(()=>{if(AUTH.email&&(tokOk()||AUTH.rt))syncNow()},2500);
 
 const splashT=performance.now();
 function afterSplash(){if(!ls.get('gib-tour',0)){ls.set('nicks-seenver',verN(APP_VERSION));startTour()}else showNews()}
