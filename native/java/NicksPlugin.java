@@ -1,6 +1,8 @@
 package com.arthurfranco.nicks;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Build;
 import android.view.DisplayCutout;
@@ -66,4 +68,33 @@ public class NicksPlugin extends Plugin {
             call.resolve(r);
         });
     }
+
+    // Login com Google: o Google não aceita login dentro do app, então abre no navegador (Chrome)
+    // e a página auth.html devolve para o app pelo endereço nicks://auth?...
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null) { call.reject("sem endereço"); return; }
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getActivity().startActivity(i);
+        call.resolve();
+    }
+
+    private void deliver(Intent intent) {
+        if (intent == null) return;
+        Uri d = intent.getData();
+        if (d != null && "nicks".equals(d.getScheme())) {
+            JSObject r = new JSObject();
+            r.put("url", d.toString());
+            notifyListeners("auth", r, true);
+            intent.setData(null);
+        }
+    }
+
+    @Override
+    public void load() { deliver(getActivity().getIntent()); }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) { super.handleOnNewIntent(intent); deliver(intent); }
 }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nicks · entrando</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#121016;color:#fff;font:600 17px/1.4 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+a{display:inline-block;margin-top:18px;background:#e2302a;color:#fff;padding:15px 26px;border-radius:16px;text-decoration:none;font-weight:800}
+img{width:96px;height:96px;border-radius:24px;display:block;margin:0 auto 18px}</style></head>
+<body><div><img src="icons/icon-192.png" alt=""><div id="m">Conectando ao Nicks…</div></div>
+<script>
+// Volta do login do Google. No app Android, devolve para o app; no navegador, para a página do Nicks.
+(function(){
+  var q=location.hash.slice(1)||location.search.slice(1),p=new URLSearchParams(q),st=p.get('state')||'';
+  if(st.charAt(0)==='a'){
+    var url='intent://auth?'+q+'#Intent;scheme=nicks;package=com.arthurfranco.nicks;end';
+    document.getElementById('m').innerHTML='Pronto!<br><a id="v" href="'+url+'">Voltar para o Nicks</a>';
+    location.href=url;
+  }else{
+    try{localStorage.setItem('nicks-auth-ret',JSON.stringify(q))}catch(e){}
+    location.replace('./');
+  }
+})();
+</script></body></html>

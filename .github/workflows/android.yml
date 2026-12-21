@@ -40,6 +40,9 @@ jobs:
           cp ../native/java/*.java android/app/src/main/java/com/arthurfranco/nicks/
           # trava na vertical
           sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          # volta do login com Google (nicks://auth)
+          sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="nicks"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:scheme="nicks"' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
       - name: Compilar o APK

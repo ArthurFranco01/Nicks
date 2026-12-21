@@ -170,6 +170,7 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 .hbPanel b.tl{margin-top:6px}
 .cv small{color:var(--mut);font-size:13px}
 .prog{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.35)}.prog i{display:block;height:100%;background:var(--yel)}
+.badge.cl{left:6px;right:auto;background:rgba(0,0,0,.6);color:#fff}
 .badge{position:absolute;top:6px;right:6px;background:var(--red);color:var(--on-red);font-weight:800;font-size:13px;border-radius:8px;padding:1px 8px}
 .empty{border:3px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mut)}
 .crumb{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
@@ -402,6 +403,14 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
     </style>
 
     <div class="cfgHero"><div><h2>Ajustes</h2><p>Deixe o Nicks do seu jeito</p></div><img src="img/nick-guia.png" alt=""></div>
+
+    <div class="grp">
+      <h3 class="gh">Sua conta</h3>
+      <div class="gcard">
+        <button class="srow" id="accRow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span class="rt"><b id="accT">Entrar com Google</b><small id="accS">Guarde suas HQs no seu Google Drive e leia em qualquer aparelho</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="srow" id="accOut" hidden><span class="ri"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></span><span class="rt"><b>Sair da conta</b><small>As HQs continuam neste aparelho</small></span></button>
+      </div>
+    </div>
 
     <div class="grp">
       <h3 class="gh">Seu progresso</h3>
@@ -841,7 +850,7 @@ const tx=(st,mode,fn)=>new Promise((res,rej)=>{const t=idb.transaction(st,mode),
 const DB={
   all:async st=>idb?(await tx(st,'readonly',s=>s.getAll()))||[]:[...mem[st].values()],
   get:async(st,id)=>idb?tx(st,'readonly',s=>s.get(id)):mem[st].get(id),
-  put:async(st,v)=>{if(idb){try{return await tx(st,'readwrite',s=>s.put(v))}catch(e){toast('Sem espaço para salvar no navegador.')}}else mem[st].set(v.id,v)},
+  put:async(st,v,keep)=>{if(st==='comics'&&!keep&&v.type!=='demo')v.mt=Date.now();if(idb){try{return await tx(st,'readwrite',s=>s.put(v))}catch(e){toast('Sem espaço para salvar no navegador.')}}else mem[st].set(v.id,v)},
   del:async(st,id)=>idb?tx(st,'readwrite',s=>s.delete(id)):mem[st].delete(id)
 };
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -992,7 +1001,7 @@ async function importFiles(files){
       const p=parseName(f.name),id=(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
       const c={id,type,title:p.title,series:p.series,num:p.num,pages:r.count,page:0,added:Date.now(),read:0,size:f.size,fname:f.name,cover:r.cover};
       row(k,'work',`${r.count} páginas · salvando…`,r.cover);
-      await DB.put('files',{id,blob:f});await DB.put('comics',c);comics.push(c);added.push(c);ok++;
+      await DB.put('files',{id,blob:f});await DB.put('comics',c);comics.push(c);added.push(c);ok++;syncSoon(2500);
       row(k,'ok',`${r.count} páginas · pronta`);
     }catch(e){console.error(f.name,e);fail++;row(k,'bad',/senha|encrypted/i.test(e?.message)?'protegida por senha':(e?.message||'erro desconhecido'))}
     doneN++;doneBytes+=f.size;upd();
@@ -1019,7 +1028,7 @@ addEventListener('drop',e=>{e.preventDefault();importFiles(e.dataTransfer.files)
 /* ---------- biblioteca ---------- */
 function card(c,inCol){
   return`<button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}">
-    <div class="img" style="background-image:url('${c.cover?esc(c.cover):''}')">${done(c)?'<span class="badge">Lida</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>
+    <div class="img" style="background-image:url('${c.cover?esc(c.cover):''}')">${done(c)?'<span class="badge">Lida</span>':''}${c.cloud?'<span class="badge cl" title="No Google Drive: baixa ao abrir">☁</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>
     <b>${esc(inCol&&c.num!=null?'#'+c.num+' · '+c.title.replace(/\s#\d+$/,''):c.title)}</b><small>${c.pages} pág.${c.read?' · '+pct(c)+'%':''}</small></button>`;
 }
 function render(){
@@ -1066,7 +1075,7 @@ function askDelCol(name,list){
 $('delCol').addEventListener('close',async()=>{
   if($('delCol').returnValue!=='ok'||!delTarget)return;
   const {name,list}=delTarget;delTarget=null;
-  for(const c of list){await DB.del('comics',c.id);await DB.del('files',c.id)}
+  markDeleted(list);for(const c of list){await DB.del('comics',c.id);await DB.del('files',c.id)}
   const ids=new Set(list.map(c=>c.id));comics=comics.filter(c=>!ids.has(c.id));
   view.col=null;render();toast(`Coleção “${name}” excluída.`);
 });
@@ -1100,7 +1109,7 @@ function homeHTML(h,reading,cols,q){
   if(h==='e'){
     const chev='<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
     let st='';
-    try{const D=statData(),wk=Object.entries(LOG).filter(([k])=>k>=dk(Date.now()-6*864e5)),wp=wk.reduce((a,[,o])=>a+(o.p||0),0),ws=wk.reduce((a,[,o])=>a+(o.s||0),0);
+    try{const D=statData(),wk=Object.entries(logAll()).filter(([k])=>k>=dk(Date.now()-6*864e5)),wp=wk.reduce((a,[,o])=>a+(o.p||0),0),ws=wk.reduce((a,[,o])=>a+(o.s||0),0);
       const tl=(cl,v,l,ic)=>`<button class="tile ${cl}${String(v).length>4?' lg':''}" data-stats><svg viewBox="0 0 24 24" aria-hidden="true">${SV[ic]}</svg><b>${v}</b><small>${l}</small></button>`;
       st=`<div><div class="heH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 6-6"/></svg><h2>Estatísticas</h2><button data-stats>Ver tudo${chev}</button></div>
       <div class="heStats">${tl('t6',D.streak,D.streak===1?'Dia seguido':'Dias seguidos','fire')}${tl('t4',wp,'Páginas na semana','pg')}${tl('t5',tempo(ws),'Tempo na semana','tm')}</div></div>`}catch(e){}
@@ -1158,7 +1167,7 @@ $('eform').addEventListener('submit',async e=>{
 });
 $('eDel').onclick=async()=>{
   if(!editing)return;const c=editing;$('edit').close();
-  await DB.del('comics',c.id);await DB.del('files',c.id);comics=comics.filter(x=>x!==c);render();toast(`“${c.title}” excluída`);
+  markDeleted([c]);await DB.del('comics',c.id);await DB.del('files',c.id);comics=comics.filter(x=>x!==c);render();toast(`“${c.title}” excluída`);
 };
 
 /* ---------- busca de fontes ---------- */
@@ -1241,6 +1250,7 @@ function applyS(rebuild){
 }
 async function openReader(id){
   cur=comics.find(c=>c.id===id);if(!cur)return;if(cur.noCont){cur.noCont=false;DB.put('comics',cur)}
+  if(!(await ensureLocal(cur))){cur=null;return}
   $('busy').classList.add('on');$('busyMsg').textContent='Abrindo…';
   try{src=await sourceFor(cur)}catch(e){$('busy').classList.remove('on');return toast('Não foi possível abrir esta HQ.')}
   $('busy').classList.remove('on');
@@ -1274,6 +1284,7 @@ function markSeen(i){if(!cur||!src)return;const s=seenOf(cur,src.count);if(s[i]!
 function trackPg(){if(!sess)return;sess.lastAct=Date.now();if(sess.pend===idx)return;
   clearTimeout(seenT);const i=idx,c=cur;sess.pend=i;seenT=setTimeout(()=>{if(sess&&cur===c&&idx===i)markSeen(i)},1200)}
 function closeReader(fromPop){
+  syncSoon(2000);
   if(fromPop!==true&&history.state?.r){try{history.back();return}catch(e){}}
   if(cur&&sess&&cur.finished&&!sess.justDone&&src&&idx<src.count-1){
     const quick=Date.now()-sess.open<15000&&sess.turned<=3;
@@ -1308,7 +1319,7 @@ function setIdx(i,fromScroll){const o=idx;idx=Math.max(0,Math.min(src.count-1,i)
 let sT=null;
 function save(){
   if(cur&&src&&idx>=src.count-1&&!cur.finished){cur.finished=true;cur.finishedAt=Date.now();if(sess)sess.justDone=true;logFin(cur)}
-  clearTimeout(sT);sT=setTimeout(()=>{if(!cur)return;cur.page=idx;cur.read=Date.now();DB.put('comics',cur)},400)}
+  clearTimeout(sT);sT=setTimeout(()=>{if(!cur)return;cur.page=idx;cur.read=Date.now();DB.put('comics',cur);syncSoon(60000)},400)}
 function updUI(){trackPg();$('slider').value=idx+1;$('pg').textContent=`${idx+1} / ${src.count}`}
 // passar de página (toque na borda, deslize, balões, teclado): a página vira com o efeito de folhear
 function go(d){
@@ -2146,7 +2157,7 @@ const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','de
 function statData(){
   const real=comics.filter(c=>c.type!=='demo');
   const fin=Object.assign({},FIN);for(const c of real)if(done(c)&&c.finishedAt&&!fin[c.id])fin[c.id]=c.finishedAt;
-  const act=new Set(Object.entries(LOG).filter(([,o])=>o.p>0||o.s>=60).map(([d])=>d));
+  const act=new Set(Object.entries(logAll()).filter(([,o])=>o.p>0||o.s>=60).map(([d])=>d));
   for(const c of real)if(c.read)act.add(dk(c.read));
   for(const t of Object.values(fin))act.add(dk(t));
   const finDay={};for(const t of Object.values(fin)){const k=dk(t);finDay[k]=(finDay[k]||0)+1}
@@ -2154,14 +2165,14 @@ function statData(){
   while(act.has(dk(d))){streak++;d.setDate(d.getDate()-1)}
   const ds=[...act].sort();let best=0,run=0,prev=null;
   for(const k of ds){const t=new Date(k+'T12:00');run=prev&&Math.round((t-prev)/864e5)===1?run+1:1;best=Math.max(best,run);prev=t}
-  const pages=Object.values(LOG).reduce((s,o)=>s+(o.p||0),0),secs=Object.values(LOG).reduce((s,o)=>s+(o.s||0),0);
+  const pages=Object.values(logAll()).reduce((s,o)=>s+(o.p||0),0),secs=Object.values(logAll()).reduce((s,o)=>s+(o.s||0),0);
   return{real,fin,act,finDay,streak,best:Math.max(best,streak),pages,secs,
     done:real.filter(done).length,going:real.filter(c=>c.read&&!done(c)).length};
 }
 const tempo=s=>{const m=Math.round(s/60);if(m<60)return m+'m';const h=Math.floor(m/60);return h+'h'+(m%60?' '+(m%60)+'m':'')};
 function statBanner(){
   const D=statData();if(!D.real.length)return'';
-  const w=Object.entries(LOG).filter(([k])=>k>=dk(Date.now()-6*864e5)).reduce((s,[,o])=>s+(o.p||0),0);
+  const w=Object.entries(logAll()).filter(([k])=>k>=dk(Date.now()-6*864e5)).reduce((s,[,o])=>s+(o.p||0),0);
   return`<button class="stBan" id="statOpen"><span class="fl" aria-hidden="true">${D.streak?'🔥':'📊'}</span><span><b>${D.streak?`${D.streak} ${D.streak===1?'dia seguido':'dias seguidos'} lendo!`:'Suas estatísticas de leitura'}</b><small>${w} ${w===1?'página':'páginas'} na semana · ver tudo</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
 }
 const SV={
@@ -2188,15 +2199,15 @@ function renderStats(){
   // calendário
   const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate();
   let cal=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(first);
-  for(let i=1;i<=nd;i++){const k=dk(new Date(y,m,i)),o=LOG[k],on=D.act.has(k),p=o?.p||0;
+  for(let i=1;i<=nd;i++){const k=dk(new Date(y,m,i)),o=logAll()[k],on=D.act.has(k),p=o?.p||0;
     cal+=`<button data-d="${k}" class="${on?'on':''}${k===dk()?' today':''}${k===calSel?' sel':''}${k>dk()?' fut':''}" aria-label="${i} de ${MES[m]}${on?', dia de leitura':''}">${i}${on?`<i>${p||'✓'}</i>`:''}</button>`}
   const isNow=y===now.getFullYear()&&m===now.getMonth();
   let det='Toque em um dia para ver os detalhes.';
-  if(calSel){const o=LOG[calSel]||{},dt=new Date(calSel+'T12:00'),f=D.finDay[calSel]||0;
+  if(calSel){const o=logAll()[calSel]||{},dt=new Date(calSel+'T12:00'),f=D.finDay[calSel]||0;
     det=D.act.has(calSel)?`<b>${dt.getDate()} de ${MES[dt.getMonth()]}:</b> ${o.p||0} ${o.p===1?'página':'páginas'} · ${tempo(o.s||0)} de leitura${f?` · ${f} ${f===1?'HQ terminada':'HQs terminadas'} 🏆`:''}`:`<b>${dt.getDate()} de ${MES[dt.getMonth()]}:</b> nenhuma leitura neste dia.`}
   // 30 dias
   const days=[...Array(30)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-29+i);return d});
-  const pv=days.map(d=>LOG[dk(d)]?.p||0),mx=Math.max(1,...pv),p30=pv.reduce((a,b)=>a+b,0);
+  const pv=days.map(d=>logAll()[dk(d)]?.p||0),mx=Math.max(1,...pv),p30=pv.reduce((a,b)=>a+b,0);
   const bars=pv.map((v,i)=>`<i class="${i===29?'td':''}" title="${days[i].getDate()}/${days[i].getMonth()+1}: ${v} pág."><u style="height:${v?Math.max(6,v/mx*100):0}%"></u></i>`).join('');
   const bx=days.map((d,i)=>`<span>${i%5===0||i===29?d.getDate():''}</span>`).join('');
   // 6 meses
@@ -2339,9 +2350,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 62';
+const APP_VERSION='versão 63';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:63,novo:['Entrar com Google: suas HQs ficam numa pasta Nicks no seu Google Drive e aparecem em todos os aparelhos em que você entrar, com o progresso, as coleções, as estatísticas e o aprendizado dos balões. HQs que estão só no Drive mostram uma nuvem e são baixadas ao abrir.']},
  {v:62,fix:['Tirado o clarão branco que aparecia ao tocar na borda para passar de página.']},
  {v:61,novo:['Ao passar de página tocando na borda, deslizando ou avançando nos balões, a página vira com o efeito de folhear. Dá para desligar em Ajustes, na opção de animações.']},
  {v:60,fix:['Os nomes das HQs voltaram a aparecer nas coleções em todos os estilos de tela inicial, e o estilo “Capa em destaque” mostra o nome de cada coleção.']},
@@ -2463,6 +2475,169 @@ $('tNext').onclick=()=>{if(++tStep>=TOUR.length)return endTour();tourShow()};
 $('tSkip').onclick=endTour;
 $('tourBtn').onclick=()=>{document.querySelector('.dock [data-tab=lib]').click();setTimeout(startTour,350)};
 addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()});
+/* ================= Conta Google e sincronização pelo Google Drive =================
+   As HQs ficam numa pasta "Nicks" no Google Drive da própria pessoa (permissão drive.file:
+   o app só enxerga o que ele mesmo criou). Progresso, coleções, estatísticas e aprendizado
+   vão num arquivo leve "nicks-dados.json"; as capas em "nicks-capas.json". */
+const GCLIENT='';   // ID do cliente OAuth do Google Cloud (preencher)
+const GSCOPE='https://www.googleapis.com/auth/drive.file email';
+const GREDIR=location.origin+location.pathname.replace(/[^/]*$/,'')+'auth.html';
+const IS_APK=!!window.Capacitor?.isNativePlatform?.();
+const DEV=ls.get('nicks-dev',null)||(()=>{const d=Math.random().toString(36).slice(2,10);ls.set('nicks-dev',d);return d})();
+const AUTH=ls.get('nicks-auth',{}),DEL=ls.get('nicks-del',{}),DELQ=ls.get('nicks-delq',[]),SY={busy:false,again:false,last:ls.get('nicks-sync-last',0),msg:'',err:''};
+const tokOk=()=>!!(AUTH.tok&&Date.now()<AUTH.exp);
+const saveAuth=()=>ls.set('nicks-auth',AUTH);
+function gSignIn(silent){
+  if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');
+  const st=(IS_APK?'a':'w')+Math.random().toString(36).slice(2);ls.set('nicks-auth-st',st);
+  const q=new URLSearchParams({client_id:GCLIENT,redirect_uri:GREDIR,response_type:'token',scope:GSCOPE,state:st,include_granted_scopes:'true',prompt:silent?'none':'select_account'});
+  if(AUTH.email)q.set('login_hint',AUTH.email);
+  const url='https://accounts.google.com/o/oauth2/v2/auth?'+q;
+  if(IS_APK){const N=window.Capacitor?.Plugins?.Nicks;if(N?.openUrl)return N.openUrl({url});return toast('Atualize o app Android para entrar com Google.')}
+  location.href=url;
+}
+async function gAuthDone(qs){
+  const p=new URLSearchParams(qs),st=p.get('state');
+  if(!st||st!==ls.get('nicks-auth-st',''))return;
+  ls.set('nicks-auth-st','');
+  if(p.get('error')){if(p.get('error')!=='access_denied'||!AUTH.email)toast('Não foi possível entrar com Google.');accInfo();return}
+  AUTH.tok=p.get('access_token');AUTH.exp=Date.now()+(+p.get('expires_in')||3600)*1000-60000;saveAuth();
+  try{const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+AUTH.tok}})).json();if(u.email){AUTH.email=u.email;saveAuth()}}catch(e){}
+  toast(`Conectado como ${AUTH.email||'sua conta Google'}.`);accInfo();syncNow();
+}
+function gSignOut(){for(const k of Object.keys(AUTH))delete AUTH[k];saveAuth();ls.set('nicks-gfolder','');accInfo();toast('Você saiu da conta. As HQs continuam neste aparelho.')}
+async function gf(url,opt={}){
+  if(!tokOk())throw new Error('auth');
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+AUTH.tok}});
+  if(r.status===401){AUTH.exp=0;saveAuth();throw new Error('auth')}
+  if(!r.ok)throw new Error('drive '+r.status);
+  return r;
+}
+const GD='https://www.googleapis.com/drive/v3/files',GU='https://www.googleapis.com/upload/drive/v3/files';
+async function gFolder(){
+  let id=ls.get('nicks-gfolder','');if(id)return id;
+  const q=encodeURIComponent("mimeType='application/vnd.google-apps.folder' and name='Nicks' and trashed=false");
+  const r=await (await gf(`${GD}?q=${q}&fields=files(id)&spaces=drive`)).json();
+  id=r.files?.[0]?.id;
+  if(!id)id=(await (await gf(GD+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Nicks',mimeType:'application/vnd.google-apps.folder'})})).json()).id;
+  ls.set('nicks-gfolder',id);return id;
+}
+async function gFind(name,folder){
+  const q=encodeURIComponent(`name='${name}' and '${folder}' in parents and trashed=false`);
+  return (await (await gf(`${GD}?q=${q}&fields=files(id)&spaces=drive`)).json()).files?.[0]?.id||null;
+}
+async function gReadJSON(name,folder){const id=await gFind(name,folder);if(!id)return{id:null,data:null};
+  try{return{id,data:await (await gf(`${GD}/${id}?alt=media`)).json()}}catch(e){if(e.message==='auth')throw e;return{id,data:null}}}
+async function gWriteJSON(name,folder,id,data){
+  const body=JSON.stringify(data);
+  if(id)return gf(`${GU}/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
+  const b='nicks'+Date.now(),meta=JSON.stringify({name,parents:[folder],mimeType:'application/json'});
+  return gf(`${GU}?uploadType=multipart`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:`--${b}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
+}
+function gXhr(method,url,body,onp,blob){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open(method,url);x.setRequestHeader('Authorization','Bearer '+AUTH.tok);if(blob)x.responseType='blob';
+  (blob?x:x.upload).onprogress=e=>{if(e.lengthComputable&&onp)onp(e.loaded/e.total)};
+  x.onload=()=>x.status===401?(AUTH.exp=0,saveAuth(),no(new Error('auth'))):x.status<300?ok(x.response):no(new Error('drive '+x.status));x.onerror=()=>no(new Error('rede'));x.send(body||null)})}
+async function gUpload(c,blob,folder,onp){
+  const ext=c.type==='pdf'?'.pdf':c.type==='rar'?'.cbr':'.cbz';
+  const r=await gf(`${GU}?uploadType=resumable&fields=id`,{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify({name:c.title.replace(/[\\/:*?"<>|]/g,' ')+ext,parents:[folder],appProperties:{nid:c.id}})});
+  const loc=r.headers.get('Location');if(!loc)throw new Error('drive sem endereço de envio');
+  const res=await gXhr('PUT',loc,blob,onp);return JSON.parse(res).id;
+}
+const gDownload=(fid,onp)=>gXhr('GET',`${GD}/${fid}?alt=media`,null,onp,true);
+const SYNC_SKIP=new Set(['cover','cloud']);
+const cMeta=c=>{const o={};for(const k in c)if(!SYNC_SKIP.has(k))o[k]=c[k];return o};
+function mergeBL(R){for(const k in R||{}){const P=BL[k]||(BL[k]={pos:[],neg:[]}),Q=R[k];
+  for(const a of ['pos','neg'])for(const g of Q[a]||[])if(!P[a].some(x=>fsame(x,g)))P[a].push(g);
+  P.pos=P.pos.slice(-60);P.neg=P.neg.slice(-60)}}
+async function syncNow(manual){
+  if(!AUTH.email||!GCLIENT)return;
+  if(!tokOk()){SY.err='auth';accInfo();if(manual)gSignIn(false);return}
+  if(SY.busy){SY.again=true;return}
+  SY.busy=true;SY.err='';SY.msg='Sincronizando…';accInfo();
+  try{
+    const folder=await gFolder();
+    const {id:did,data:R0}=await gReadJSON('nicks-dados.json',folder),R=R0||{};
+    // 1) apagadas em algum aparelho
+    for(const [id,t] of Object.entries(R.del||{}))if(!DEL[id]||DEL[id]<t)DEL[id]=t;
+    for(const c of comics.slice())if(DEL[c.id]&&DEL[c.id]>=(c.mt||0)){await DB.del('comics',c.id);await DB.del('files',c.id);comics=comics.filter(x=>x!==c)}
+    // 2) HQs e progresso: vale a versão mais recente de cada uma
+    const novas=[];
+    for(const rc of R.comics||[]){if(DEL[rc.id]&&DEL[rc.id]>=(rc.mt||0))continue;
+      const lc=comics.find(c=>c.id===rc.id);
+      if(!lc){const c={...rc,cloud:true};comics.push(c);novas.push(c);await DB.put('comics',c,true)}
+      else if((rc.mt||0)>(lc.mt||0)){for(const k in rc)lc[k]=rc[k];await DB.put('comics',lc,true)}
+      else if(!lc.fid&&rc.fid){lc.fid=rc.fid;await DB.put('comics',lc,true)}}
+    for(const [k,v] of Object.entries(R.fin||{}))if(!(k in FIN))FIN[k]=v;ls.set('nicks-fin',FIN);
+    for(const [k,v] of Object.entries(R.ord||{}))if(!(k in ORD))ORD[k]=v;ls.set('nicks-ord',ORD);
+    mergeBL(R.bl);ls.set('nicks-blearn',BL);blVer++;
+    const seen=new Set(BCUR.map(c=>c.t+':'+c.c+':'+c.p));for(const c of R.bcur||[])if(!seen.has(c.t+':'+c.c+':'+c.p))BCUR.push(c);BCUR.sort((a,b)=>a.t-b.t);ls.set('nicks-bcur',BCUR);
+    for(const [k,v] of Object.entries(R.bzpg||{}))if(!(k in BZPG))BZPG[k]=v;ls.set('nicks-bzpg2',BZPG);
+    const RL={...(R.logs||{})};delete RL[DEV];ls.set('nicks-rlogs',RL);logAllV++;
+    render();renderCont();
+    // 3) apagar do Drive o que foi excluído aqui
+    while(DELQ.length){const f=DELQ[0];try{await gf(`${GD}/${f}`,{method:'DELETE'})}catch(e){if(e.message==='auth')throw e}DELQ.shift();ls.set('nicks-delq',DELQ)}
+    // 4) enviar as HQs novas deste aparelho
+    const env=comics.filter(c=>c.type!=='demo'&&!c.fid&&!c.cloud);let i=0;
+    for(const c of env){i++;const f=await DB.get('files',c.id);if(!f)continue;
+      SY.msg=`Enviando ${i} de ${env.length}: ${c.title}`;accInfo();
+      c.fid=await gUpload(c,f.blob,folder,p=>{SY.msg=`Enviando ${i} de ${env.length} · ${Math.round(p*100)}%`;accInfo()});
+      await DB.put('comics',c)}
+    // 5) capas
+    const capIds=new Set(ls.get('nicks-capas-ids',[]));
+    const falta=comics.filter(c=>c.fid&&!c.cover),sobe=comics.filter(c=>c.fid&&c.cover&&!capIds.has(c.id));
+    if(falta.length||sobe.length){const {id:cid,data:C0}=await gReadJSON('nicks-capas.json',folder),C=C0||{};
+      for(const c of falta)if(C[c.id]){c.cover=C[c.id];await DB.put('comics',c,true)}
+      let mud=false;for(const c of sobe)if(C[c.id]!==c.cover){C[c.id]=c.cover;mud=true}
+      for(const k of Object.keys(C))if(!comics.some(c=>c.id===k)&&DEL[k]){delete C[k];mud=true}
+      if(mud)await gWriteJSON('nicks-capas.json',folder,cid,C);
+      ls.set('nicks-capas-ids',Object.keys(C));if(falta.length)render()}
+    // 6) gravar o estado combinado
+    const out={v:1,t:Date.now(),comics:comics.filter(c=>c.type!=='demo'&&c.fid).map(cMeta),del:DEL,fin:FIN,ord:ORD,bl:BL,bcur:BCUR.slice(-400),bzpg:BZPG,logs:{...(R.logs||{}),[DEV]:LOG}};
+    for(const [k,t] of Object.entries(DEL))if(Date.now()-t>90*864e5)delete DEL[k];
+    ls.set('nicks-del',DEL);
+    await gWriteJSON('nicks-dados.json',folder,did,out);
+    SY.last=Date.now();ls.set('nicks-sync-last',SY.last);SY.msg='';
+    if(novas.length)toast(`${novas.length} ${novas.length===1?'HQ nova chegou':'HQs novas chegaram'} do Google Drive.`);
+  }catch(e){SY.msg='';SY.err=e.message==='auth'?'auth':'erro';if(e.message.startsWith('drive 404'))ls.set('nicks-gfolder','')}
+  SY.busy=false;accInfo();render();
+  if(SY.again){SY.again=false;setTimeout(syncNow,500)}
+}
+let syT=null;
+function syncSoon(ms=4000){if(!AUTH.email||!GCLIENT)return;clearTimeout(syT);syT=setTimeout(()=>{if(tokOk())syncNow()},ms)}
+// HQ excluída: some de todos os aparelhos
+function markDeleted(list){let any=false;for(const c of list){if(c.type==='demo')continue;DEL[c.id]=Date.now();if(c.fid)DELQ.push(c.fid);any=true}
+  if(any){ls.set('nicks-del',DEL);ls.set('nicks-delq',DELQ);syncSoon(1500)}}
+// abrir uma HQ que está só no Drive: baixa primeiro
+async function ensureLocal(c){
+  if(c.type==='demo'||await DB.get('files',c.id))return true;
+  if(!c.fid){toast('O arquivo desta HQ não está neste aparelho.');return false}
+  if(!tokOk()){toast('Entre de novo na conta Google para baixar esta HQ.','Entrar',()=>gSignIn(false));return false}
+  $('busy').classList.add('on');$('busyMsg').textContent='Baixando do Google Drive…';
+  try{const blob=await gDownload(c.fid,p=>{$('busyMsg').textContent=`Baixando do Google Drive… ${Math.round(p*100)}%`});
+    await DB.put('files',{id:c.id,blob});c.cloud=false;await DB.put('comics',c,true);return true}
+  catch(e){toast(e.message==='auth'?'A conta Google desconectou. Entre de novo para baixar.':'Não foi possível baixar esta HQ agora.');return false}
+  finally{$('busy').classList.remove('on')}
+}
+// estatísticas somadas de todos os aparelhos
+let logAllV=0,logAllC=null,logAllK='';
+function logAll(){const RL=ls.get('nicks-rlogs',{}),devs=Object.keys(RL);if(!devs.length)return LOG;
+  const key=logAllV+':'+JSON.stringify(LOG).length;if(logAllC&&logAllK===key)return logAllC;
+  const o={};for(const L of [LOG,...devs.map(d=>RL[d])])for(const [d,v] of Object.entries(L||{})){const t=o[d]||(o[d]={});for(const [k,n] of Object.entries(v))t[k]=(t[k]||0)+(+n||0)}
+  logAllC=o;logAllK=key;return o}
+function accInfo(){const T=$('accT'),Sx=$('accS');if(!T)return;$('accOut').hidden=!AUTH.email;
+  if(!GCLIENT){T.textContent='Conta Google';Sx.textContent='Login ainda não configurado';return}
+  if(!AUTH.email){T.textContent='Entrar com Google';Sx.textContent='Guarde suas HQs no seu Google Drive e leia em qualquer aparelho';return}
+  T.textContent=AUTH.email;
+  Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!tokOk()?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · toque para sincronizar agora`:'Toque para sincronizar'}
+$('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!tokOk())return gSignIn(false);syncNow(true)};
+$('accOut').onclick=gSignOut;
+// volta do login
+{const r=ls.get('nicks-auth-ret','');if(r){ls.set('nicks-auth-ret','');gAuthDone(r)}}
+if(IS_APK){try{window.Capacitor.Plugins.Nicks.addListener('auth',e=>{const u=String(e.url||''),i=u.indexOf('?');if(i>=0)gAuthDone(u.slice(i+1))})}catch(e){}}
+accInfo();
+addEventListener('visibilitychange',()=>{if(document.hidden&&tokOk())syncSoon(200)});
+setTimeout(()=>{if(AUTH.email&&tokOk())syncNow()},2500);
+
 const splashT=performance.now();
 function afterSplash(){if(!ls.get('gib-tour',0)){ls.set('nicks-seenver',verN(APP_VERSION));startTour()}else showNews()}
 const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();afterSplash()},400)},Math.max(0,4100-(performance.now()-splashT)));
