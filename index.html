@@ -548,6 +548,7 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 <style>
 dialog{border:3px solid #16131b;border-radius:16px;background:var(--bg);color:var(--ink);padding:20px;width:min(460px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+#codeDlg{padding:20px}#codeDlg h2{margin:0 0 8px}.codeSteps{margin:0 0 14px;padding-left:20px;display:grid;gap:6px;line-height:1.4}
 #novas{padding:0;max-height:84vh;overflow:hidden}
 #novas[open]{display:flex;flex-direction:column}
 #novas .nwH{position:relative;display:flex;align-items:center;gap:12px;padding:16px 52px 14px 16px;background:var(--red);color:#fff}
@@ -591,6 +592,13 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
     <p style="color:#e2302a;font-weight:800">Essa ação não pode ser desfeita.</p>
     <div class="dact"><button value="cancel" class="ghost" autofocus>Cancelar</button><button value="ok" class="btn" id="dcOk">Sim, excluir tudo</button></div>
   </form>
+</dialog>
+<dialog id="codeDlg" aria-labelledby="codeT">
+  <h2 id="codeT">Entrar com Google</h2>
+  <ol class="codeSteps"><li>Toque em <b>Abrir o Google</b>. Ele abre no Chrome.</li><li>Entre com a sua conta e toque em <b>Copiar código</b>.</li><li>Volte para o Nicks, cole o código aqui e toque em <b>Entrar</b>.</li></ol>
+  <button class="btn" id="codeGo" style="width:100%;justify-content:center">Abrir o Google</button>
+  <textarea id="codeIn" rows="3" placeholder="Cole o código aqui" aria-label="Código de login" style="width:100%;margin-top:12px;box-sizing:border-box;border-radius:12px;padding:10px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);border:1px solid var(--line)"></textarea>
+  <div style="display:flex;gap:10px;margin-top:12px"><button class="btn ghost" id="codeNo" style="flex:1;justify-content:center;color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 8%,transparent)!important">Cancelar</button><button class="btn" id="codeOk" style="flex:1;justify-content:center">Entrar</button></div>
 </dialog>
 <dialog id="novas" aria-labelledby="nwT">
   <div class="nwH"><img src="img/nick-campeao.png" alt=""><div><small>Atualização</small><h2 id="nwT"></h2></div>
@@ -2350,9 +2358,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 64';
+const APP_VERSION='versão 65';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:65,novo:['No app Android antigo, dá para entrar com Google colando um código, para guardar tudo no Drive antes de trocar de APK.']},
  {v:64,novo:['Login com Google liberado: em Ajustes → Sua conta, toque em Entrar com Google.']},
  {v:63,novo:['Entrar com Google: suas HQs ficam numa pasta Nicks no seu Google Drive e aparecem em todos os aparelhos em que você entrar, com o progresso, as coleções, as estatísticas e o aprendizado dos balões. HQs que estão só no Drive mostram uma nuvem e são baixadas ao abrir.']},
  {v:62,fix:['Tirado o clarão branco que aparecia ao tocar na borda para passar de página.']},
@@ -2490,15 +2499,17 @@ const tokOk=()=>!!(AUTH.tok&&Date.now()<AUTH.exp);
 const saveAuth=()=>ls.set('nicks-auth',AUTH);
 function gSignIn(silent){
   if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');
-  const st=(IS_APK?'a':'w')+Math.random().toString(36).slice(2);ls.set('nicks-auth-st',st);
+  const N=window.Capacitor?.Plugins?.Nicks,old=IS_APK&&!N?.openUrl;   // app Android antigo: não recebe a volta do login, usa código colado
+  const st=(old?'c':IS_APK?'a':'w')+Math.random().toString(36).slice(2);ls.set('nicks-auth-st',st);
   const q=new URLSearchParams({client_id:GCLIENT,redirect_uri:GREDIR,response_type:'token',scope:GSCOPE,state:st,include_granted_scopes:'true',prompt:silent?'none':'select_account'});
   if(AUTH.email)q.set('login_hint',AUTH.email);
   const url='https://accounts.google.com/o/oauth2/v2/auth?'+q;
-  if(IS_APK){const N=window.Capacitor?.Plugins?.Nicks;if(N?.openUrl)return N.openUrl({url});return toast('Atualize o app Android para entrar com Google.')}
+  if(old){$('codeIn').value='';$('codeGo').onclick=()=>{location.href=url};$('codeDlg').showModal();return}
+  if(IS_APK)return N.openUrl({url});
   location.href=url;
 }
 async function gAuthDone(qs){
-  const p=new URLSearchParams(qs),st=p.get('state');
+  const p=new URLSearchParams(String(qs).trim().replace(/^[#?]/,'')),st=p.get('state');
   if(!st||st!==ls.get('nicks-auth-st',''))return;
   ls.set('nicks-auth-st','');
   if(p.get('error')){if(p.get('error')!=='access_denied'||!AUTH.email)toast('Não foi possível entrar com Google.');accInfo();return}
@@ -2629,9 +2640,12 @@ function accInfo(){const T=$('accT'),Sx=$('accS');if(!T)return;$('accOut').hidde
   if(!GCLIENT){T.textContent='Conta Google';Sx.textContent='Login ainda não configurado';return}
   if(!AUTH.email){T.textContent='Entrar com Google';Sx.textContent='Guarde suas HQs no seu Google Drive e leia em qualquer aparelho';return}
   T.textContent=AUTH.email;
-  Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!tokOk()?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · toque para sincronizar agora`:'Toque para sincronizar'}
+  Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!tokOk()?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive`:'Toque para sincronizar'}
 $('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!tokOk())return gSignIn(false);syncNow(true)};
 $('accOut').onclick=gSignOut;
+$('codeOk').onclick=()=>{const v=$('codeIn').value.trim();if(!v)return $('codeIn').focus();$('codeDlg').close();
+  if(!v.includes('access_token='))return toast('Esse código não parece certo. Copie de novo na página do Nicks no Chrome.');gAuthDone(v)};
+$('codeNo').onclick=()=>$('codeDlg').close();
 // volta do login
 {const r=ls.get('nicks-auth-ret','');if(r){ls.set('nicks-auth-ret','');gAuthDone(r)}}
 if(IS_APK){try{window.Capacitor.Plugins.Nicks.addListener('auth',e=>{const u=String(e.url||''),i=u.indexOf('?');if(i>=0)gAuthDone(u.slice(i+1))})}catch(e){}}
