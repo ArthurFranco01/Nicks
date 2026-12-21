@@ -1,5 +1,5 @@
 // Nicks: guarda o app e as bibliotecas para funcionar offline.
-const CACHE = 'nicks-v67';
+const CACHE = 'nicks-v68';
 const SHELL = ['./', './index.html', './icons/icon-96.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-any-192.png', './icons/icon-any-512.png', './img/nick-voando.png', './img/nick-detetive.png', './img/nick-guia.png', './img/nick-campeao.png', './img/home-e.png'];
 
 self.addEventListener('install', e => {
@@ -18,6 +18,8 @@ self.addEventListener('fetch', e => {
   // Pedidos sem cache (como a checagem de atualização) vão direto para a rede.
   if (req.cache === 'no-store') return;
   // Páginas: tenta a rede primeiro (pega atualizações), cai no cache offline.
+  // A página de volta do login (auth.html) precisa rodar ela mesma, nunca a estante.
+  if (req.mode === 'navigate' && /\/auth\.html$/.test(new URL(req.url).pathname)) return;
   if (req.mode === 'navigate') {
     // O parâmetro na URL fura o cache da CDN do GitHub, para sempre pegar a versão mais nova.
     const fresh = new URL('./index.html?_=' + Date.now(), self.location);

@@ -548,6 +548,10 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 <style>
 dialog{border:3px solid #16131b;border-radius:16px;background:var(--bg);color:var(--ink);padding:20px;width:min(460px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+#authBack{position:fixed;inset:0;z-index:2147483000;background:#121016;color:#fff;display:grid;place-items:center;padding:24px;text-align:center;font-weight:700}
+#authBack>div{max-width:360px;display:grid;gap:14px;justify-items:center}#authBack img{border-radius:24px}#authBack p{margin:0;line-height:1.4}
+#authBack .ab1,#authBack .ab2{display:block;width:100%;padding:15px;border-radius:16px;font:inherit;font-weight:800;text-decoration:none;border:0;color:#fff;background:#e2302a}
+#authBack .ab1+.ab2{background:#2b2733}#authBack .ab3{font-size:14px;opacity:.75}#authBack textarea{width:100%;height:64px;border-radius:12px;font-size:11px;box-sizing:border-box}
 #codeDlg{padding:20px}#codeDlg h2{margin:0 0 8px}.codeSteps{margin:0 0 14px;padding-left:20px;display:grid;gap:6px;line-height:1.4}
 #novas{padding:0;max-height:84vh;overflow:hidden}
 #novas[open]{display:flex;flex-direction:column}
@@ -2358,9 +2362,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 67';
+const APP_VERSION='versão 68';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:68,fix:['Login com Google no app Android: a página com o código para copiar agora aparece mesmo quando o Nicks já foi usado no Chrome.']},
  {v:67,fix:['Login com Google no app Android: o app agora sempre se reconhece e mostra a caixa para colar o código do Chrome.']},
  {v:66,fix:['Login com Google no app Android: se o Chrome não voltar sozinho para o Nicks, a página mostra um código para copiar e colar no app.']},
  {v:65,novo:['No app Android antigo, dá para entrar com Google colando um código, para guardar tudo no Drive antes de trocar de APK.']},
@@ -2654,6 +2659,18 @@ $('codeOk').onclick=()=>{const v=$('codeIn').value.trim();if(!v)return $('codeIn
 $('codeNo').onclick=()=>$('codeDlg').close();
 // volta do login
 {const r=ls.get('nicks-auth-ret','');if(r){ls.set('nicks-auth-ret','');gAuthDone(r)}}
+// o Google devolveu o login direto para cá (no Chrome, o Nicks salvo abre no lugar de auth.html)
+{const h=location.hash.slice(1);if(h.includes('access_token=')&&h.includes('state=')){history.replaceState(null,'',location.pathname);
+  const st=new URLSearchParams(h).get('state')||'';
+  if(st[0]==='w')gAuthDone(h);
+  else{const url='intent://auth?'+h+'#Intent;scheme=nicks;package=com.arthurfranco.nicks;end',d=document.createElement('div');
+    d.id='authBack';d.innerHTML=`<div><img src="icons/icon-192.png" alt="" width="96" height="96"><p>Entrou! Agora leve o login para o app Nicks.</p>
+      ${st[0]==='a'?`<a class="ab1" href="${url}">Voltar para o Nicks</a>`:''}<button class="ab2" id="abCopy">Copiar código</button>
+      <p class="ab3">Depois de copiar, volte para o app Nicks e cole o código na caixa “Entrar com Google”.</p><textarea readonly id="abTx" aria-label="Código de login"></textarea></div>`;
+    document.body.appendChild(d);$('abTx').value=h;
+    $('abCopy').onclick=()=>{const ok=()=>{$('abCopy').textContent='Código copiado! Volte para o app Nicks'};
+      navigator.clipboard?.writeText(h).then(ok,()=>{$('abTx').select();document.execCommand('copy');ok()})||($('abTx').select(),document.execCommand('copy'),ok())};
+    if(st[0]==='a')setTimeout(()=>{location.href=url},300)}}}
 if(isApk()){try{window.Capacitor.Plugins.Nicks.addListener('auth',e=>{const u=String(e.url||''),i=u.indexOf('?');if(i>=0)gAuthDone(u.slice(i+1))})}catch(e){}}
 accInfo();
 addEventListener('visibilitychange',()=>{if(document.hidden&&tokOk())syncSoon(200)});
