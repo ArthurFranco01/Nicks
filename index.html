@@ -879,8 +879,10 @@ const DB={
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- preferências ---------- */
-const DEF={bal:true,fullOn:true,mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true};
+const DEF={bal:true,fullOn:true,mode:'pagina',fit:'esticar',blue:0,dim:0,tone:'normal',bg:'preto',edges:true,swap:false,autohide:true,wake:true,anim:true,swipe:true,curl:true};
 const S=Object.assign({},DEF,ls.get('gib-prefs',{}));
+// iPad/iPhone com sistema 15 ou mais antigo: o efeito de folhear fica pesado, então começa desligado
+if(!('curl' in ls.get('gib-prefs',{}))&&/Version\/(1[0-5])\.[\d.]+ (Mobile\/\S+ )?Safari/.test(navigator.userAgent))S.curl=false;
 const saveS=()=>ls.set('gib-prefs',S);
 
 /* ---------- bibliotecas externas sob demanda ---------- */
@@ -1233,7 +1235,7 @@ const OPT={
  bg:['Fundo',[['preto','Preto'],['cinza','Cinza'],['branco','Branco']]]
 };
 const SL={blue:['Filtro de luz azul','Deixa a tela mais quente à noite'],dim:['Escurecer (modo noturno)','Reduz o brilho além do mínimo do aparelho']};
-const TG={bal:['Toque no balão para ampliar','O balão cresce na tela. O botão de balão no leitor passa um por um, na ordem'],fullOn:['Tela cheia forçada','Usa até a área da câmera. Para sair, puxe a borda duas vezes'],edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar','Arraste o dedo para os lados'],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave','Animação ao trocar de página']};
+const TG={bal:['Toque no balão para ampliar','O balão cresce na tela. O botão de balão no leitor passa um por um, na ordem'],fullOn:['Tela cheia forçada','Usa até a área da câmera. Para sair, puxe a borda duas vezes'],edges:['Virar ao tocar nas bordas','Esquerda volta, direita avança'],swap:['Inverter lados do toque','Para quem segura com a mão esquerda'],swipe:['Deslizar para virar','Arraste o dedo para os lados'],autohide:['Esconder controles ao ler','Toque no centro para mostrar'],wake:['Manter tela ligada','Enquanto o leitor estiver aberto'],anim:['Transição suave','Animação ao trocar de página'],curl:['Efeito de folhear','A página dobra como papel ao passar e ao arrastar']};
 const ICO={
  mode:'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',
  bal:'<path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4 20l1.3-4C3.8 14.7 3 13 3 11c0-4 4-7 9-7z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/>',
@@ -1248,9 +1250,10 @@ const ICO={
  fullOn:'<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
  autohide:'<path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-2.6 3.2M6.5 7.5C4.3 9 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4-1"/>',
  wake:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+ curl:'<path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M9 21c0-4 2-7 6-8"/>',
  anim:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'
 };
-const GRP=[['Como ler',['mode','fit','bal']],['Conforto dos olhos',['blue','dim','tone','bg']],['Toques e gestos',['edges','swap','swipe']],['Tela',['fullOn','autohide','wake','anim']]];
+const GRP=[['Como ler',['mode','fit','bal']],['Conforto dos olhos',['blue','dim','tone','bg']],['Toques e gestos',['edges','swap','swipe']],['Tela',['fullOn','autohide','wake','anim','curl']]];
 const HINT={mode:'Direção em que as páginas avançam',fit:'Como a página se encaixa na tela',tone:'Cor aplicada às páginas',bg:'Cor atrás da página'};
 function ic(k){return `<span class="ri"><svg viewBox="0 0 24 24">${ICO[k]||''}</svg></span>`}
 function rowHTML(k){
@@ -1374,7 +1377,7 @@ function updUI(){trackPg();$('slider').value=idx+1;$('pg').textContent=`${idx+1}
 function go(d){
   // toques rápidos: termina a virada em andamento na hora e segue para a próxima
   if(CU&&CU.auto){const c=CU;curlClear();if(!c.went){c.went=1;goNow(c.dir)}return go(d)}
-  if(S.anim&&S.mode!=='webtoon'&&!CU&&src&&Z.z<=1.05&&!(Z.bw*Z.z>st.clientWidth+1)&&!ordWork&&R.classList.contains('on')){const n=idx+d;if(n>=0&&n<src.count)return flipAuto(d)}
+  if(S.anim&&S.curl&&S.mode!=='webtoon'&&!CU&&src&&Z.z<=1.05&&!(Z.bw*Z.z>st.clientWidth+1)&&!ordWork&&R.classList.contains('on')){const n=idx+d;if(n>=0&&n<src.count)return flipAuto(d)}
   return goNow(d);
 }
 async function flipAuto(d){
@@ -1483,7 +1486,7 @@ st.addEventListener('pointerup',endPt);st.addEventListener('pointercancel',endPt
 /* ---------- folhear a página: arrastar de um lado ao outro dobra a página seguindo o dedo ---------- */
 let CU=null;
 function curlTry(G,dx,dy){
-  if(S.mode==='webtoon'||ordWork||Z.z>1.05||Z.bw*Z.z>st.clientWidth+1||!src){G.curlNo=true;return false}
+  if(!S.curl||S.mode==='webtoon'||ordWork||Z.z>1.05||Z.bw*Z.z>st.clientWidth+1||!src){G.curlNo=true;return false}
   if(Math.abs(dx)<Math.abs(dy)*1.1){G.curlNo=true;return false}
   const W=st.clientWidth,fx=G.x/W,rt=S.mode==='manga'!==S.swap,bal=BZ.on||BZ.open;
   if(bal){if(dx<0?fx<.7:fx>.3){G.curlNo=true;return false}}   // nos balões: só quando começa perto da borda
@@ -2399,9 +2402,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 73';
+const APP_VERSION='versão 74';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:74,novo:['Nova opção Efeito de folhear em Ajustes, na parte Tela: liga e desliga a página dobrando como papel. Em iPad e iPhone com sistema 15 ela começa desligada, porque o efeito fica pesado nesses aparelhos.']},
  {v:73,fix:['HQs em CBR voltaram a abrir no iPad e no iPhone com sistema 15: o Nicks agora traz o descompactador que faltava nesse Safari.']},
  {v:71,fix:['Páginas pretas no iPad e no iPhone com sistema 15: as imagens das HQs agora são reconhecidas pelo Safari antigo.']},
  {v:70,fix:['O Nicks voltou a abrir no iPad e no iPhone com sistema 15, que travavam na tela de abertura.']},
