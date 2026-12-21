@@ -39,6 +39,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .btn{background:var(--red);color:var(--on-red);font-weight:800}.ghost{background:var(--card);font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* Se o Nicks não conseguir abrir (sistema antigo ou erro), mostra o motivo em vez de travar na abertura. */
+(function(){var shown=false;
+function show(m){if(shown||window.__nicksOk)return;shown=true;var f=function(){var b=document.createElement('div');
+b.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;z-index:2147483647;background:#fff;color:#16131b;border-radius:16px;padding:16px;font:15px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.4)';
+b.innerHTML='<b>O Nicks não conseguiu abrir neste aparelho.</b><br>Tire um print desta tela e mande para o Claude.<br><small style="display:block;margin-top:8px;color:#555;word-break:break-word">'+String(m).replace(/</g,'&lt;')+'<br>'+navigator.userAgent.replace(/</g,'&lt;')+'</small>';
+document.body.appendChild(b)};document.body?f():addEventListener('DOMContentLoaded',f)}
+addEventListener('error',function(e){show((e.message||'erro')+' · linha '+(e.lineno||'?'))});
+setTimeout(function(){if(document.getElementById('splash'))show('A abertura demorou demais.')},12000);})();
+</script>
 </head>
 <body>
 <style>
@@ -2362,9 +2372,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 68';
+const APP_VERSION='versão 69';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:69,fix:['Se o Nicks não conseguir abrir num aparelho, ele mostra o motivo na tela em vez de travar na abertura.']},
  {v:68,fix:['Login com Google no app Android: a página com o código para copiar agora aparece mesmo quando o Nicks já foi usado no Chrome.']},
  {v:67,fix:['Login com Google no app Android: o app agora sempre se reconhece e mostra a caixa para colar o código do Chrome.']},
  {v:66,fix:['Login com Google no app Android: se o Chrome não voltar sozinho para o Nicks, a página mostra um código para copiar e colar no app.']},
@@ -2679,6 +2690,7 @@ setTimeout(()=>{if(AUTH.email&&tokOk())syncNow()},2500);
 const splashT=performance.now();
 function afterSplash(){if(!ls.get('gib-tour',0)){ls.set('nicks-seenver',verN(APP_VERSION));startTour()}else showNews()}
 const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();afterSplash()},400)},Math.max(0,4100-(performance.now()-splashT)));
+window.__nicksOk=true;
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
 setTimeout(hideSplash,8000);
 $('splash')?.addEventListener('click',()=>{const sp=$('splash');if(sp&&performance.now()-splashT>1500){sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();afterSplash()},400)}});
