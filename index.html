@@ -40,6 +40,46 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>
+/* Safari antigo (iOS/iPadOS 15) não entende light-dark() nem color-mix(): as cores que usam isso
+   somem (fundos transparentes). Aqui o Nicks reescreve essas cores em valores fixos, só nesses navegadores. */
+(function(){
+  var S=window.CSS&&CSS.supports;
+  var needLD=!(S&&CSS.supports('color','light-dark(#000,#fff)')),needMix=!(S&&CSS.supports('color','color-mix(in srgb,red 50%,blue)'));
+  window.nicksCompat=function(){};
+  if(!needLD&&!needMix)return;
+  var cv=document.createElement('canvas').getContext('2d');
+  function norm(c){cv.fillStyle='#000';cv.fillStyle=c;var v=cv.fillStyle;
+    if(v[0]==='#')return[parseInt(v.substr(1,2),16),parseInt(v.substr(3,2),16),parseInt(v.substr(5,2),16),1];
+    var m=v.match(/[\d.]+/g);return m?[+m[0],+m[1],+m[2],m[3]==null?1:+m[3]]:null}
+  function args(s){var o=[],d=0,b='';for(var i=0;i<s.length;i++){var ch=s[i];if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(b.trim());b=''}else b+=ch}o.push(b.trim());return o}
+  // acha a função mais interna com esse nome e devolve [início, fim, conteúdo]
+  function inner(t,name){var i=t.lastIndexOf(name+'(');if(i<0)return null;var d=0;for(var j=i+name.length;j<t.length;j++){if(t[j]==='(')d++;else if(t[j]===')'){d--;if(!d)return[i,j+1,t.slice(i+name.length+1,j)]}}return null}
+  function dark(){var th=document.documentElement.getAttribute('data-theme');return th?th==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
+  function fixLD(t,dk){var r;while((r=inner(t,'light-dark'))){var a=args(r[2]);t=t.slice(0,r[0])+(dk?a[1]:a[0])+t.slice(r[1])}return t}
+  function resolveVar(x,cs,depth){return x.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/g,function(m,n,f){var v=cs.getPropertyValue(n).trim();if(!v&&f)v=f.trim();return depth<4?resolveVar(v,cs,depth+1):v})}
+  function mix(body,cs){var a=args(body);if(a.length<3)return null;var A=a[1],B=a[2],pa=null,pb=null,m;
+    function split(x){var p=x.match(/(-?[\d.]+)%/);var c=x.replace(/(-?[\d.]+)%/,'').trim();return[c,p?+p[1]/100:null]}
+    m=split(A);A=m[0];pa=m[1];m=split(B);B=m[0];pb=m[1];
+    if(pa==null&&pb==null){pa=pb=.5}else if(pa==null)pa=1-pb;else if(pb==null)pb=1-pa;
+    var ca=norm(resolveVar(A,cs,0)),cb=norm(resolveVar(B,cs,0));if(!ca||!cb)return null;
+    var al=ca[3]*pa+cb[3]*pb;if(!al)return'rgba(0,0,0,0)';
+    function ch(i){return Math.round((ca[i]*ca[3]*pa+cb[i]*cb[3]*pb)/al)}
+    return'rgba('+ch(0)+','+ch(1)+','+ch(2)+','+(+al.toFixed(3))+')'}
+  function fixMix(t,cs){var r,guard=0;while((r=inner(t,'color-mix'))&&guard++<500){var v=mix(r[2],cs);t=t.slice(0,r[0])+(v||'transparent')+t.slice(r[1])}return t}
+  window.nicksCompat=function(){
+    var dk=dark(),list=document.querySelectorAll('style');
+    for(var i=0;i<list.length;i++){var el=list[i];if(el.id==='nicksCompatOut')continue;if(el._orig==null)el._orig=el.textContent;
+      var t=el._orig;if(needLD)t=fixLD(t,dk);if(el.textContent!==t)el.textContent=t}
+    if(needMix){var cs=getComputedStyle(document.documentElement);
+      for(var k=0;k<list.length;k++){var e=list[k];if(e.id==='nicksCompatOut'||e._orig.indexOf('color-mix(')<0)continue;var u=e.textContent;var f=fixMix(u,cs);if(f!==u)e.textContent=f}}
+  };
+  window.nicksCompat();
+  if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: dark)');(mq.addEventListener?mq.addEventListener.bind(mq,'change'):mq.addListener.bind(mq))(function(){window.nicksCompat()})}
+  document.addEventListener('DOMContentLoaded',function(){window.nicksCompat()});
+})();
+</script>
+
+<script>
 /* Se o Nicks não conseguir abrir (sistema antigo ou erro), mostra o motivo em vez de travar na abertura. */
 (function(){var shown=false;
 function show(m){if(shown||window.__nicksOk)return;shown=true;var f=function(){var b=document.createElement('div');
@@ -2402,9 +2442,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 74';
+const APP_VERSION='versão 75';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:75,fix:['Cores e fundos no iPad e no iPhone com sistema 15: a gaveta de ajustes do leitor e outros painéis não ficam mais transparentes.']},
  {v:74,novo:['Nova opção Efeito de folhear em Ajustes, na parte Tela: liga e desliga a página dobrando como papel. Em iPad e iPhone com sistema 15 ela começa desligada, porque o efeito fica pesado nesses aparelhos.']},
  {v:73,fix:['HQs em CBR voltaram a abrir no iPad e no iPhone com sistema 15: o Nicks agora traz o descompactador que faltava nesse Safari.']},
  {v:71,fix:['Páginas pretas no iPad e no iPhone com sistema 15: as imagens das HQs agora são reconhecidas pelo Safari antigo.']},
@@ -2462,6 +2503,7 @@ function applyLook(){
   if(LOOK.mode==='auto'){if(viewerTheme)r.dataset.theme=viewerTheme;else delete r.dataset.theme}else r.dataset.theme=LOOK.mode;
   document.querySelectorAll('#setLook [data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===LOOK.th));
   document.querySelectorAll('#setLook [data-look]').forEach(b=>b.setAttribute('aria-pressed',LOOK[b.dataset.look]===b.dataset.v));
+  window.nicksCompat&&window.nicksCompat();
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--red').trim()||'#e2302a';
 }
 $('setLook').addEventListener('click',e=>{const b=e.target.closest('[data-th],[data-look]');if(!b)return;if(b.dataset.th)LOOK.th=b.dataset.th;else LOOK[b.dataset.look]=b.dataset.v;ls.set('gib-look',LOOK);applyLook();lookSum();render()});
