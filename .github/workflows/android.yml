@@ -52,6 +52,18 @@ jobs:
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../../Nicks.apk
 
+      # Sempre a mesma assinatura: assim cada APK novo instala por cima do anterior, sem perder nada.
+      - name: Assinar com a chave fixa do Nicks
+        env:
+          NICKS_KEY: ${{ secrets.NICKS_KEYSTORE }}
+        run: |
+          if [ -z "$NICKS_KEY" ]; then echo "::error::Falta o segredo NICKS_KEYSTORE no GitHub"; exit 1; fi
+          echo "$NICKS_KEY" | base64 -d > nicks.p12
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" sign --ks nicks.p12 --ks-pass pass:nicks-app --ks-key-alias nicks --key-pass pass:nicks-app --out Nicks-assinado.apk Nicks.apk
+          "$BT/apksigner" verify --print-certs Nicks-assinado.apk
+          mv Nicks-assinado.apk Nicks.apk && rm nicks.p12
+
       - name: Publicar em Releases
         env:
           GH_TOKEN: ${{ github.token }}
