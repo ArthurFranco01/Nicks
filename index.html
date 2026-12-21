@@ -595,7 +595,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 </dialog>
 <dialog id="codeDlg" aria-labelledby="codeT">
   <h2 id="codeT">Entrar com Google</h2>
-  <ol class="codeSteps"><li>Toque em <b>Abrir o Google</b>. Ele abre no Chrome.</li><li>Entre com a sua conta e toque em <b>Copiar código</b>.</li><li>Volte para o Nicks, cole o código aqui e toque em <b>Entrar</b>.</li></ol>
+  <p id="codeHint" class="stNote" style="margin:0 0 10px"></p><ol class="codeSteps"><li>Toque em <b>Abrir o Google</b>. Ele abre no Chrome.</li><li>Entre com a sua conta e toque em <b>Copiar código</b>.</li><li>Volte para o Nicks, cole o código aqui e toque em <b>Entrar</b>.</li></ol>
   <button class="btn" id="codeGo" style="width:100%;justify-content:center">Abrir o Google</button>
   <textarea id="codeIn" rows="3" placeholder="Cole o código aqui" aria-label="Código de login" style="width:100%;margin-top:12px;box-sizing:border-box;border-radius:12px;padding:10px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);border:1px solid var(--line)"></textarea>
   <div style="display:flex;gap:10px;margin-top:12px"><button class="btn ghost" id="codeNo" style="flex:1;justify-content:center;color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 8%,transparent)!important">Cancelar</button><button class="btn" id="codeOk" style="flex:1;justify-content:center">Entrar</button></div>
@@ -2358,9 +2358,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 65';
+const APP_VERSION='versão 66';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:66,fix:['Login com Google no app Android: se o Chrome não voltar sozinho para o Nicks, a página mostra um código para copiar e colar no app.']},
  {v:65,novo:['No app Android antigo, dá para entrar com Google colando um código, para guardar tudo no Drive antes de trocar de APK.']},
  {v:64,novo:['Login com Google liberado: em Ajustes → Sua conta, toque em Entrar com Google.']},
  {v:63,novo:['Entrar com Google: suas HQs ficam numa pasta Nicks no seu Google Drive e aparecem em todos os aparelhos em que você entrar, com o progresso, as coleções, as estatísticas e o aprendizado dos balões. HQs que estão só no Drive mostram uma nuvem e são baixadas ao abrir.']},
@@ -2492,20 +2493,22 @@ addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()}
 const GCLIENT='469845577206-0rd8747pa95kudirb5290tf3osgk2p30.apps.googleusercontent.com';   // ID do cliente OAuth do Google Cloud (preencher)
 const GSCOPE='https://www.googleapis.com/auth/drive.file email';
 const GREDIR=location.origin+location.pathname.replace(/[^/]*$/,'')+'auth.html';
-const IS_APK=!!window.Capacitor?.isNativePlatform?.();
+const isApk=()=>{const C=window.Capacitor;return !!(C&&(C.isNativePlatform?.()||C.getPlatform?.()==='android'||C.Plugins?.Nicks))};
 const DEV=ls.get('nicks-dev',null)||(()=>{const d=Math.random().toString(36).slice(2,10);ls.set('nicks-dev',d);return d})();
 const AUTH=ls.get('nicks-auth',{}),DEL=ls.get('nicks-del',{}),DELQ=ls.get('nicks-delq',[]),SY={busy:false,again:false,last:ls.get('nicks-sync-last',0),msg:'',err:''};
 const tokOk=()=>!!(AUTH.tok&&Date.now()<AUTH.exp);
 const saveAuth=()=>ls.set('nicks-auth',AUTH);
 function gSignIn(silent){
   if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');
-  const N=window.Capacitor?.Plugins?.Nicks,old=IS_APK&&!N?.openUrl;   // app Android antigo: não recebe a volta do login, usa código colado
-  const st=(old?'c':IS_APK?'a':'w')+Math.random().toString(36).slice(2);ls.set('nicks-auth-st',st);
+  const N=window.Capacitor?.Plugins?.Nicks,old=isApk()&&!N?.openUrl;   // app Android antigo: não recebe a volta do login, usa código colado
+  const st=(old?'c':isApk()?'a':'w')+Math.random().toString(36).slice(2);ls.set('nicks-auth-st',st);
   const q=new URLSearchParams({client_id:GCLIENT,redirect_uri:GREDIR,response_type:'token',scope:GSCOPE,state:st,include_granted_scopes:'true',prompt:silent?'none':'select_account'});
   if(AUTH.email)q.set('login_hint',AUTH.email);
   const url='https://accounts.google.com/o/oauth2/v2/auth?'+q;
-  if(old){$('codeIn').value='';$('codeGo').onclick=()=>{location.href=url};$('codeDlg').showModal();return}
-  if(IS_APK)return N.openUrl({url});
+  if(isApk()){   // abre no Chrome; se ele não devolver sozinho, cola o código que a página mostra
+    $('codeIn').value='';$('codeGo').onclick=()=>{old?location.href=url:N.openUrl({url})};
+    $('codeHint').textContent=old?'':'Se o Chrome não voltar sozinho para o Nicks, toque em Copiar código na página dele e cole aqui.';
+    $('codeDlg').showModal();if(!old)N.openUrl({url});return}
   location.href=url;
 }
 async function gAuthDone(qs){
@@ -2513,6 +2516,7 @@ async function gAuthDone(qs){
   if(!st||st!==ls.get('nicks-auth-st',''))return;
   ls.set('nicks-auth-st','');
   if(p.get('error')){if(p.get('error')!=='access_denied'||!AUTH.email)toast('Não foi possível entrar com Google.');accInfo();return}
+  if($('codeDlg').open)$('codeDlg').close();
   AUTH.tok=p.get('access_token');AUTH.exp=Date.now()+(+p.get('expires_in')||3600)*1000-60000;saveAuth();
   try{const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+AUTH.tok}})).json();if(u.email){AUTH.email=u.email;saveAuth()}}catch(e){}
   toast(`Conectado como ${AUTH.email||'sua conta Google'}.`);accInfo();syncNow();
@@ -2648,7 +2652,7 @@ $('codeOk').onclick=()=>{const v=$('codeIn').value.trim();if(!v)return $('codeIn
 $('codeNo').onclick=()=>$('codeDlg').close();
 // volta do login
 {const r=ls.get('nicks-auth-ret','');if(r){ls.set('nicks-auth-ret','');gAuthDone(r)}}
-if(IS_APK){try{window.Capacitor.Plugins.Nicks.addListener('auth',e=>{const u=String(e.url||''),i=u.indexOf('?');if(i>=0)gAuthDone(u.slice(i+1))})}catch(e){}}
+if(isApk()){try{window.Capacitor.Plugins.Nicks.addListener('auth',e=>{const u=String(e.url||''),i=u.indexOf('?');if(i>=0)gAuthDone(u.slice(i+1))})}catch(e){}}
 accInfo();
 addEventListener('visibilitychange',()=>{if(document.hidden&&tokOk())syncSoon(200)});
 setTimeout(()=>{if(AUTH.email&&tokOk())syncNow()},2500);

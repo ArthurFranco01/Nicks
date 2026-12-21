@@ -9,18 +9,15 @@ img{width:96px;height:96px;border-radius:24px;display:block;margin:0 auto 18px}<
 // Volta do login do Google. No app Android, devolve para o app; no navegador, para a página do Nicks.
 (function(){
   var q=location.hash.slice(1)||location.search.slice(1),p=new URLSearchParams(q),st=p.get('state')||'';
-  if(st.charAt(0)==='c'){ // app Android antigo: mostra um código para copiar e colar no Nicks
-    var m=document.getElementById('m');
-    m.innerHTML='Toque em <b>Copiar código</b> e volte para o Nicks.<br><a id="cp" href="#">Copiar código</a><textarea id="tx" readonly style="display:block;width:100%;margin-top:16px;height:70px;border-radius:12px;font-size:12px"></textarea>';
+  if(st.charAt(0)==='c'||st.charAt(0)==='a'){ // app Android: tenta voltar sozinho; se não der, mostra um código para colar no Nicks
+    var m=document.getElementById('m'),url='intent://auth?'+q+'#Intent;scheme=nicks;package=com.arthurfranco.nicks;end',apk=st.charAt(0)==='a';
+    m.innerHTML=(apk?'<a href="'+url+'">Voltar para o Nicks</a><br><br>Se não voltar, toque em <b>Copiar código</b> e cole no Nicks.<br>':'Toque em <b>Copiar código</b> e volte para o Nicks.<br>')+'<a id="cp" href="#" style="background:#2b2733">Copiar código</a><textarea id="tx" readonly style="display:block;width:100%;margin-top:16px;height:70px;border-radius:12px;font-size:12px"></textarea>';
     var tx=document.getElementById('tx');tx.value=q;
     document.getElementById('cp').onclick=function(e){e.preventDefault();
       var done=function(){document.getElementById('cp').textContent='Código copiado! Volte para o Nicks'};
       if(navigator.clipboard)navigator.clipboard.writeText(q).then(done,function(){tx.select();document.execCommand('copy');done()});else{tx.select();document.execCommand('copy');done()}};
     history.replaceState(null,'',location.pathname);
-  }else if(st.charAt(0)==='a'){
-    var url='intent://auth?'+q+'#Intent;scheme=nicks;package=com.arthurfranco.nicks;end';
-    document.getElementById('m').innerHTML='Pronto!<br><a id="v" href="'+url+'">Voltar para o Nicks</a>';
-    location.href=url;
+    if(apk)location.href=url;
   }else{
     try{localStorage.setItem('nicks-auth-ret',JSON.stringify(q))}catch(e){}
     location.replace('./');
