@@ -9,7 +9,15 @@ img{width:96px;height:96px;border-radius:24px;display:block;margin:0 auto 18px}<
 // Volta do login do Google. No app Android, devolve para o app; no navegador, para a página do Nicks.
 (function(){
   var q=location.hash.slice(1)||location.search.slice(1),p=new URLSearchParams(q),st=p.get('state')||'';
-  if(st.charAt(0)==='a'){
+  if(st.charAt(0)==='c'){ // app Android antigo: mostra um código para copiar e colar no Nicks
+    var m=document.getElementById('m');
+    m.innerHTML='Toque em <b>Copiar código</b> e volte para o Nicks.<br><a id="cp" href="#">Copiar código</a><textarea id="tx" readonly style="display:block;width:100%;margin-top:16px;height:70px;border-radius:12px;font-size:12px"></textarea>';
+    var tx=document.getElementById('tx');tx.value=q;
+    document.getElementById('cp').onclick=function(e){e.preventDefault();
+      var done=function(){document.getElementById('cp').textContent='Código copiado! Volte para o Nicks'};
+      if(navigator.clipboard)navigator.clipboard.writeText(q).then(done,function(){tx.select();document.execCommand('copy');done()});else{tx.select();document.execCommand('copy');done()}};
+    history.replaceState(null,'',location.pathname);
+  }else if(st.charAt(0)==='a'){
     var url='intent://auth?'+q+'#Intent;scheme=nicks;package=com.arthurfranco.nicks;end';
     document.getElementById('m').innerHTML='Pronto!<br><a id="v" href="'+url+'">Voltar para o Nicks</a>';
     location.href=url;
