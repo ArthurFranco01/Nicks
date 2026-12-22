@@ -2461,7 +2461,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 80';
+const APP_VERSION='versão 81';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
  {v:79,novo:['Indicador da conta Google no topo da estante: bolinha verde quando você está conectado, amarela quando precisa de atenção e cinza quando não está. Em Ajustes → Sua conta aparece Conectado ou Desconectado.']},
@@ -2621,7 +2621,7 @@ function gSignIn(silent){
   if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');
   const N=window.Capacitor?.Plugins?.Nicks,old=isApk()&&!N?.openUrl;   // app Android antigo: não recebe a volta do login, usa código colado
   const st=(old?'c':isApk()?'a':'w')+Math.random().toString(36).slice(2);ls.set('nicks-auth-st',st);
-  const q=new URLSearchParams({client_id:GCLIENT,redirect_uri:GREDIR,response_type:GBRIDGE?'code':'token',scope:GSCOPE,state:st,include_granted_scopes:'true',prompt:silent?'none':GBRIDGE?'consent select_account':'select_account'});
+  const q=new URLSearchParams({client_id:GCLIENT,redirect_uri:GREDIR,response_type:GBRIDGE?'code':'token',scope:GSCOPE,state:st,include_granted_scopes:'true',prompt:silent?'none':GBRIDGE?'consent':'select_account'});
   if(GBRIDGE)q.set('access_type','offline');   // pede o token de renovação
   if(AUTH.email)q.set('login_hint',AUTH.email);
   const url='https://accounts.google.com/o/oauth2/v2/auth?'+q;
