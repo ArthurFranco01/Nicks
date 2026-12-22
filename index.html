@@ -218,6 +218,24 @@ h2{font-size:30px;margin:8px 0 12px}
 .row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-bottom:22px}
 .row .cv{flex:0 0 132px;scroll-snap-align:start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+/* telas grandes (computador, tablet deitado): mais colunas e capas em tamanho de capa, sem crescer sem fim */
+@media (min-width:900px){
+  .shelf{grid-template-columns:repeat(var(--ps,3),minmax(0,1fr))!important;gap:20px}
+  .hbGrid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important}
+  .hcGrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))!important}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .heCols{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .homes{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  main{padding-left:32px;padding-right:32px}
+  .last{grid-template-columns:minmax(0,150px) minmax(0,1fr)}
+}
+
+/* mouse: destaque ao passar por cima */
+@media (hover:hover) and (pointer:fine){
+  .cv .img,.hbGrid>*,.hcGrid>*{transition:transform .18s ease,box-shadow .18s ease}
+  .cv:hover .img{transform:translateY(-4px)}
+  button,a,label.srow,.srow{cursor:pointer}
+}
 .cv{text-align:left;padding:0;border-radius:10px;background:none;display:block;width:100%}
 .cv .img{aspect-ratio:2/3;border-radius:10px;background:var(--card) center/cover no-repeat;border:3px solid #16131b;box-shadow:4px 4px 0 #16131b;position:relative;overflow:hidden}
 .cv .stack{box-shadow:4px 4px 0 #16131b,9px 9px 0 var(--yel),12px 12px 0 #16131b}
@@ -1214,6 +1232,9 @@ const bgc=c=>`background-image:url('${esc(c.cover||'')}')`;
 const colInfo=g=>{const r=g.l.filter(done).length;return{r,txt:`${g.l.length} ediç${g.l.length>1?'ões':'ão'} · ${r} lida${r===1?'':'s'}`}};
 const colBtn=g=>{const {r,txt}=colInfo(g);return`<button class="cv" data-col="${esc(g.n)}"><div class="img ${g.l.length>1?'stack':''}" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span><div class="prog"><i style="width:${Math.round(r/g.l.length*100)}%"></i></div></div><b>${esc(g.n)}</b><small>${txt}</small></button>`};
 const pgTxt=c=>done(c)?'Lida até o fim':`pág. ${(c.page||0)+1} de ${c.pages}`;
+// quantas capas cabem em cada prateleira: 3 no celular, mais em telas largas (computador)
+function perShelf(){const w=Math.min(innerWidth,1240)-64;return innerWidth<900?3:Math.max(3,Math.min(7,Math.floor((w+20)/(innerWidth>=1300?210:190))))}
+{let lastPS=perShelf(),rT=null;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{const n=perShelf();if(n!==lastPS){lastPS=n;render()}},200)})}
 function homeHTML(h,reading,cols,q){
   const last=!q&&(reading[0]||comics.filter(c=>c.read&&!c.noCont).sort((a,b)=>b.read-a.read)[0]);
   const none=cols.length?'':'<p>Nada encontrado.</p>';
@@ -1247,9 +1268,9 @@ function homeHTML(h,reading,cols,q){
     <h2>Coleções</h2>${cols.length?`<div class="hdGrid">${cols.map(g=>`<button class="cv" data-col="${esc(g.n)}" aria-label="${esc(g.n)}"><div class="img" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span></div><b class="tl">${esc(g.n)}</b></button>`).join('')}</div>`:none}`;
   }
   // A: prateleiras (padrão)
-  const shelves=[];for(let i=0;i<cols.length;i+=3)shelves.push(cols.slice(i,i+3));
+  const PS=perShelf(),shelves=[];for(let i=0;i<cols.length;i+=PS)shelves.push(cols.slice(i,i+PS));
   return`${last?`<div class="haHero" data-hold="${esc(last.id)}"><button class="cv" data-open="${esc(last.id)}" style="width:108px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="haInfo"><span>CONTINUAR LENDO</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><div class="pbar2"><i style="width:${pct(last)}%"></i></div><button class="btn" data-open="${esc(last.id)}">Continuar</button></div></div>`:''}
-  <h2>Suas coleções</h2>${shelves.map(row=>`<div class="shelf">${row.map(colBtn).join('')}</div>`).join('')}${none}`;
+  <h2>Suas coleções</h2>${shelves.map(row=>`<div class="shelf" style="--ps:${PS}">${row.map(colBtn).join('')}</div>`).join('')}${none}`;
 }
 const edBtn=c=>`<button class="edb" data-edit="${esc(c.id)}" aria-label="Editar ${esc(c.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button>`;
 const numT=c=>c.num!=null?'#'+c.num:c.title;
@@ -1259,8 +1280,8 @@ function colBody(h,list){
   if(h==='b')return`<div class="hb"><div class="hbGrid">${list.map(c=>`<div class="hbPanel"><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}"><div class="img" style="${bgc(c)}">${done(c)?'<span class="badge">Lida</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div></button><b class="tl">${esc(colLbl(c))}</b><small>${c.pages} pág.${c.read?' · '+pct(c)+'%':''}</small>${edBtn(c)}</div>`).join('')}</div></div>`;
   if(h==='c')return`<div class="hcList">${list.map(c=>`<div class="hcRow"><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}" style="width:64px;flex:none"><div class="img" style="${bgc(c)}"></div></button><div class="hcInfo"><b class="tl">${esc(colLbl(c))}</b><small>${c.pages} páginas${c.read?' · lida '+ago(c.read):''}</small><div class="pbar2"><i style="width:${c.read?pct(c):0}%"></i></div></div>${edBtn(c)}</div>`).join('')}</div>`;
   if(h==='d'||h==='e')return`<div class="hdGrid hdBig">${list.map(c=>`<div><button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}"><div class="img" style="${bgc(c)}">${done(c)?'<span class="badge">Lida</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div><b class="tl">${esc(colLbl(c))}</b></button>${edBtn(c)}</div>`).join('')}</div>`;
-  const rows=[];for(let i=0;i<list.length;i+=3)rows.push(list.slice(i,i+3));
-  return rows.map(r=>`<div class="shelf">${r.map(c=>`<div>${card(c,1)}${edBtn(c)}</div>`).join('')}</div>`).join('');
+  const PS=perShelf(),rows=[];for(let i=0;i<list.length;i+=PS)rows.push(list.slice(i,i+PS));
+  return rows.map(r=>`<div class="shelf" style="--ps:${PS}">${r.map(c=>`<div>${card(c,1)}${edBtn(c)}</div>`).join('')}</div>`).join('');
 }
 let finT=null;
 function askFinished(c,p){
@@ -1533,13 +1554,15 @@ function showUI(){R.classList.remove('hide');clearTimeout(hideT);if(S.autohide||
 function toggleUI(){R.classList.contains('hide')?showUI():(R.classList.add('hide'),clearTimeout(hideT))}
 /* ---- zoom por pinça, arrastar e toque duplo (modos página e mangá) ---- */
 const Z={z:1,x:0,y:0,bw:0,bh:0,fresh:1};
+// tela deitada (computador) com página em pé: "Preencher" deformaria a página, então mostra a página inteira
+const fitOf=(W,H,iw,ih)=>S.fit==='esticar'&&W>H*1.05&&ih>iw*1.05?'inteira':S.fit;
 function layout(){
   const im=$('pimg');if(!im||!im.naturalWidth)return;
   const W=st.clientWidth,H=st.clientHeight,iw=im.naturalWidth,ih=im.naturalHeight;
-  let bw,bh;
-  if(S.fit==='esticar'){bw=W;bh=H}
-  else if(S.fit==='largura'){bw=W;bh=ih*W/iw}
-  else if(S.fit==='altura'){bh=H;bw=iw*H/ih}
+  let bw,bh;const F=fitOf(W,H,iw,ih);
+  if(F==='esticar'){bw=W;bh=H}
+  else if(F==='largura'){bw=W;bh=ih*W/iw}
+  else if(F==='altura'){bh=H;bw=iw*H/ih}
   else{const k=Math.min(W/iw,H/ih);bw=iw*k;bh=ih*k}
   Z.bw=bw;Z.bh=bh;im.style.width=bw+'px';im.style.height=bh+'px';
   if(Z.fresh){Z.fresh=0;Z.x=(W-bw*Z.z)/2;Z.y=0}
@@ -1616,7 +1639,7 @@ function curlTry(G,dx,dy){
   curlStart(G,dx<0?W:0,dir,ni);G.curl=true;return true;
 }
 function fitBox(iw,ih){const W=st.clientWidth,H=st.clientHeight;let bw,bh;
-  if(S.fit==='esticar'){bw=W;bh=H}else if(S.fit==='largura'){bw=W;bh=ih*W/iw}else if(S.fit==='altura'){bh=H;bw=iw*H/ih}else{const k=Math.min(W/iw,H/ih);bw=iw*k;bh=ih*k}
+  const F=fitOf(W,H,iw,ih);if(F==='esticar'){bw=W;bh=H}else if(F==='largura'){bw=W;bh=ih*W/iw}else if(F==='altura'){bh=H;bw=iw*H/ih}else{const k=Math.min(W/iw,H/ih);bw=iw*k;bh=ih*k}
   return{bw,bh,x:(W-bw)/2,y:bh<=H?(H-bh)/2:0}}
 function curlStart(G,edge,dir,ni,keepUI){
   const el=$('curl'),im=$('pimg'),W=st.clientWidth,H=st.clientHeight;
@@ -2538,9 +2561,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 87';
+const APP_VERSION='versão 88';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:88,novo:['Nicks no computador: mais colunas e capas no tamanho certo em telas grandes, destaque ao passar o mouse e, no leitor, a página aparece inteira na tela deitada em vez de esticada.']},
  {v:87,novo:['Espaço otimizado: em Ajustes → Biblioteca, as HQs já lidas saem do aparelho sozinhas depois de 3 dias e continuam no seu Google Drive, e o botão Liberar espaço agora tira as que você não está lendo. A capa e o progresso ficam, e a HQ é baixada de novo quando você abre.']},
  {v:86,fix:['Ajustes mais diretos: Seu progresso e Aparência abrem as telas de Estatísticas e de Tema na hora, e Biblioteca e Sobre o app voltaram a aparecer abertos.']},
  {v:85,novo:['Cada tópico dos Ajustes abre numa tela própria e limpa, no estilo da tela de Tema, deslizando da direita.']},
