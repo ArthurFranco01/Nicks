@@ -466,7 +466,7 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
       <div class="gcard">
         <button class="srow" id="accRow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span class="rt"><b id="accT">Entrar com Google</b><small id="accS">Guarde suas HQs no seu Google Drive e leia em qualquer aparelho</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <a class="srow" href="privacidade.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ri"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="rt"><b>Política de privacidade</b><small>O que o Nicks guarda e o que vai para o seu Google Drive</small></span></a>
-        <button class="srow" id="accOut" hidden><span class="ri"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></span><span class="rt"><b>Sair da conta</b><small>As HQs continuam neste aparelho</small></span></button>
+        <button class="srow" id="accOut" hidden><span class="ri"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></span><span class="rt"><b>Sair da conta neste aparelho</b><small>As HQs continuam aqui, e os outros aparelhos seguem conectados</small></span></button>
       </div>
     </div>
 
@@ -2461,9 +2461,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 81';
+const APP_VERSION='versão 82';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:82,fix:['Sair da conta agora desconecta só o aparelho em que você está. O celular e o iPad podem ficar conectados ao mesmo tempo.']},
  {v:79,novo:['Indicador da conta Google no topo da estante: bolinha verde quando você está conectado, amarela quando precisa de atenção e cinza quando não está. Em Ajustes → Sua conta aparece Conectado ou Desconectado.']},
  {v:78,novo:['Login permanente: depois de entrar com Google mais uma vez, o Nicks renova o login sozinho e só desconecta quando você tocar em Sair da conta.']},
  {v:77,novo:['Política de privacidade do Nicks, com link em Ajustes → Sua conta.']},
@@ -2655,7 +2656,8 @@ async function ensureTok(){if(tokOk())return true;if(!AUTH.rt||!GBRIDGE)return f
     if(r&&r.access_token){AUTH.tok=r.access_token;AUTH.exp=Date.now()+(+r.expires_in||3600)*1000-60000;saveAuth();return true}
     ls.set('nicks-auth-why','renovação falhou: '+(r&&r.error||'resposta vazia'));if(r&&r.error==='invalid_grant'){delete AUTH.rt;saveAuth()}return false}catch(e){ls.set('nicks-auth-why','renovação: ponte não respondeu: '+e.message);return false}finally{setTimeout(()=>{renewP=null},0)}})();
   return renewP}
-function gSignOut(){if(AUTH.rt)fetch('https://oauth2.googleapis.com/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'token='+encodeURIComponent(AUTH.rt)}).catch(()=>{});for(const k of Object.keys(AUTH))delete AUTH[k];saveAuth();ls.set('nicks-gfolder','');accInfo();toast('Você saiu da conta. As HQs continuam neste aparelho.')}
+// sair só deste aparelho: não cancela a autorização no Google, para os outros aparelhos continuarem conectados
+function gSignOut(){for(const k of Object.keys(AUTH))delete AUTH[k];saveAuth();ls.set('nicks-gfolder','');accInfo();toast('Você saiu da conta. As HQs continuam neste aparelho.')}
 async function gf(url,opt={}){
   if(!(await ensureTok()))throw new Error('auth');
   const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+AUTH.tok}});
