@@ -2461,7 +2461,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 79';
+const APP_VERSION='versão 80';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
  {v:79,novo:['Indicador da conta Google no topo da estante: bolinha verde quando você está conectado, amarela quando precisa de atenção e cinza quando não está. Em Ajustes → Sua conta aparece Conectado ou Desconectado.']},
@@ -2633,16 +2633,17 @@ function gSignIn(silent){
 }
 async function gAuthDone(qs){
   const p=new URLSearchParams(String(qs).trim().replace(/^[#?]/,'')),st=p.get('state');
-  if(!st||st!==ls.get('nicks-auth-st',''))return;
+  if(!st||st!==ls.get('nicks-auth-st','')){ls.set('nicks-auth-why','o código colado é de outra tentativa de login');toast('Esse código é de outra tentativa. Toque em Entrar com Google de novo e use o código novo.');accInfo();return}
   ls.set('nicks-auth-st','');
   if(p.get('error')){if(p.get('error')!=='access_denied'||!AUTH.email)toast('Não foi possível entrar com Google.');accInfo();return}
   if($('codeDlg').open)$('codeDlg').close();
   if(p.get('code')){   // troca o código pelo login permanente, pela ponte
-    let r=null;try{r=await bridge({op:'code',code:p.get('code'),redirect_uri:GREDIR})}catch(e){}
+    let r=null,why='';try{r=await bridge({op:'code',code:p.get('code'),redirect_uri:GREDIR})}catch(e){why='ponte não respondeu: '+e.message}
+    ls.set('nicks-auth-why',r&&r.access_token?(r.refresh_token?'':'ponte respondeu sem token de renovação'):(why||'ponte: '+(r&&r.error||'resposta vazia')));
     if(!r||!r.access_token){toast('Não foi possível concluir o login'+(r&&r.error?` (${r.error})`:' (a ponte não respondeu)')+'. Tente entrar de novo.');accInfo();return}
     if(!r.refresh_token)toast('Conectado, mas o Google não liberou o login permanente. Toque em Sair da conta e entre de novo.');
     AUTH.tok=r.access_token;AUTH.exp=Date.now()+(+r.expires_in||3600)*1000-60000;if(r.refresh_token)AUTH.rt=r.refresh_token;saveAuth();
-  }else{AUTH.tok=p.get('access_token');AUTH.exp=Date.now()+(+p.get('expires_in')||3600)*1000-60000;saveAuth()}
+  }else{ls.set('nicks-auth-why','entrou pelo login antigo (sem ponte)');AUTH.tok=p.get('access_token');AUTH.exp=Date.now()+(+p.get('expires_in')||3600)*1000-60000;saveAuth()}
   try{const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+AUTH.tok}})).json();if(u.email){AUTH.email=u.email;saveAuth()}}catch(e){}
   toast(`Conectado como ${AUTH.email||'sua conta Google'}.`);accInfo();syncNow();
 }
@@ -2652,7 +2653,7 @@ let renewP=null;
 async function ensureTok(){if(tokOk())return true;if(!AUTH.rt||!GBRIDGE)return false;
   if(!renewP)renewP=(async()=>{try{const r=await bridge({op:'refresh',refresh_token:AUTH.rt});
     if(r&&r.access_token){AUTH.tok=r.access_token;AUTH.exp=Date.now()+(+r.expires_in||3600)*1000-60000;saveAuth();return true}
-    if(r&&r.error==='invalid_grant'){delete AUTH.rt;saveAuth()}return false}catch(e){return false}finally{setTimeout(()=>{renewP=null},0)}})();
+    ls.set('nicks-auth-why','renovação falhou: '+(r&&r.error||'resposta vazia'));if(r&&r.error==='invalid_grant'){delete AUTH.rt;saveAuth()}return false}catch(e){ls.set('nicks-auth-why','renovação: ponte não respondeu: '+e.message);return false}finally{setTimeout(()=>{renewP=null},0)}})();
   return renewP}
 function gSignOut(){if(AUTH.rt)fetch('https://oauth2.googleapis.com/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'token='+encodeURIComponent(AUTH.rt)}).catch(()=>{});for(const k of Object.keys(AUTH))delete AUTH[k];saveAuth();ls.set('nicks-gfolder','');accInfo();toast('Você saiu da conta. As HQs continuam neste aparelho.')}
 async function gf(url,opt={}){
@@ -2782,7 +2783,7 @@ function accInfo(){accChip();const T=$('accT'),Sx=$('accS');if(!T)return;$('accO
   if(!GCLIENT){T.textContent='Conta Google';accChip();Sx.textContent='Login ainda não configurado';return}
   if(!AUTH.email){T.innerHTML='Entrar com Google <span class="accBadge off">Desconectado</span>';Sx.textContent='Guarde suas HQs no seu Google Drive e leia em qualquer aparelho';return}
   const st3=accState();T.innerHTML=`${esc(AUTH.email)} <span class="accBadge ${st3==='on'||st3==='busy'?'':'w'}">${st3==='on'||st3==='busy'?'Conectado':'Atenção'}</span>`;
-  if(GBRIDGE&&!AUTH.rt&&!SY.msg){Sx.textContent=tokOk()?'Conectado por enquanto. Toque para ativar o login permanente':'O login expirou. Toque para entrar e ativar o login permanente';return}
+  if(GBRIDGE&&!AUTH.rt&&!SY.msg){const w=ls.get('nicks-auth-why','');Sx.textContent=(tokOk()?'Conectado por enquanto. Toque para ativar o login permanente':'O login expirou. Toque para entrar e ativar o login permanente')+(w?` · Motivo: ${w}`:'');return}
   Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!(tokOk()||AUTH.rt)?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive`:'Toque para sincronizar'}
 $('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!(tokOk()||AUTH.rt)||(GBRIDGE&&!AUTH.rt))return gSignIn(false);syncNow(true)};
 $('accOut').onclick=gSignOut;
