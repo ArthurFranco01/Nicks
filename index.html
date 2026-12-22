@@ -2455,9 +2455,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 77';
+const APP_VERSION='versão 78';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:78,novo:['Login permanente: depois de entrar com Google mais uma vez, o Nicks renova o login sozinho e só desconecta quando você tocar em Sair da conta.']},
  {v:77,novo:['Política de privacidade do Nicks, com link em Ajustes → Sua conta.']},
  {v:76,fix:['Revisão completa para iPad e iPhone com sistema 15: a tela não apaga durante a leitura, PDFs usam a versão do leitor feita para Safari antigo e o fundo desfocado da importação aparece.']},
  {v:75,fix:['Cores e fundos no iPad e no iPhone com sistema 15: a gaveta de ajustes do leitor e outros painéis não ficam mais transparentes.']},
@@ -2600,7 +2601,7 @@ addEventListener('resize',()=>{if($('tour').classList.contains('on'))tourShow()}
    vão num arquivo leve "nicks-dados.json"; as capas em "nicks-capas.json". */
 const GCLIENT='469845577206-0rd8747pa95kudirb5290tf3osgk2p30.apps.googleusercontent.com';   // ID do cliente OAuth do Google Cloud (preencher)
 // Ponte de login no Google Apps Script da própria conta: guarda a chave secreta e troca/renova o login (assim ele não cai sozinho)
-const GBRIDGE='';
+const GBRIDGE='https://script.google.com/macros/s/AKfycbw0sqRJe3Yp7elFxtz8agvO13JQjZye3c0051EbV0W-BZ2fF1-RBmpVEaoO1Nibc89CWg/exec';
 const GSCOPE='https://www.googleapis.com/auth/drive.file email';
 const GREDIR=location.origin+location.pathname.replace(/[^/]*$/,'')+'auth.html';
 // dentro do APK: pela ponte do Capacitor ou, quando ela não carrega (página vinda do cache), pelo navegador interno do Android ("; wv)")
@@ -2768,8 +2769,9 @@ function accInfo(){const T=$('accT'),Sx=$('accS');if(!T)return;$('accOut').hidde
   if(!GCLIENT){T.textContent='Conta Google';Sx.textContent='Login ainda não configurado';return}
   if(!AUTH.email){T.textContent='Entrar com Google';Sx.textContent='Guarde suas HQs no seu Google Drive e leia em qualquer aparelho';return}
   T.textContent=AUTH.email;
+  if(GBRIDGE&&!AUTH.rt&&!SY.msg){Sx.textContent='Toque para entrar mais uma vez e ficar conectado de vez';return}
   Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!(tokOk()||AUTH.rt)?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive`:'Toque para sincronizar'}
-$('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!(tokOk()||AUTH.rt))return gSignIn(false);syncNow(true)};
+$('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!(tokOk()||AUTH.rt)||(GBRIDGE&&!AUTH.rt))return gSignIn(false);syncNow(true)};
 $('accOut').onclick=gSignOut;
 $('codeOk').onclick=()=>{const v=$('codeIn').value.trim();if(!v)return $('codeIn').focus();$('codeDlg').close();
   if(!v.includes('access_token=')&&!v.includes('code='))return toast('Esse código não parece certo. Copie de novo na página do Nicks no Chrome.');gAuthDone(v)};
