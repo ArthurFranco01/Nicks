@@ -1587,6 +1587,14 @@ function zoomAt(e){
   if(im&&S.anim){im.style.transition='transform .2s,opacity .15s';setTimeout(()=>im.style.transition='',220)}
   zoomTo(Z.z>1.05?1:2.5,e.clientX-r.left,e.clientY-r.top);
 }
+// rodinha do mouse (e pinça do trackpad): zoom em volta do ponteiro; com zoom, arraste para mover a página
+st.addEventListener('wheel',e=>{
+  if(S.mode==='webtoon'||!R.classList.contains('on')||ordWork)return;
+  e.preventDefault();if(BZ.open)hideGrow();
+  const r=st.getBoundingClientRect(),dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?st.clientHeight:1);
+  const f=Math.exp(-dy*(e.ctrlKey?.01:.0018));
+  zoomTo(Z.z*f,e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
 addEventListener('resize',()=>{if(R.classList.contains('on'))layout()});
 const pts=new Map();let g=null,lastTap=0,tapT=null;
 const mid=()=>{const [a,b]=[...pts.values()],r=st.getBoundingClientRect();return{x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top,d:Math.hypot(a.x-b.x,a.y-b.y)}};
@@ -2561,9 +2569,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 88';
+const APP_VERSION='versão 89';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:89,novo:['Zoom com a rodinha do mouse no leitor: gira para ampliar em volta do ponteiro e arraste para mover a página. A pinça do trackpad também funciona.']},
  {v:88,novo:['Nicks no computador: mais colunas e capas no tamanho certo em telas grandes, destaque ao passar o mouse e, no leitor, a página aparece inteira na tela deitada em vez de esticada.']},
  {v:87,novo:['Espaço otimizado: em Ajustes → Biblioteca, as HQs já lidas saem do aparelho sozinhas depois de 3 dias e continuam no seu Google Drive, e o botão Liberar espaço agora tira as que você não está lendo. A capa e o progresso ficam, e a HQ é baixada de novo quando você abre.']},
  {v:86,fix:['Ajustes mais diretos: Seu progresso e Aparência abrem as telas de Estatísticas e de Tema na hora, e Biblioteca e Sobre o app voltaram a aparecer abertos.']},
