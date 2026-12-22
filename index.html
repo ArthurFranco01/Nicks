@@ -465,7 +465,6 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
       <h3 class="gh">Sua conta</h3>
       <div class="gcard">
         <button class="srow" id="accRow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span class="rt"><b id="accT">Entrar com Google</b><small id="accS">Guarde suas HQs no seu Google Drive e leia em qualquer aparelho</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-        <a class="srow" href="privacidade.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ri"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="rt"><b>Política de privacidade</b><small>O que o Nicks guarda e o que vai para o seu Google Drive</small></span></a>
         <button class="srow" id="accOut" hidden><span class="ri"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></span><span class="rt"><b>Sair da conta neste aparelho</b><small>As HQs continuam aqui, e os outros aparelhos seguem conectados</small></span></button>
       </div>
     </div>
@@ -503,6 +502,7 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
       <div class="gcard">
         <button class="srow" id="updBtn"><span class="ri"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></span><span class="rt"><b id="updT">Procurar atualização</b><small>Baixa a versão mais nova do Nicks</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <button class="srow" id="tourBtn"><span class="ri"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 17h.01"/></svg></span><span class="rt"><b>Ver tutorial de novo</b><small>O Nick mostra onde fica cada coisa</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <a class="srow" href="privacidade.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ri"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="rt"><b>Política de privacidade</b><small>O que o Nicks guarda e o que vai para o seu Google Drive</small></span></a>
       </div>
     </div>
     <p class="cfgFoot">Nicks <span id="ver"></span> · feito com carinho pro Nick 🐶</p>
@@ -2461,7 +2461,7 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 82';
+const APP_VERSION='versão 83';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
  {v:82,fix:['Sair da conta agora desconecta só o aparelho em que você está. O celular e o iPad podem ficar conectados ao mesmo tempo.']},
@@ -2786,7 +2786,7 @@ function accInfo(){accChip();const T=$('accT'),Sx=$('accS');if(!T)return;$('accO
   if(!AUTH.email){T.innerHTML='Entrar com Google <span class="accBadge off">Desconectado</span>';Sx.textContent='Guarde suas HQs no seu Google Drive e leia em qualquer aparelho';return}
   const st3=accState();T.innerHTML=`${esc(AUTH.email)} <span class="accBadge ${st3==='on'||st3==='busy'?'':'w'}">${st3==='on'||st3==='busy'?'Conectado':'Atenção'}</span>`;
   if(GBRIDGE&&!AUTH.rt&&!SY.msg){const w=ls.get('nicks-auth-why','');Sx.textContent=(tokOk()?'Conectado por enquanto. Toque para ativar o login permanente':'O login expirou. Toque para entrar e ativar o login permanente')+(w?` · Motivo: ${w}`:'');return}
-  Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!(tokOk()||AUTH.rt)?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive`:'Toque para sincronizar'}
+  Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!(tokOk()||AUTH.rt)?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive · toque para sincronizar agora`:'Toque para sincronizar'}
 $('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!(tokOk()||AUTH.rt)||(GBRIDGE&&!AUTH.rt))return gSignIn(false);syncNow(true)};
 $('accOut').onclick=gSignOut;
 $('accChip').onclick=()=>{document.querySelector('.dock [data-tab=cfg]')?.click();setTimeout(()=>{const r=$('accRow');r?.scrollIntoView({block:'center'});r?.focus()},250)};
