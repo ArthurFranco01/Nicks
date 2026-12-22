@@ -465,6 +465,8 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
     #cfg .dwH .rt b{font-size:17px}
     #cfg .dwH .chev{width:20px;height:20px;flex:none;fill:none;stroke:var(--mut);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
     .srow[hidden]{display:none!important}
+    #cfg .grp.solo>.gh{display:none}
+    #cfg .grp:not(.dw):not(.solo){margin-top:14px}
     #cfg .grp.dw>.gcard,#cfg .grp.dw>.gpH,#cfg .grp.dw>.gpI{display:none}
     /* tópico aberto: vira uma tela própria, no estilo da tela de Tema, deslizando da direita */
     #cfg .grp.dw.pg{position:fixed;inset:0;z-index:69;display:block;background:var(--bg);border-radius:0;overflow:auto;padding-bottom:120px;animation:pgin .3s cubic-bezier(.2,1,.4,1)}
@@ -1356,9 +1358,11 @@ const DW={
  'Biblioteca':['<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4 1-3 14-4-1z"/>','Armazenamento, aprendizado dos balões e limpeza'],
  'Sobre o app':['<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>','Atualização, tutorial e privacidade']};
 let gpCur='',gpAnim='';
+// estes continuam como antes (sem tela própria): os de um item só já abrem a tela deles direto
+const DW_NO=new Set(['Seu progresso','Aparência','Biblioteca','Sobre o app']);
 function drawerize(){
   for(const g of document.querySelectorAll('#cfg .grp')){
-    const h=g.querySelector(':scope>.gh');if(!h)continue;const t=h.textContent.trim();g.dataset.dw=t;
+    const h=g.querySelector(':scope>.gh');if(!h)continue;const t=h.textContent.trim();g.dataset.dw=t;if(DW_NO.has(t)){g.classList.toggle('solo',t==='Seu progresso'||t==='Aparência');continue}
     if(!g.classList.contains('dw')){const d=DW[t]||['<circle cx="12" cy="12" r="9"/>',''];
       const b=document.createElement('button');b.className='dwH';
       b.innerHTML=`<span class="ri"><svg viewBox="0 0 24 24">${d[0]}</svg></span><span class="rt"><b>${t}</b><small class="dwS">${d[1]}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
@@ -2515,9 +2519,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 85';
+const APP_VERSION='versão 86';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:86,fix:['Ajustes mais diretos: Seu progresso e Aparência abrem as telas de Estatísticas e de Tema na hora, e Biblioteca e Sobre o app voltaram a aparecer abertos.']},
  {v:85,novo:['Cada tópico dos Ajustes abre numa tela própria e limpa, no estilo da tela de Tema, deslizando da direita.']},
  {v:84,novo:['Ajustes organizados em gavetas: cada tópico mostra só o título e um resumo, e abre ao tocar.']},
  {v:82,fix:['Sair da conta agora desconecta só o aparelho em que você está. O celular e o iPad podem ficar conectados ao mesmo tempo.']},
