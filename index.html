@@ -464,12 +464,19 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
     #cfg .dwH{display:flex;align-items:center;gap:13px;width:100%;padding:14px 16px;min-height:70px;text-align:left;background:none;border:0;color:inherit;font:inherit;border-radius:0}
     #cfg .dwH .rt b{font-size:17px}
     #cfg .dwH .chev{width:20px;height:20px;flex:none;fill:none;stroke:var(--mut);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
-    #cfg .grp.dw.open .dwH .chev{transform:rotate(90deg)}
-    #cfg .grp.dw>.gcard{border-radius:0;border-top:1px solid var(--line);background:none}
-    #cfg .grp.dw:not(.open)>.gcard{display:none}
-    #cfg .grp.dw.open>.gcard{animation:dwIn .22s ease-out}
-    @keyframes dwIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-    #cfg .grp.dw>.gcard .srow{padding-left:20px}
+    .srow[hidden]{display:none!important}
+    #cfg .grp.dw>.gcard,#cfg .grp.dw>.gpH,#cfg .grp.dw>.gpI{display:none}
+    /* tópico aberto: vira uma tela própria, no estilo da tela de Tema, deslizando da direita */
+    #cfg .grp.dw.pg{position:fixed;inset:0;z-index:69;display:block;background:var(--bg);border-radius:0;overflow:auto;padding-bottom:120px;animation:pgin .3s cubic-bezier(.2,1,.4,1)}
+    #cfg .grp.dw.pg.re{animation:none}
+    #cfg .grp.dw.pg.out{animation:pgout .22s ease-in forwards}
+    @keyframes pgout{to{transform:translateX(30%);opacity:0}}
+    #cfg .grp.dw.pg>.dwH{display:none}
+    #cfg .grp.dw.pg>.gpH{display:flex}
+    #cfg .grp.dw.pg>.gpI{display:block;max-width:760px;margin:16px auto 0;padding:0 20px;color:var(--mut);font-weight:700;font-size:14.5px}
+    #cfg .grp.dw.pg>.gcard{display:block;max-width:760px;margin:12px auto 0;width:calc(100% - 32px);border-radius:20px;background:var(--card);animation:gpIn .4s .08s both cubic-bezier(.2,1,.4,1)}
+    @keyframes gpIn{from{opacity:0;transform:translateY(14px)}}
+    #cfg .grp.dw.pg.re>.gcard{animation:none}
     </style>
 
     <div class="cfgHero"><div><h2>Ajustes</h2><p>Deixe o Nicks do seu jeito</p></div><img src="img/nick-guia.png" alt=""></div>
@@ -1348,19 +1355,29 @@ const DW={
  'Tela':['<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>','Tela cheia, tela acesa e animações'],
  'Biblioteca':['<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4 1-3 14-4-1z"/>','Armazenamento, aprendizado dos balões e limpeza'],
  'Sobre o app':['<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>','Atualização, tutorial e privacidade']};
+let gpCur='',gpAnim='';
 function drawerize(){
-  const open=ls.get('nicks-cfg-open','');
   for(const g of document.querySelectorAll('#cfg .grp')){
     const h=g.querySelector(':scope>.gh');if(!h)continue;const t=h.textContent.trim();g.dataset.dw=t;
     if(!g.classList.contains('dw')){const d=DW[t]||['<circle cx="12" cy="12" r="9"/>',''];
-      const b=document.createElement('button');b.className='dwH';b.setAttribute('aria-expanded','false');
+      const b=document.createElement('button');b.className='dwH';
       b.innerHTML=`<span class="ri"><svg viewBox="0 0 24 24">${d[0]}</svg></span><span class="rt"><b>${t}</b><small class="dwS">${d[1]}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
-      b.onclick=()=>openDrawer(g.classList.contains('open')?'':t);
-      g.insertBefore(b,h.nextSibling);g.classList.add('dw')}
-    const on=t===open;g.classList.toggle('open',on);g.querySelector(':scope>.dwH').setAttribute('aria-expanded',on)}
+      b.onclick=()=>openDrawer(t);
+      const ph=document.createElement('div');ph.className='pgh gpH';ph.innerHTML=`<button class="ghost" aria-label="Voltar">←</button><h2>${t}</h2>`;
+      ph.querySelector('button').onclick=()=>{if(history.state?.pg===4)history.back();else closeDrawer()};
+      const pi=document.createElement('p');pi.className='gpI';pi.textContent=d[1];
+      g.insertBefore(ph,h);g.insertBefore(pi,h);g.insertBefore(b,h.nextSibling);g.classList.add('dw');
+      g.setAttribute('role','region');g.setAttribute('aria-label',t)}
+    const on=t===gpCur;g.classList.toggle('pg',on);g.classList.remove('out');
+    if(on){g.classList.toggle('re',gpAnim!==t);if(gpAnim===t)setTimeout(()=>g.querySelector(':scope>.gpH button')?.focus(),50)}
+  }
+  gpAnim='';
   try{accInfo()}catch(e){}   // no começo a conta ainda não carregou
 }
-function openDrawer(t){ls.set('nicks-cfg-open',t);drawerize();if(t){const g=document.querySelector(`#cfg .grp[data-dw="${t}"]`);setTimeout(()=>g?.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}}
+function openDrawer(t){if(!t)return closeDrawer();gpCur=t;gpAnim=t;try{history.pushState({pg:4},'')}catch(e){}drawerize()}
+function closeDrawer(){const g=document.querySelector('#cfg .grp.pg');if(!g){gpCur='';return}
+  g.classList.add('out');setTimeout(()=>{gpCur='';g.classList.remove('pg','out','re');drawerize();g.querySelector(':scope>.dwH')?.focus()},210)}
+addEventListener('popstate',()=>{if(gpCur&&!document.querySelector('#lookPg.on,#statPg.on,#blPg.on'))closeDrawer()});
 for(const box of ['setMain','setReader']){
   $(box).addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const prev=S.mode;S[b.dataset.k]=b.dataset.v;saveS();drawSets();applyS(prev!==S.mode)});
   $(box).addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;S[t.dataset.k]=t.type==='checkbox'?t.checked:+t.value;if(t.nextElementSibling)t.nextElementSibling.textContent=t.value+'%';saveS();applyS();if(box==='setMain')$('setReader').innerHTML=setHTML();else $('setMain').innerHTML=setHTML()});
@@ -2298,7 +2315,7 @@ function renderCont(){
 function noCont(id){const c=comics.find(x=>x.id===id);if(!c)return;c.noCont=true;DB.put('comics',c);render();renderCont();
   toast('Tirada do Continuar lendo.','Desfazer',()=>{c.noCont=false;DB.put('comics',c);render();renderCont()})}
 $('contView').addEventListener('click',e=>{if(e.target.closest('#statOpen'))return openStats();const nc=e.target.closest('[data-nocont]');if(nc)return noCont(nc.dataset.nocont);const o=e.target.closest('[data-open]');if(o)openReader(o.dataset.open)});
-document.querySelector('.dock').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;scrollTo({top:0,behavior:'smooth'});document.querySelectorAll('.dock [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='cfg')storeInfo();if(b.dataset.tab==='cont')renderCont();if(b.dataset.tab==='lib')render()});
+document.querySelector('.dock').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(gpCur){gpCur='';drawerize()}scrollTo({top:0,behavior:'smooth'});document.querySelectorAll('.dock [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='cfg')storeInfo();if(b.dataset.tab==='cont')renderCont();if(b.dataset.tab==='lib')render()});
 
 /* ---------- tela de estatísticas ---------- */
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -2498,9 +2515,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 84';
+const APP_VERSION='versão 85';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:85,novo:['Cada tópico dos Ajustes abre numa tela própria e limpa, no estilo da tela de Tema, deslizando da direita.']},
  {v:84,novo:['Ajustes organizados em gavetas: cada tópico mostra só o título e um resumo, e abre ao tocar.']},
  {v:82,fix:['Sair da conta agora desconecta só o aparelho em que você está. O celular e o iPad podem ficar conectados ao mesmo tempo.']},
  {v:79,novo:['Indicador da conta Google no topo da estante: bolinha verde quando você está conectado, amarela quando precisa de atenção e cinza quando não está. Em Ajustes → Sua conta aparece Conectado ou Desconectado.']},
@@ -2828,7 +2846,7 @@ function accInfo(){accChip();const dS=document.querySelector('#cfg .grp[data-dw=
   Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!(tokOk()||AUTH.rt)?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive · toque para sincronizar agora`:'Toque para sincronizar'}
 $('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!(tokOk()||AUTH.rt)||(GBRIDGE&&!AUTH.rt))return gSignIn(false);syncNow(true)};
 $('accOut').onclick=gSignOut;
-$('accChip').onclick=()=>{document.querySelector('.dock [data-tab=cfg]')?.click();setTimeout(()=>{openDrawer('Sua conta');const r=$('accRow');r?.focus()},250)};
+$('accChip').onclick=()=>{document.querySelector('.dock [data-tab=cfg]')?.click();setTimeout(()=>openDrawer('Sua conta'),150)};
 $('codeOk').onclick=()=>{const v=$('codeIn').value.trim();if(!v)return $('codeIn').focus();$('codeDlg').close();
   if(!v.includes('access_token=')&&!v.includes('code='))return toast('Esse código não parece certo. Copie de novo na página do Nicks no Chrome.');gAuthDone(v)};
 $('codeNo').onclick=()=>$('codeDlg').close();
