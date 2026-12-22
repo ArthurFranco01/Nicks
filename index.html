@@ -514,6 +514,8 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
           <div class="rtop"><span class="ri"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span class="rt"><b id="storeT">Armazenamento</b><small id="store">Calculando…</small></span></div>
           <div class="meter" aria-hidden="true"><i id="storeBar"></i></div>
         </div>
+        <label class="srow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 10v6M9.5 13.5 12 16l2.5-2.5"/></svg></span><span class="rt"><b>Liberar espaço sozinho</b><small id="afS">HQs já lidas saem do aparelho depois de 3 dias e continuam no seu Google Drive</small></span><input type="checkbox" class="sw" role="switch" id="afOn"></label>
+        <button class="srow" id="freeNow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span><span class="rt"><b>Liberar espaço agora</b><small id="freeS">Tira do aparelho as HQs que você não está lendo. Elas continuam no Drive e voltam quando você abre</small></span></button>
         <button class="srow" id="blReset"><span class="ri"><svg viewBox="0 0 24 24"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4 20l1.3-4C3.8 14.7 3 13 3 11c0-4 4-7 9-7z"/><path d="M9 10.5l2 2 4-4"/></svg></span><span class="rt"><b id="blT">Aprendizado dos balões</b><small id="blS"></small></span></button>
         <button class="srow dz" id="wipe"><span class="ri"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><span class="rt"><b id="wipeT">Apagar toda a biblioteca</b><small>Remove todas as HQs salvas neste aparelho</small></span></button>
       </div>
@@ -2504,12 +2506,29 @@ function openBl(){renderBl();$('blPg').classList.add('on');$('blPg').scrollTop=0
 const closeBl=()=>{$('blPg').classList.remove('on');blInfo()};
 $('blBack').onclick=()=>{if(history.state?.pg===3)history.back();else closeBl()};
 addEventListener('popstate',()=>{if($('blPg').classList.contains('on'))closeBl()});
-async function storeInfo(){blInfo();
-  const mb=comics.reduce((s,c)=>s+(c.size||0),0)/1048576;
+// Espaço: as HQs que estão no Google Drive podem sair do aparelho (fica a capa e o progresso; baixa de novo ao abrir)
+async function freeSpace(auto){
+  if(!AUTH.email)return{n:0,mb:0};
+  const old=Date.now()-3*864e5;let n=0,b=0;
+  for(const c of comics){
+    if(c.type==='demo'||!c.fid||c.cloud||(cur&&cur.id===c.id))continue;
+    const lendo=(c.page||0)>0&&!done(c);
+    if(auto?!(done(c)&&(c.read||0)<old):lendo)continue;
+    const f=await DB.get('files',c.id);if(!f)continue;
+    b+=f.blob?.size||c.size||0;await DB.del('files',c.id);c.cloud=true;await DB.put('comics',c,true);n++}
+  if(n){render();renderCont();storeInfo()}
+  return{n,mb:b/1048576};
+}
+const afGet=()=>ls.get('nicks-autofree',true);
+function afInfo(){const on=$('afOn');if(!on)return;on.checked=afGet();on.disabled=!AUTH.email;
+  $('afS').textContent=AUTH.email?'HQs já lidas saem do aparelho depois de 3 dias e continuam no seu Google Drive':'Precisa entrar com Google: as HQs ficam guardadas no seu Drive';
+  $('freeNow').disabled=!AUTH.email;$('freeNow').style.opacity=AUTH.email?'':'.5'}
+async function storeInfo(){blInfo();try{afInfo()}catch(e){}
+  const loc=comics.filter(c=>!c.cloud),nub=comics.length-loc.length,mb=loc.reduce((s,c)=>s+(c.size||0),0)/1048576;
   let pct=0,q='';try{const e=await navigator.storage?.estimate();if(e&&e.quota){pct=Math.min(100,(e.usage||0)/e.quota*100);q=` · ${(e.quota/1073741824).toFixed(1)} GB livres`}}catch(e){}
   const fmt=mb>=1024?(mb/1024).toFixed(1)+' GB':mb.toFixed(mb<10?1:0)+' MB';
   $('storeT').textContent=idb?`${comics.length} ${comics.length===1?'HQ salva':'HQs salvas'}`:'Armazenamento';
-  $('store').textContent=idb?`${fmt} usados${q}`:'Este navegador não permite salvar: as HQs ficam só até fechar a página.';
+  $('store').textContent=idb?`${fmt} usados neste aparelho${q}${nub?` · ${nub} só no Drive`:''}`:'Este navegador não permite salvar: as HQs ficam só até fechar a página.';
   $('storeBar').style.width=Math.max(pct,comics.length?2:0)+'%';
 }
 let wipeArm=0;
@@ -2519,9 +2538,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 86';
+const APP_VERSION='versão 87';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:87,novo:['Espaço otimizado: em Ajustes → Biblioteca, as HQs já lidas saem do aparelho sozinhas depois de 3 dias e continuam no seu Google Drive, e o botão Liberar espaço agora tira as que você não está lendo. A capa e o progresso ficam, e a HQ é baixada de novo quando você abre.']},
  {v:86,fix:['Ajustes mais diretos: Seu progresso e Aparência abrem as telas de Estatísticas e de Tema na hora, e Biblioteca e Sobre o app voltaram a aparecer abertos.']},
  {v:85,novo:['Cada tópico dos Ajustes abre numa tela própria e limpa, no estilo da tela de Tema, deslizando da direita.']},
  {v:84,novo:['Ajustes organizados em gavetas: cada tópico mostra só o título e um resumo, e abre ao tocar.']},
@@ -2810,6 +2830,7 @@ async function syncNow(manual){
     ls.set('nicks-del',DEL);
     await gWriteJSON('nicks-dados.json',folder,did,out);
     SY.last=Date.now();ls.set('nicks-sync-last',SY.last);SY.msg='';
+    if(afGet())freeSpace(true).catch(()=>{});
     if(novas.length)toast(`${novas.length} ${novas.length===1?'HQ nova chegou':'HQs novas chegaram'} do Google Drive.`);
   }catch(e){SY.msg='';SY.err=e.message==='auth'?'auth':'erro';if(e.message.startsWith('drive 404'))ls.set('nicks-gfolder','')}
   SY.busy=false;accInfo();render();
@@ -2851,6 +2872,12 @@ function accInfo(){accChip();const dS=document.querySelector('#cfg .grp[data-dw=
   Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!(tokOk()||AUTH.rt)?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive · toque para sincronizar agora`:'Toque para sincronizar'}
 $('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!(tokOk()||AUTH.rt)||(GBRIDGE&&!AUTH.rt))return gSignIn(false);syncNow(true)};
 $('accOut').onclick=gSignOut;
+$('afOn').onchange=e=>{ls.set('nicks-autofree',e.target.checked);if(e.target.checked)freeSpace(true)};
+$('freeNow').onclick=async()=>{if(!AUTH.email)return toast('Entre com Google para guardar as HQs no Drive antes de liberar espaço.');
+  const pend=comics.filter(c=>c.type!=='demo'&&!c.fid&&!c.cloud).length;
+  const r=await freeSpace(false);
+  toast(r.n?`${r.n} ${r.n===1?'HQ saiu':'HQs saíram'} do aparelho · ${r.mb>=1024?(r.mb/1024).toFixed(1)+' GB':Math.round(r.mb)+' MB'} liberados. Elas continuam no seu Drive.`+(pend?` ${pend} ainda não ${pend===1?'foi enviada':'foram enviadas'} ao Drive e ${pend===1?'ficou':'ficaram'}.`:''):
+    pend?`Nada liberado: ${pend} ${pend===1?'HQ ainda não foi enviada':'HQs ainda não foram enviadas'} ao Drive. Sincronize e tente de novo.`:'Nada para liberar: só ficaram no aparelho as HQs que você está lendo.')};
 $('accChip').onclick=()=>{document.querySelector('.dock [data-tab=cfg]')?.click();setTimeout(()=>openDrawer('Sua conta'),150)};
 $('codeOk').onclick=()=>{const v=$('codeIn').value.trim();if(!v)return $('codeIn').focus();$('codeDlg').close();
   if(!v.includes('access_token=')&&!v.includes('code='))return toast('Esse código não parece certo. Copie de novo na página do Nicks no Chrome.');gAuthDone(v)};
