@@ -725,7 +725,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
     <h2 id="joinT">Juntar numa coleção?</h2>
     <p id="joinP" class="stNote" style="margin:0 0 10px"></p>
     <ol id="joinL" style="margin:0 0 12px;padding-left:22px;display:grid;gap:3px;font-size:14px;max-height:30vh;overflow:auto"></ol>
-    <label id="joinXw" class="srow" style="padding:8px 0;gap:10px" hidden><input type="checkbox" id="joinX" checked style="width:22px;height:22px"><span class="rt"><b id="joinXt"></b><small>Incluir também esta HQ, que veio junto</small></span></label>
+    <label id="joinXw" class="srow" style="padding:8px 0;gap:10px" hidden><input type="checkbox" id="joinX" checked style="width:22px;height:22px"><span class="rt"><b id="joinXt"></b><small>Veio junto e parece ser do mesmo personagem. Incluir no fim da coleção?</small></span></label>
     <label>Nome da coleção<input id="joinN" list="seriesList"></label>
     <div class="dact"><span></span><span style="display:flex;gap:8px"><button value="cancel" class="ghost">Deixar separadas</button><button value="ok" class="btn" id="joinOk">Juntar</button></span></div>
   </form>
@@ -1326,11 +1326,11 @@ function offerJoin(list,sug,irma){
   $('joinP').textContent=`Estas ${list.length} HQs vieram numeradas em ordem de leitura (${String(list[0].ord).padStart(2,'0')} a ${String(list[list.length-1].ord).padStart(2,'0')}). Parecem ser uma história só, dividida em revistas diferentes.`;
   $('joinL').innerHTML=list.map(c=>`<li value="${c.ord}">${esc(c.title)}</li>`).join('');
   $('joinN').value=sug||guessName(list);
-  $('joinXw').hidden=!irma;$('joinX').checked=true;if(irma)$('joinXt').textContent=irma.title;
+  $('joinXw').hidden=!irma;$('joinX').checked=false;if(irma)$('joinXt').textContent=irma.title;
   $('joinDlg').onclose=async()=>{ls.set('nicks-join-asked',[...new Set([...ls.get('nicks-join-asked',[]),...list.map(c=>c.id),...(irma?[irma.id]:[])])]);
     if($('joinDlg').returnValue!=='ok')return;const name=$('joinN').value.trim()||'Leitura em ordem';
     for(const c of list){c.series=name;c.num=c.ord;await DB.put('comics',c)}
-    if(irma&&$('joinX').checked){irma.series=name;irma.num=0;await DB.put('comics',irma)}
+    if(irma&&$('joinX').checked){irma.series=name;irma.num=Math.max(...list.map(c=>c.ord||0))+1;await DB.put('comics',irma)}
     render();syncSoon(1500);toast(`${list.length} HQs juntas em “${name}”, na ordem de leitura.`)};
   $('joinDlg').showModal();
 }
@@ -1341,7 +1341,7 @@ function checkJoins(cands){   // cands: HQs recém-importadas (ou antigas ainda 
   const g=groups.find(g=>g.length>=2&&new Set(g.map(colOf)).size>1);if(!g)return;
   // se veio junto uma HQ sem número com o mesmo assunto (ex.: "Homem-Aranha - Alma de Caçador"), o nome dela vira a sugestão
   const t0=g[0].added||0,gs=guessName(g),irma=cands.find(c=>!g.includes(c)&&c.fname&&parseName(c.fname).ord==null&&Math.abs((c.added||0)-t0)<15*60e3&&c.title.toLowerCase().includes(gs.toLowerCase()));
-  setTimeout(()=>offerJoin(g,irma?colOf(irma):null,irma),400);
+  setTimeout(()=>offerJoin(g,null,irma),400);
 }
 function openEdit(id){editing=comics.find(c=>c.id===id);$('eTitle').value=editing.title;$('eSeries').value=colOf(editing);$('eNum').value=editing.num??'';$('edit').showModal()}
 $('eform').addEventListener('submit',async e=>{
@@ -2612,9 +2612,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 91';
+const APP_VERSION='versão 92';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:92,fix:['A HQ sem número que vem junto numa ordem de leitura agora fica desmarcada e, se incluída, entra no fim da coleção. O nome sugerido não vem mais dela.']},
  {v:91,fix:['Ao juntar uma ordem de leitura, o Nicks também oferece incluir a edição completa que veio junto, em primeiro lugar na coleção.']},
  {v:90,novo:['HQs numeradas em ordem de leitura (01-, 02-…) que você importa juntas: o Nicks pergunta se quer juntar numa coleção só, na ordem certa. Ele também entende nomes que começam com data, como 199208.']},
  {v:89,novo:['Zoom com a rodinha do mouse no leitor: gira para ampliar em volta do ponteiro e arraste para mover a página. A pinça do trackpad também funciona.']},
