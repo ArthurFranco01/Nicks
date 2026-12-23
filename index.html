@@ -448,6 +448,23 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 .tg input{width:48px;height:28px;accent-color:var(--acc)}
 .tg small{display:block;color:var(--mut)}
 .danger{color:#e2302a;border:2px solid #e2302a}
+.evIc .evI{display:grid;gap:4px;align-content:start;min-width:0}.evIc .cv b.tl{margin-top:8px;font-size:14px;text-align:left}.evIc .evI>small{color:var(--mut);font-size:12.5px;font-weight:700}
+.evIc .cv .img{border-width:3px}.ev-pq.evIc .cv b.tl{font-size:11px;margin-top:5px}.ev-pq.evIc .evI>small{display:none}.ev-pq.evIc .edb{font-size:0;gap:0;min-height:30px;padding:0 4px}.ev-pq.evIc .cv .img{border-width:2px;box-shadow:2px 2px 0 #16131b}.ev-pq.evIc .badge{font-size:10px;padding:0 5px}
+.ev-xg.evIc .cv b.tl{font-size:18px}.ev-gd.evIc .cv b.tl{font-size:15.5px}
+.evIB{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;color:inherit;font:inherit;padding:0;min-height:0;background:none;border:0}
+.evIB .img,.evIB>.img{flex:none;aspect-ratio:2/3;border-radius:6px;background:var(--card) center/cover no-repeat;border:2px solid #16131b;position:relative;overflow:hidden}
+.evIB .img .badge{font-size:9px;padding:0 4px;top:2px;right:2px}.evIB .img .badge.cl{left:2px}.evIB .img .prog{height:3px}
+.evIR b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.evIR small{color:var(--mut);font-weight:800}
+.evIR .edb,.evDR .edb,.evBk .edb,.evCt .edb{font-size:0;gap:0;margin:0;padding:0 6px;flex:none}
+.evIDet .evDR{grid-template-columns:minmax(0,1fr) 34px}.evIDet .evDH{grid-template-columns:30px minmax(0,1fr) 40px 44px 34px}
+.evIR .badge:not(.cl),.evDR .badge:not(.cl){display:none}
+.evBk .evIB+.edb{align-self:center}
+.evIDet .evDR .evIB{display:grid;grid-template-columns:30px minmax(0,1fr) 40px 44px;gap:8px}
+@media (min-width:700px){.evIDet .evDR .evIB{grid-template-columns:30px minmax(0,1fr) 60px 50px 150px}.evIDet .evDH{grid-template-columns:30px minmax(0,1fr) 60px 50px 150px 34px}}
+.evIBl{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.evBk{align-items:center}.evBk .evIB>span{display:grid;gap:3px;min-width:0}.evBk .evIB b{font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.evBk .evIB small{color:var(--mut);font-size:12px;font-weight:700}
+.evCt .evIB{align-items:flex-start;gap:14px}.evCt .evIB .img{box-shadow:3px 3px 0 #16131b}
+.evIR .dlt,.evDR .dlt{display:none}.ev-pq .dlt b{font-size:15px}.ev-pq .dlt small{font-size:8px}
+.crumb .evW{order:1}.crumb .evW .evB{min-height:44px}
 .rmOps{display:grid;gap:10px;margin-bottom:6px}
 .rmOpt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;min-height:0}
 .rmOpt[hidden]{display:none}.rmOpt svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--acc,#2459d6);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
@@ -1234,6 +1251,16 @@ addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();importFiles(e.dataTransfer.files)});
 
 /* ---------- biblioteca ---------- */
+// capas de cada edição dentro da coleção, nos mesmos modos de exibição
+const cvImg=(c,w)=>`<div class="img"${w?` style="width:${w}px;${bgc(c)}"`:` style="${bgc(c)}"`}>${done(c)?'<span class="badge">Lida</span>':''}${c.cloud&&DLS[c.id]==null?'<span class="badge cl" title="No Google Drive: toque para baixar">☁</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>`;
+function evItems(list,m){
+  const inf=c=>`${c.pages} pág.${c.read?' · '+pct(c)+'%':''}`,lr=c=>c.read?'Lida '+ago(c.read):(c.cloud?'Na nuvem ☁':'Ainda não aberta'),
+    op=(c,inner,cl='')=>`<button class="${cl}" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}">${inner}</button>`;
+  if(m==='li')return`<div class="evList">${list.map(c=>`<div class="evRow evIR">${op(c,`${cvImg(c,30)}<b>${esc(colLbl(c))}</b><small>${c.read?pct(c)+'%':''}</small>`,'evIB')}${edBtn(c)}</div>`).join('')}</div>`;
+  if(m==='de')return`<div class="evDet evIDet"><div class="evDH"><span></span><span>Nome</span><span>Pág.</span><span>%</span><span class="evLr">Última leitura</span><span></span></div>${list.map(c=>`<div class="evDR">${op(c,`${cvImg(c,30)}<b>${esc(colLbl(c))}</b><span>${c.pages}</span><span>${c.read?pct(c)+'%':'–'}</span><span class="evLr">${c.read?ago(c.read):'–'}</span>`,'evIB')}${edBtn(c)}</div>`).join('')}</div>`;
+  if(m==='bl')return`<div class="evBl evIBl">${list.map(c=>`<div class="evBk">${op(c,`${cvImg(c,58)}<span><b>${esc(colLbl(c))}</b><small>${inf(c)}</small></span>`,'evIB')}${edBtn(c)}</div>`).join('')}</div>`;
+  if(m==='co')return`<div class="evCo">${list.map(c=>`<div class="evCt">${op(c,`${cvImg(c,84)}<span class="evCi"><b>${esc(colLbl(c))}</b><small>${c.pages} páginas${c.read&&!done(c)?' · parou na '+((c.page||0)+1):''}</small><span class="pbar2"><i style="width:${c.read?pct(c):0}%"></i></span><small>${lr(c)}</small></span>`,'evIB')}${edBtn(c)}</div>`).join('')}</div>`;
+  return`<div class="heCols evIc ev-${m}">${list.map(c=>`<div class="evI">${op(c,`${cvImg(c)}<b class="tl">${esc(colLbl(c))}</b>`,'cv')}<small>${inf(c)}</small>${edBtn(c)}</div>`).join('')}</div>`}
 function card(c,inCol){
   return`<button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}">
     <div class="img" style="background-image:url('${c.cover?esc(c.cover):''}')">${done(c)?'<span class="badge">Lida</span>':''}${c.cloud&&DLS[c.id]==null?'<span class="badge cl" title="No Google Drive: toque para baixar">☁</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>
@@ -1247,9 +1274,9 @@ function renderIn(){
     const list=comics.filter(c=>colOf(c)===view.col).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
     if(!list.length){view.col=null;return render()}
     const r=list.filter(done).length;
-    el.innerHTML=`${LOOK.home==='d'?`<div class="hd hdCol" style="--cov:url('${esc(list[0].cover||'')}')"></div>`:''}<div class="crumb crumb-${LOOK.home||'a'}"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span style="flex:1">${r} de ${list.length} lidas</span><button class="ghost danger" id="delColBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Remover</button></div>
+    el.innerHTML=`${LOOK.home==='d'?`<div class="hd hdCol" style="--cov:url('${esc(list[0].cover||'')}')"></div>`:''}<div class="crumb crumb-${LOOK.home||'a'}"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span style="flex:1">${r} de ${list.length} lidas</span>${evBtn('in'+(LOOK.home||'a'))}<button class="ghost danger" id="delColBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Remover</button></div>
     ${list.some(c=>c.type==='demo')?'<p class="demo">HQ de demonstração, gerada pelo app.</p>':''}
-    ${colBody(LOOK.home||'a',list)}`;
+    ${EVM()!=='st'?evItems(list,EVM()):colBody(LOOK.home||'a',list)}`;
     $('up').onclick=()=>{view.col=null;render()};
     $('delColBtn').onclick=()=>askRemove(list,view.col);return;
   }
@@ -2716,9 +2743,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 98';
+const APP_VERSION='versão 99';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:99,novo:['Dentro de cada coleção também dá pra trocar a exibição das edições (ícones pequenos a extra grandes, lista, detalhes, blocos ou conteúdo), com a capa de cada uma.']},
  {v:98,novo:['Remover HQ ou coleção agora pergunta o que você quer: “Tirar só deste aparelho” (continua na coleção, na nuvem) ou “Excluir de vez” (com confirmação). O que é excluído vai pra lixeira do Google Drive, recuperável por 30 dias.'],fix:['Capa baixando sem a linha amarela.']},
  {v:97,novo:['Enquanto uma HQ baixa, a capa dela vai “enchendo” de baixo pra cima, com a porcentagem no meio. Dá pra baixar várias ao mesmo tempo, cada uma com o seu progresso.']},
  {v:96,novo:['HQ que está só no Google Drive: o toque agora só baixa, mostrando o progresso. Quando terminar, é só tocar de novo para ler.']},
