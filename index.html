@@ -709,6 +709,9 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 #toast.on{display:flex}#toast button{color:var(--yel);font-weight:800;padding:0 8px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:95;display:none;place-items:center;color:#fff;font-weight:800;font-size:20px}
 #busy.on{display:grid}
+#dlPill{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:90;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:99px;background:#16131b;color:#fff;font-weight:700;font-size:14px;overflow:hidden;transition:.25s;box-shadow:0 8px 24px #0005}
+#dlPill.on{opacity:1;transform:translate(-50%,0)}#dlPill svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--yel);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#dlPill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dlPill b{color:var(--yel)}#dlPill i{position:absolute;left:0;bottom:0;height:3px;background:var(--yel);transition:width .2s}
 </style>
 <style>
 #delCol{text-align:center;width:min(400px,92vw)}
@@ -1210,7 +1213,7 @@ addEventListener('drop',e=>{e.preventDefault();importFiles(e.dataTransfer.files)
 /* ---------- biblioteca ---------- */
 function card(c,inCol){
   return`<button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}">
-    <div class="img" style="background-image:url('${c.cover?esc(c.cover):''}')">${done(c)?'<span class="badge">Lida</span>':''}${c.cloud?'<span class="badge cl" title="No Google Drive: baixa ao abrir">☁</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>
+    <div class="img" style="background-image:url('${c.cover?esc(c.cover):''}')">${done(c)?'<span class="badge">Lida</span>':''}${DLS[c.id]!=null?`<span class="badge cl" data-dl="${esc(c.id)}">↓ ${DLS[c.id]}%</span>`:c.cloud?'<span class="badge cl" title="No Google Drive: toque para baixar">☁</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>
     <b>${esc(inCol&&c.num!=null?'#'+c.num+' · '+c.title.replace(/\s#\d+$/,''):c.title)}</b><small>${c.pages} pág.${c.read?' · '+pct(c)+'%':''}</small></button>`;
 }
 function render(){
@@ -1529,7 +1532,7 @@ function applyS(rebuild){
 }
 async function openReader(id){
   cur=comics.find(c=>c.id===id);if(!cur)return;if(cur.noCont){cur.noCont=false;DB.put('comics',cur)}
-  if(!(await ensureLocal(cur))){cur=null;return}
+  if(cur.type!=='demo'&&!(await DB.get('files',cur.id))){const c=cur;cur=null;dlCloud(c);return}
   $('busy').classList.add('on');$('busyMsg').textContent='Abrindo…';
   try{src=await sourceFor(cur)}catch(e){$('busy').classList.remove('on');return toast('Não foi possível abrir esta HQ.')}
   $('busy').classList.remove('on');
@@ -2669,9 +2672,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 95';
+const APP_VERSION='versão 96';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:96,novo:['HQ que está só no Google Drive: o toque agora só baixa, mostrando o progresso. Quando terminar, é só tocar de novo para ler.']},
  {v:95,novo:['O botão de exibição das coleções agora aparece em todos os estilos da tela inicial. Cada estilo guarda a sua escolha, e “Padrão do estilo” volta ao visual original.']},
  {v:94,novo:['No estilo Painel, o botão ao lado de “Minhas coleções” muda a exibição: ícones pequenos, médios, grandes, extra grandes, lista, detalhes, blocos ou conteúdo.']},
  {v:93,fix:['Em Editar HQ, a setinha de Coleção abre a lista de todas as coleções (antes não funcionava no celular). Ao digitar, a lista filtra.']},
@@ -2981,6 +2985,23 @@ function syncSoon(ms=4000){if(!AUTH.email||!GCLIENT)return;clearTimeout(syT);syT
 function markDeleted(list){let any=false;for(const c of list){if(c.type==='demo')continue;DEL[c.id]=Date.now();if(c.fid)DELQ.push(c.fid);any=true}
   if(any){ls.set('nicks-del',DEL);ls.set('nicks-delq',DELQ);syncSoon(1500)}}
 // abrir uma HQ que está só no Drive: baixa primeiro
+// HQ que ainda não está no aparelho: o toque só baixa; quando terminar, toca de novo para ler
+const DLS={};
+function dlShow(){let el=$('dlPill');const ids=Object.keys(DLS);
+  if(!ids.length){if(el)el.classList.remove('on');return}
+  if(!el){el=document.createElement('div');el.id='dlPill';el.setAttribute('role','status');document.body.appendChild(el)}
+  const c=comics.find(x=>x.id===ids[0]);el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Baixando ${ids.length>1?ids.length+' HQs':'“'+esc(c?c.title:'HQ')+'”'}</span><b>${ids.length>1?'':DLS[ids[0]]+'%'}</b><i style="width:${ids.length>1?0:DLS[ids[0]]}%"></i>`;el.classList.add('on');
+  document.querySelectorAll('[data-dl]').forEach(b=>{if(DLS[b.dataset.dl]!=null)b.textContent='↓ '+DLS[b.dataset.dl]+'%'})}
+async function dlCloud(c){
+  if(DLS[c.id]!=null)return toast(`Ainda baixando “${c.title}”: ${DLS[c.id]}%. Quando terminar, toque de novo para ler.`);
+  if(!c.fid)return toast('O arquivo desta HQ não está neste aparelho.');
+  if(!(await ensureTok()))return toast('Entre de novo na conta Google para baixar esta HQ.','Entrar',()=>gSignIn(false));
+  DLS[c.id]=0;dlShow();render();
+  try{const blob=await gDownload(c.fid,p=>{const v=Math.round(p*100);if(v!==DLS[c.id]){DLS[c.id]=v;dlShow()}});
+    await DB.put('files',{id:c.id,blob});c.cloud=false;await DB.put('comics',c,true);delete DLS[c.id];dlShow();render();
+    toast(`“${c.title}” baixada. Toque nela para ler.`,'Ler',()=>openReader(c.id))}
+  catch(e){delete DLS[c.id];dlShow();render();toast(e.message==='auth'?'A conta Google desconectou. Entre de novo para baixar.':'Não foi possível baixar esta HQ agora.')}
+}
 async function ensureLocal(c){
   if(c.type==='demo'||await DB.get('files',c.id))return true;
   if(!c.fid){toast('O arquivo desta HQ não está neste aparelho.');return false}
