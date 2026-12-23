@@ -1085,7 +1085,10 @@ function parseName(fn){
   let num=null,series=n;
   const k=n.match(/^(.*?)[\s-]*(?:#|n[ºo°]\.?\s*|ed(?:i[cç][aã]o)?\.?\s*|cap(?:[ií]tulo)?\.?\s*|vol(?:ume)?\.?\s*|v)(\d{1,4})\b/i);
   const t=n.match(/^(.*?)[\s#-]+(\d{1,4})(?:\s*-.*)?$/);
-  if(k&&k[1].trim()){series=k[1];num=+k[2]}else if(t&&t[1].trim()){series=t[1];num=+t[2]}
+  // "Wolverine v1 #01": o número com # vale mais que o volume (v1)
+  const h=n.match(/^(.*?)\s*#\s*(\d{1,4})\b/);
+  if(h&&h[1].trim()){series=h[1].replace(/[\s-]+v(?:ol(?:ume)?)?\.?\s*\d{1,3}$/i,'')||h[1];num=+h[2]}
+  else if(k&&k[1].trim()){series=k[1];num=+k[2]}else if(t&&t[1].trim()){series=t[1];num=+t[2]}
   series=series.replace(/[\s#:-]+$/,'').trim()||n;
   return{title:num!=null?`${series} #${num}`:n,series,num,ord};
 }
@@ -1436,6 +1439,11 @@ function offerJoin(list,sug,irma){
     render();syncSoon(1500);toast(`${list.length} HQs juntas em “${name}”, na ordem de leitura.`)};
   $('joinDlg').showModal();
 }
+// conserta HQs importadas antes com "v1 #NN" que ficaram todas como #1
+async function fixVolNums(){if(ls.get('nicks-fixvol',0))return;let n=0;
+  for(const c of comics){if(!c.fname||!/v(?:ol(?:ume)?)?\.?\s*\d+\s*#\s*\d/i.test(c.fname))continue;const p=parseName(c.fname);
+    if(c.num===1&&p.num!==1&&p.num!=null&&/#1$/.test(c.title)){if(c.title===c.series+' #1')c.title=p.title;c.num=p.num;await DB.put('comics',c);n++}}
+  ls.set('nicks-fixvol',1);if(n){render();try{renderCont()}catch(e){}syncSoon();toast(`Numeração de ${n} HQ${n>1?'s':''} corrigida.`)}}
 function checkJoins(cands){   // cands: HQs recém-importadas (ou antigas ainda não perguntadas)
   const asked=new Set(ls.get('nicks-join-asked',[]));
   const L=cands.filter(c=>c.type!=='demo'&&c.fname&&!asked.has(c.id)).map(c=>Object.assign(c,{ord:parseName(c.fname).ord})).filter(c=>c.ord!=null);
@@ -2743,9 +2751,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 99';
+const APP_VERSION='versão 100';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:100,fix:['Arquivos com volume e número, como “Wolverine v1 #02”, eram todos lidos como #1. Agora vale o número depois do #, e as HQs já importadas são corrigidas sozinhas.']},
  {v:99,novo:['Dentro de cada coleção também dá pra trocar a exibição das edições (ícones pequenos a extra grandes, lista, detalhes, blocos ou conteúdo), com a capa de cada uma.']},
  {v:98,novo:['Remover HQ ou coleção agora pergunta o que você quer: “Tirar só deste aparelho” (continua na coleção, na nuvem) ou “Excluir de vez” (com confirmação). O que é excluído vai pra lixeira do Google Drive, recuperável por 30 dias.'],fix:['Capa baixando sem a linha amarela.']},
  {v:97,novo:['Enquanto uma HQ baixa, a capa dela vai “enchendo” de baixo pra cima, com a porcentagem no meio. Dá pra baixar várias ao mesmo tempo, cada uma com o seu progresso.']},
@@ -3143,7 +3152,7 @@ addEventListener('visibilitychange',()=>{if(document.hidden&&(tokOk()||AUTH.rt))
 setTimeout(()=>{if(AUTH.email&&(tokOk()||AUTH.rt))syncNow()},2500);
 
 const splashT=performance.now();
-function afterSplash(){setTimeout(()=>{try{if(!$('novas').open)checkJoins(comics)}catch(e){}},1500);if(!ls.get('gib-tour',0)){ls.set('nicks-seenver',verN(APP_VERSION));startTour()}else showNews()}
+function afterSplash(){setTimeout(()=>{try{fixVolNums()}catch(e){}try{if(!$('novas').open)checkJoins(comics)}catch(e){}},1500);if(!ls.get('gib-tour',0)){ls.set('nicks-seenver',verN(APP_VERSION));startTour()}else showNews()}
 const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();afterSplash()},400)},Math.max(0,4100-(performance.now()-splashT)));
 window.__nicksOk=true;
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
