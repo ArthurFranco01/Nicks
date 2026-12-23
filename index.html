@@ -294,12 +294,14 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 .heMos s{position:absolute;right:0;top:0;text-decoration:none;font-size:11px;font-weight:800;background:var(--yel);color:#16131b;border-bottom-left-radius:10px;padding:2px 8px}
 .heCol small{color:var(--mut);font-weight:700;font-size:12.5px;margin-top:-4px}
 .evW{position:relative;flex:none}
-.heH .evB{min-height:38px;padding:0 10px;border-radius:99px;background:var(--card);color:var(--ink);font-size:13px;gap:6px;border:2px solid var(--line)}
-.heH .evB svg,.evMenu svg{width:17px;height:17px;fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.evHd{display:flex;align-items:center;gap:10px}.evHd h2{flex:1;min-width:0}
+.chips .evW{margin-left:auto}.chips .evW .evB{border-radius:99px}
+.evW .evB{display:flex;align-items:center;font-weight:800;min-height:38px;padding:0 10px;border-radius:99px;background:var(--card);color:var(--ink);font-size:13px;gap:6px;border:2px solid var(--line)}
+.evW .evB svg,.evMenu svg{width:17px;height:17px;fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .evMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;padding:6px;background:var(--bg);border:3px solid #16131b;border-radius:16px;box-shadow:4px 4px 0 #16131b;display:grid;gap:2px}
 .evMenu[hidden]{display:none}
-.heH .evMenu button{min-height:42px;padding:0 10px;border-radius:10px;color:var(--ink);font-size:14.5px;font-weight:700;gap:10px;justify-content:flex-start;width:100%}
-.heH .evMenu button[aria-checked=true]{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.evW .evMenu button{display:flex;align-items:center;min-height:42px;padding:0 10px;border-radius:10px;color:var(--ink);font-size:14.5px;font-weight:700;gap:10px;justify-content:flex-start;width:100%}
+.evW .evMenu button[aria-checked=true]{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
 .evN{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .heCols.ev-pq{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:12px 8px}.ev-pq .heCol{font-size:11.5px;gap:4px}.ev-pq .heCol small,.ev-pq .heMos em{display:none}.ev-pq .heMos{border-width:2px;border-radius:10px;box-shadow:2px 2px 0 #16131b}.ev-pq .heMos s{font-size:9px;padding:0 5px}
 .heCols.ev-gd{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px}.ev-gd .heCol{font-size:16px}
@@ -1278,7 +1280,12 @@ function perShelf(){const w=Math.min(innerWidth,1240)-64;return innerWidth<900?3
 const EVN={pq:'Ícones pequenos',md:'Ícones médios',gd:'Ícones grandes',xg:'Ícones extra grandes',li:'Lista',de:'Detalhes',bl:'Blocos',co:'Conteúdo'};
 const EVI={pq:'<path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/>',md:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',gd:'<path d="M3 4h8v16H3zM13 4h8v16h-8z"/>',xg:'<path d="M4 3h16v18H4z"/>',li:'<path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11"/>',de:'<path d="M3 5h18M3 10h18M3 15h18M3 20h18M9 5v15M15 5v15"/>',bl:'<path d="M3 4h5v6H3zM10 6h4M3 14h5v6H3zM10 16h4M15 4h0"/><path d="M14 4h0"/>',co:'<path d="M3 4h6v7H3zM12 5h9M12 9h6M3 14h6v7H3zM12 15h9M12 19h6"/>'};
 const EVS={pq:'Pequenos',md:'Médios',gd:'Grandes',xg:'Extra grandes',li:'Lista',de:'Detalhes',bl:'Blocos',co:'Conteúdo'};
-const EVM=()=>EVN[LOOK.ev]?LOOK.ev:'md';
+EVN.st='Padrão do estilo';EVS.st='Padrão';EVI.st='<path d="M4 6h16M4 12h16M4 18h10M18 16l2 2-2 2"/>';
+let evH='e';const EVM=()=>{const v=(LOOK.evs||{})[evH]??(evH==='e'?LOOK.ev:null);return EVN[v]&&!(v==='st'&&evH==='e')?v:(evH==='e'?'md':'st')};
+function evBtn(h){evH=h;const ks=(h==='e'?[]:['st']).concat(['pq','md','gd','xg','li','de','bl','co']);
+  return`<span class="evW"><button class="evB" data-evbtn aria-haspopup="true" aria-label="Modo de exibição das coleções"><svg viewBox="0 0 24 24" aria-hidden="true">${EVI[EVM()]}</svg>${EVS[EVM()]}</button><div class="evMenu" role="menu" hidden>${ks.map(k=>`<button role="menuitemradio" aria-checked="${k===EVM()}" data-ev="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${EVI[k]}</svg>${EVN[k]}</button>`).join('')}</div></span>`}
+const evMos=g=>{const cs=g.l.slice(0,4);return`<div class="heMos${cs.length<4?' one':''}">${(cs.length<4?cs.slice(0,1):cs).map(c=>`<span style="${bgc(c)}"></span>`).join('')}<em>${g.l.length} ${g.l.length>1?'edições':'edição'}</em>${g.l.length&&g.l.every(done)?'<s>✓</s>':''}</div>`};
+const evHd=(h,t)=>`<div class="evHd"><h2>${t}</h2>${evBtn(h)}</div>`;
 function evCols(cols,mos){const m=EVM(),pc=g=>Math.round(colInfo(g).r/g.l.length*100),ed=g=>`${g.l.length} ediç${g.l.length>1?'ões':'ão'}`,
   lr=g=>{const t=Math.max(0,...g.l.map(c=>c.read||0));return t?'Lida '+ago(t):'Ainda não aberta'},th=(g,w)=>`<span class="evTh" style="width:${w}px">${mos(g)}</span>`;
   if(m==='li')return`<div class="evList">${cols.map(g=>`<button class="evRow" data-col="${esc(g.n)}">${th(g,34)}<b>${esc(g.n)}</b><small>${colInfo(g).r}/${g.l.length}</small></button>`).join('')}</div>`;
@@ -1288,19 +1295,20 @@ function evCols(cols,mos){const m=EVM(),pc=g=>Math.round(colInfo(g).r/g.l.length
   return`<div class="heCols ev-${m}">${cols.map(g=>`<button class="heCol" data-col="${esc(g.n)}">${mos(g)}<span class="evN">${esc(g.n)}</span><small>${colInfo(g).r}/${g.l.length} lidas</small></button>`).join('')}</div>`}
 document.addEventListener('click',e=>{const mn=document.querySelector('.evMenu');
   if(e.target.closest('[data-evbtn]')){if(mn)mn.hidden=!mn.hidden;return}
-  const o=e.target.closest('[data-ev]');if(o){LOOK.ev=o.dataset.ev;ls.set('gib-look',LOOK);render();return}
+  const o=e.target.closest('[data-ev]');if(o){LOOK.evs=Object.assign({},LOOK.evs,{[evH]:o.dataset.ev});ls.set('gib-look',LOOK);render();return}
   if(mn&&!mn.hidden&&!e.target.closest('.evMenu'))mn.hidden=true});
 function homeHTML(h,reading,cols,q){
   const last=!q&&(reading[0]||comics.filter(c=>c.read&&!c.noCont).sort((a,b)=>b.read-a.read)[0]);
   const none=cols.length?'':'<p>Nada encontrado.</p>';
   if(h==='b'){
     return`<div class="hb">${last?`<div class="hbHero" data-hold="${esc(last.id)}"><button class="cv" data-open="${esc(last.id)}" style="width:104px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="hbInfo"><span class="tag">Continuar lendo</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Ler agora</button></div></div>`:''}
-    <div class="hbGrid">${cols.map(g=>`<button class="hbPanel" data-col="${esc(g.n)}"><span class="img" style="${bgc(g.l[0])}"></span><b>${esc(g.n)}</b><small>${colInfo(g).txt}</small></button>`).join('')}</div>${none}</div>`;
+    ${evHd('b','Coleções')}${EVM()!=='st'?(cols.length?evCols(cols,evMos):''):`<div class="hbGrid">${cols.map(g=>`<button class="hbPanel" data-col="${esc(g.n)}"><span class="img" style="${bgc(g.l[0])}"></span><b>${esc(g.n)}</b><small>${colInfo(g).txt}</small></button>`).join('')}</div>`}${none}</div>`;
   }
   if(h==='c'){
     const f=homeFilter,fl=cols.filter(g=>f==='tudo'||(f==='lendo'&&g.l.some(c=>c.read&&!c.noCont&&!done(c)))||(f==='lidas'&&g.l.every(done))||(f==='novas'&&g.l.every(c=>!c.read)));
     return`<div class="hc"><div class="chips" id="hFilt">${[['tudo','Tudo'],['lendo','Lendo'],['lidas','Lidas'],['novas','Novas']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${f===k}">${t}</button>`).join('')}</div>
-    <div class="hcGrid">${fl.map(g=>`<button class="hcTile" data-col="${esc(g.n)}"><span class="img" style="${bgc(g.l[0])}"></span><b>${esc(g.n)}</b></button>`).join('')||'<p>Nenhuma coleção aqui.</p>'}</div>
+    <div class="evHd" style="justify-content:flex-end;margin:-4px 0 10px">${evBtn('c')}</div>
+    ${EVM()!=='st'?(fl.length?evCols(fl,evMos):'<p>Nenhuma coleção aqui.</p>'):`<div class="hcGrid">${fl.map(g=>`<button class="hcTile" data-col="${esc(g.n)}"><span class="img" style="${bgc(g.l[0])}"></span><b>${esc(g.n)}</b></button>`).join('')||'<p>Nenhuma coleção aqui.</p>'}</div>`}
     ${reading.length&&!q?`<h2>Continue de onde parou</h2><div class="row">${reading.map(c=>`<button class="cv hcBig" data-open="${esc(c.id)}"><div class="img" style="${bgc(c)}"></div><div class="pbar2"><i style="width:${pct(c)}%"></i></div><b>${esc(c.title)}</b></button>`).join('')}</div>`:''}</div>`;
   }
   if(h==='e'){
@@ -1314,18 +1322,18 @@ function homeHTML(h,reading,cols,q){
     const car=rd.length?`<div><div class="heH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg><h2>Continuar lendo <em>${reading.length}</em></h2><button data-gotab="cont">Ver tudo${chev}</button></div>
       <div class="heCar" id="heCar">${rd.map(c=>`<div class="heCard" data-hold="${esc(c.id)}" style="--cov:url('${esc(c.cover||'')}')"><button class="cv" data-open="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><div class="img" style="${bgc(c)}"></div></button><div class="heInf"><small class="c">${esc(colOf(c))}</small><b>${esc(c.title)}</b><span class="ag">Aberta ${ago(c.read)}</span><span class="pr">${(c.page||0)+1}/${c.pages} páginas<i>${pct(c)}%</i></span><div class="pb"><u style="width:${pct(c)}%"></u></div><button class="btn" data-open="${esc(c.id)}"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Continuar</button></div></div>`).join('')}</div>
       ${rd.length>1?`<div class="heDots" id="heDots">${rd.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>`:'';
-    const mos=g=>{const cs=g.l.slice(0,4);return`<div class="heMos${cs.length<4?' one':''}">${(cs.length<4?cs.slice(0,1):cs).map(c=>`<span style="${bgc(c)}"></span>`).join('')}<em>${g.l.length} ${g.l.length>1?'edições':'edição'}</em>${g.l.length&&g.l.every(done)?'<s>✓</s>':''}</div>`};
-    return`<div class="he">${q?'':st}${car}<div><div class="heH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15-3.5 1z"/></svg><h2>Minhas coleções <em>${cols.length}</em></h2><span class="evW"><button class="evB" data-evbtn aria-haspopup="true" aria-label="Modo de exibição das coleções"><svg viewBox="0 0 24 24" aria-hidden="true">${EVI[EVM()]}</svg>${EVS[EVM()]}</button><div class="evMenu" role="menu" hidden>${Object.keys(EVN).map(k=>`<button role="menuitemradio" aria-checked="${k===EVM()}" data-ev="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${EVI[k]}</svg>${EVN[k]}</button>`).join('')}</div></span></div>
+    const mos=evMos;
+    return`<div class="he">${q?'':st}${car}<div><div class="heH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15-3.5 1z"/></svg><h2>Minhas coleções <em>${cols.length}</em></h2>${evBtn('e')}</div>
       ${cols.length?evCols(cols,mos):none}</div></div>`;
   }
   if(h==='d'){
     return`${last?`<div class="hd" data-hold="${esc(last.id)}" style="--cov:url('${esc(last.cover||'')}')"><button class="cv" data-open="${esc(last.id)}" style="width:150px;margin:auto"><div class="img" style="${bgc(last)}"></div></button><span class="tag2">Continuar lendo</span><h2>${esc(last.title)}</h2><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Continuar leitura</button></div>`:''}
-    <h2>Coleções</h2>${cols.length?`<div class="hdGrid">${cols.map(g=>`<button class="cv" data-col="${esc(g.n)}" aria-label="${esc(g.n)}"><div class="img" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span></div><b class="tl">${esc(g.n)}</b></button>`).join('')}</div>`:none}`;
+    ${evHd('d','Coleções')}${cols.length&&EVM()!=='st'?evCols(cols,evMos):cols.length?`<div class="hdGrid">${cols.map(g=>`<button class="cv" data-col="${esc(g.n)}" aria-label="${esc(g.n)}"><div class="img" style="${bgc(g.l[0])}"><span class="badge">${g.l.length}</span></div><b class="tl">${esc(g.n)}</b></button>`).join('')}</div>`:none}`;
   }
   // A: prateleiras (padrão)
   const PS=perShelf(),shelves=[];for(let i=0;i<cols.length;i+=PS)shelves.push(cols.slice(i,i+PS));
   return`${last?`<div class="haHero" data-hold="${esc(last.id)}"><button class="cv" data-open="${esc(last.id)}" style="width:108px;flex:none"><div class="img" style="${bgc(last)}"></div></button><div class="haInfo"><span>CONTINUAR LENDO</span><b>${esc(last.title)}</b><small>${pgTxt(last)}</small><div class="pbar2"><i style="width:${pct(last)}%"></i></div><button class="btn" data-open="${esc(last.id)}">Continuar</button></div></div>`:''}
-  <h2>Suas coleções</h2>${shelves.map(row=>`<div class="shelf" style="--ps:${PS}">${row.map(colBtn).join('')}</div>`).join('')}${none}`;
+  ${evHd('a','Suas coleções')}${EVM()!=='st'?(cols.length?evCols(cols,evMos):''):shelves.map(row=>`<div class="shelf" style="--ps:${PS}">${row.map(colBtn).join('')}</div>`).join('')}${none}`;
 }
 const edBtn=c=>`<button class="edb" data-edit="${esc(c.id)}" aria-label="Editar ${esc(c.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button>`;
 const numT=c=>c.num!=null?'#'+c.num:c.title;
@@ -2661,9 +2669,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 94';
+const APP_VERSION='versão 95';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:95,novo:['O botão de exibição das coleções agora aparece em todos os estilos da tela inicial. Cada estilo guarda a sua escolha, e “Padrão do estilo” volta ao visual original.']},
  {v:94,novo:['No estilo Painel, o botão ao lado de “Minhas coleções” muda a exibição: ícones pequenos, médios, grandes, extra grandes, lista, detalhes, blocos ou conteúdo.']},
  {v:93,fix:['Em Editar HQ, a setinha de Coleção abre a lista de todas as coleções (antes não funcionava no celular). Ao digitar, a lista filtra.']},
  {v:92,fix:['A HQ sem número que vem junto numa ordem de leitura agora fica desmarcada e, se incluída, entra no fim da coleção. O nome sugerido não vem mais dela.']},
