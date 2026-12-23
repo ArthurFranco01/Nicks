@@ -673,6 +673,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 #novas li{line-height:1.4}
 dialog form{display:grid;gap:12px}
 dialog label{display:grid;gap:4px;font-weight:700}
+.cpick{position:relative;display:block}.cpick input{width:100%;padding-right:48px}
+.cpb{position:absolute;right:2px;top:2px;height:44px;width:44px;border:0;background:none;font-size:20px;color:inherit;cursor:pointer}
+.cpl{margin:4px 0 0;padding:4px;list-style:none;max-height:34vh;overflow:auto;background:var(--bg);border:2px solid var(--line);border-radius:10px;font-weight:500}
+.cpl li{padding:11px 10px;border-radius:8px;cursor:pointer}.cpl li:active,.cpl li:hover{background:var(--line)}.cpl .cpe{opacity:.6;cursor:default}
 dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
 .dact{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
 #toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16131b;color:#fff;border-radius:12px;padding:12px 16px;z-index:90;display:none;gap:12px;align-items:center;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none}
@@ -726,7 +730,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
     <p id="joinP" class="stNote" style="margin:0 0 10px"></p>
     <ol id="joinL" style="margin:0 0 12px;padding-left:22px;display:grid;gap:3px;font-size:14px;max-height:30vh;overflow:auto"></ol>
     <label id="joinXw" class="srow" style="padding:8px 0;gap:10px" hidden><input type="checkbox" id="joinX" checked style="width:22px;height:22px"><span class="rt"><b id="joinXt"></b><small>Veio junto e parece ser do mesmo personagem. Incluir no fim da coleção?</small></span></label>
-    <label>Nome da coleção<input id="joinN" list="seriesList"></label>
+    <label>Nome da coleção<span class="cpick"><input id="joinN" autocomplete="off"><button type="button" class="cpb" aria-label="Escolher coleção">▾</button><ul class="cpl" hidden></ul></span></label>
     <div class="dact"><span></span><span style="display:flex;gap:8px"><button value="cancel" class="ghost">Deixar separadas</button><button value="ok" class="btn" id="joinOk">Juntar</button></span></div>
   </form>
 </dialog>
@@ -734,8 +738,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
   <form method="dialog" id="eform">
     <h2>Editar HQ</h2>
     <label>Título<input id="eTitle"></label>
-    <label>Coleção<input id="eSeries" list="seriesList"></label>
-    <datalist id="seriesList"></datalist>
+    <label>Coleção<span class="cpick"><input id="eSeries" autocomplete="off"><button type="button" class="cpb" aria-label="Escolher coleção">▾</button><ul class="cpl" hidden></ul></span></label>
     <label>Número da edição<input id="eNum" inputmode="numeric"></label>
     <div class="dact">
       <button type="button" class="ghost danger" id="eDel">Excluir</button>
@@ -1187,7 +1190,6 @@ function card(c,inCol){
 }
 function render(){
   const q=$('q').value.trim().toLowerCase(),sort=$('sort').value,el=$('libView');
-  $('seriesList').innerHTML=[...new Set(comics.map(colOf))].map(s=>`<option value="${esc(s)}">`).join('');
   if(!comics.length){el.innerHTML=`<div style="text-align:center;padding:8px 0 20px"><img class="nick" src="img/nick-detetive.png" alt="Nick, o mascote, de detetive com uma lupa" width="210" height="210"><div class="speech">Hmm… cadê as HQs? Sua estante está vazia. Toque no <b style="color:var(--acc)">+</b> que eu investigo seus arquivos CBR, CBZ ou PDF!</div><button class="ghost" id="addDemo">Ver uma HQ de demonstração</button></div>`;$('addDemo').onclick=addDemo;return}
   if(view.col!=null){
     const list=comics.filter(c=>colOf(c)===view.col).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
@@ -1343,6 +1345,15 @@ function checkJoins(cands){   // cands: HQs recém-importadas (ou antigas ainda 
   const t0=g[0].added||0,gs=guessName(g),irma=cands.find(c=>!g.includes(c)&&c.fname&&parseName(c.fname).ord==null&&Math.abs((c.added||0)-t0)<15*60e3&&c.title.toLowerCase().includes(gs.toLowerCase()));
   setTimeout(()=>offerJoin(g,null,irma),400);
 }
+function cpFill(w,all){const inp=w.querySelector('input'),ul=w.querySelector('.cpl'),q=all?'':inp.value.trim().toLowerCase();
+  const L=[...new Set(comics.map(colOf))].sort((a,b)=>a.localeCompare(b,'pt')).filter(n=>!q||n.toLowerCase().includes(q));
+  ul.innerHTML=L.length?L.map(n=>`<li>${esc(n)}</li>`).join(''):'<li class="cpe">Nenhuma coleção com esse nome — será criada uma nova</li>';ul.hidden=false}
+document.querySelectorAll('.cpick').forEach(w=>{const inp=w.querySelector('input'),ul=w.querySelector('.cpl');
+  w.querySelector('.cpb').onclick=e=>{e.preventDefault();if(!ul.hidden){ul.hidden=true;return}cpFill(w,true)};
+  inp.addEventListener('input',()=>cpFill(w,false));
+  ul.addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(!li||li.classList.contains('cpe'))return;e.preventDefault();inp.value=li.textContent;ul.hidden=true});
+  inp.addEventListener('blur',()=>setTimeout(()=>ul.hidden=true,150));
+  w.closest('dialog').addEventListener('close',()=>ul.hidden=true)});
 function openEdit(id){editing=comics.find(c=>c.id===id);$('eTitle').value=editing.title;$('eSeries').value=colOf(editing);$('eNum').value=editing.num??'';$('edit').showModal()}
 $('eform').addEventListener('submit',async e=>{
   if(e.submitter?.value!=='ok'||!editing)return;
@@ -2612,9 +2623,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 92';
+const APP_VERSION='versão 93';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:93,fix:['Em Editar HQ, a setinha de Coleção abre a lista de todas as coleções (antes não funcionava no celular). Ao digitar, a lista filtra.']},
  {v:92,fix:['A HQ sem número que vem junto numa ordem de leitura agora fica desmarcada e, se incluída, entra no fim da coleção. O nome sugerido não vem mais dela.']},
  {v:91,fix:['Ao juntar uma ordem de leitura, o Nicks também oferece incluir a edição completa que veio junto, em primeiro lugar na coleção.']},
  {v:90,novo:['HQs numeradas em ordem de leitura (01-, 02-…) que você importa juntas: o Nicks pergunta se quer juntar numa coleção só, na ordem certa. Ele também entende nomes que começam com data, como 199208.']},
