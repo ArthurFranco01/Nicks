@@ -293,6 +293,29 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 .heMos em{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:11.5px;font-weight:800;background:rgba(18,16,22,.82);color:#fff;border-radius:8px;padding:2px 8px}
 .heMos s{position:absolute;right:0;top:0;text-decoration:none;font-size:11px;font-weight:800;background:var(--yel);color:#16131b;border-bottom-left-radius:10px;padding:2px 8px}
 .heCol small{color:var(--mut);font-weight:700;font-size:12.5px;margin-top:-4px}
+.evW{position:relative;flex:none}
+.heH .evB{min-height:38px;padding:0 10px;border-radius:99px;background:var(--card);color:var(--ink);font-size:13px;gap:6px;border:2px solid var(--line)}
+.heH .evB svg,.evMenu svg{width:17px;height:17px;fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.evMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;padding:6px;background:var(--bg);border:3px solid #16131b;border-radius:16px;box-shadow:4px 4px 0 #16131b;display:grid;gap:2px}
+.evMenu[hidden]{display:none}
+.heH .evMenu button{min-height:42px;padding:0 10px;border-radius:10px;color:var(--ink);font-size:14.5px;font-weight:700;gap:10px;justify-content:flex-start;width:100%}
+.heH .evMenu button[aria-checked=true]{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.evN{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.heCols.ev-pq{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:12px 8px}.ev-pq .heCol{font-size:11.5px;gap:4px}.ev-pq .heCol small,.ev-pq .heMos em{display:none}.ev-pq .heMos{border-width:2px;border-radius:10px;box-shadow:2px 2px 0 #16131b}.ev-pq .heMos s{font-size:9px;padding:0 5px}
+.heCols.ev-gd{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px}.ev-gd .heCol{font-size:16px}
+.heCols.ev-xg{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px 16px}.ev-xg .heCol{font-size:18px}.ev-xg .heCol small{font-size:14px}.ev-xg .heMos em{font-size:14px}
+.evTh{flex:none;display:block}.evTh .heMos{border-width:2px;border-radius:7px;box-shadow:none}.evTh .heMos em{display:none}.evTh .heMos s{font-size:9px;padding:0 4px}
+.evList,.evDet,.evCo{display:grid}
+.evRow,.evDR,.evCt,.evBk{display:flex;align-items:center;gap:12px;min-height:0;padding:7px 4px;text-align:left;border-bottom:1px solid var(--line);border-radius:0;width:100%;color:inherit;font:inherit}
+.evRow b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.evRow small{color:var(--mut);font-weight:800}
+.evDH,.evDR{display:grid;grid-template-columns:30px minmax(0,1fr) 54px 44px 40px;gap:8px;align-items:center}
+.evDH{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:0 4px 6px;border-bottom:2px solid var(--line)}
+.evDR b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.evDR span,.evDH span{text-align:center;font-weight:700;font-size:13.5px}.evDH span:nth-child(2){text-align:left}
+.evLr{display:none}
+@media (min-width:700px){.evDH,.evDR{grid-template-columns:30px minmax(0,1fr) 70px 60px 50px 150px}.evLr{display:block}}
+.evBl{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+.evBk{border:2px solid var(--line);border-radius:14px;padding:8px;background:var(--card)}.evBk>span:last-child{display:grid;gap:3px;min-width:0}.evBk b{font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.evBk small{color:var(--mut);font-size:12px;font-weight:700}
+.evCt{align-items:flex-start;padding:12px 4px;gap:14px}.evCi{flex:1;display:grid;gap:5px;min-width:0}.evCi b{font-size:17px;line-height:1.2}.evCi small{color:var(--mut);font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis}.evCi .pbar2{height:6px}.evCi .pbar2 i{background:var(--acc)}
 .crumb>span{flex:1 1 auto!important;white-space:nowrap;font-weight:700;color:var(--mut)}.crumb-b h2{font-family:Bangers,Impact,sans-serif}
 .pbar2{height:8px;border-radius:5px;background:rgba(127,127,127,.3);overflow:hidden}.pbar2 i{display:block;height:100%;background:var(--prog)}
 /* A prateleiras */
@@ -1252,6 +1275,21 @@ const pgTxt=c=>done(c)?'Lida até o fim':`pág. ${(c.page||0)+1} de ${c.pages}`;
 // quantas capas cabem em cada prateleira: 3 no celular, mais em telas largas (computador)
 function perShelf(){const w=Math.min(innerWidth,1240)-64;return innerWidth<900?3:Math.max(3,Math.min(7,Math.floor((w+20)/(innerWidth>=1300?210:190))))}
 {let lastPS=perShelf(),rT=null;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{const n=perShelf();if(n!==lastPS){lastPS=n;render()}},200)})}
+const EVN={pq:'Ícones pequenos',md:'Ícones médios',gd:'Ícones grandes',xg:'Ícones extra grandes',li:'Lista',de:'Detalhes',bl:'Blocos',co:'Conteúdo'};
+const EVI={pq:'<path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/>',md:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',gd:'<path d="M3 4h8v16H3zM13 4h8v16h-8z"/>',xg:'<path d="M4 3h16v18H4z"/>',li:'<path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11"/>',de:'<path d="M3 5h18M3 10h18M3 15h18M3 20h18M9 5v15M15 5v15"/>',bl:'<path d="M3 4h5v6H3zM10 6h4M3 14h5v6H3zM10 16h4M15 4h0"/><path d="M14 4h0"/>',co:'<path d="M3 4h6v7H3zM12 5h9M12 9h6M3 14h6v7H3zM12 15h9M12 19h6"/>'};
+const EVS={pq:'Pequenos',md:'Médios',gd:'Grandes',xg:'Extra grandes',li:'Lista',de:'Detalhes',bl:'Blocos',co:'Conteúdo'};
+const EVM=()=>EVN[LOOK.ev]?LOOK.ev:'md';
+function evCols(cols,mos){const m=EVM(),pc=g=>Math.round(colInfo(g).r/g.l.length*100),ed=g=>`${g.l.length} ediç${g.l.length>1?'ões':'ão'}`,
+  lr=g=>{const t=Math.max(0,...g.l.map(c=>c.read||0));return t?'Lida '+ago(t):'Ainda não aberta'},th=(g,w)=>`<span class="evTh" style="width:${w}px">${mos(g)}</span>`;
+  if(m==='li')return`<div class="evList">${cols.map(g=>`<button class="evRow" data-col="${esc(g.n)}">${th(g,34)}<b>${esc(g.n)}</b><small>${colInfo(g).r}/${g.l.length}</small></button>`).join('')}</div>`;
+  if(m==='de')return`<div class="evDet"><div class="evDH"><span></span><span>Nome</span><span>Ed.</span><span>Lidas</span><span>%</span><span class="evLr">Última leitura</span></div>${cols.map(g=>`<button class="evDR" data-col="${esc(g.n)}">${th(g,30)}<b>${esc(g.n)}</b><span>${g.l.length}</span><span>${colInfo(g).r}</span><span>${pc(g)}%</span><span class="evLr">${lr(g).replace('Lida ','')}</span></button>`).join('')}</div>`;
+  if(m==='bl')return`<div class="evBl">${cols.map(g=>`<button class="evBk" data-col="${esc(g.n)}">${th(g,58)}<span><b>${esc(g.n)}</b><small>${ed(g)} · ${colInfo(g).r} lida${colInfo(g).r===1?'':'s'}</small></span></button>`).join('')}</div>`;
+  if(m==='co')return`<div class="evCo">${cols.map(g=>`<button class="evCt" data-col="${esc(g.n)}">${th(g,84)}<span class="evCi"><b>${esc(g.n)}</b><small>${ed(g)} · ${colInfo(g).r} lida${colInfo(g).r===1?'':'s'}</small><span class="pbar2"><i style="width:${pc(g)}%"></i></span><small>${lr(g)}</small></span></button>`).join('')}</div>`;
+  return`<div class="heCols ev-${m}">${cols.map(g=>`<button class="heCol" data-col="${esc(g.n)}">${mos(g)}<span class="evN">${esc(g.n)}</span><small>${colInfo(g).r}/${g.l.length} lidas</small></button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const mn=document.querySelector('.evMenu');
+  if(e.target.closest('[data-evbtn]')){if(mn)mn.hidden=!mn.hidden;return}
+  const o=e.target.closest('[data-ev]');if(o){LOOK.ev=o.dataset.ev;ls.set('gib-look',LOOK);render();return}
+  if(mn&&!mn.hidden&&!e.target.closest('.evMenu'))mn.hidden=true});
 function homeHTML(h,reading,cols,q){
   const last=!q&&(reading[0]||comics.filter(c=>c.read&&!c.noCont).sort((a,b)=>b.read-a.read)[0]);
   const none=cols.length?'':'<p>Nada encontrado.</p>';
@@ -1277,8 +1315,8 @@ function homeHTML(h,reading,cols,q){
       <div class="heCar" id="heCar">${rd.map(c=>`<div class="heCard" data-hold="${esc(c.id)}" style="--cov:url('${esc(c.cover||'')}')"><button class="cv" data-open="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><div class="img" style="${bgc(c)}"></div></button><div class="heInf"><small class="c">${esc(colOf(c))}</small><b>${esc(c.title)}</b><span class="ag">Aberta ${ago(c.read)}</span><span class="pr">${(c.page||0)+1}/${c.pages} páginas<i>${pct(c)}%</i></span><div class="pb"><u style="width:${pct(c)}%"></u></div><button class="btn" data-open="${esc(c.id)}"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Continuar</button></div></div>`).join('')}</div>
       ${rd.length>1?`<div class="heDots" id="heDots">${rd.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>`:'';
     const mos=g=>{const cs=g.l.slice(0,4);return`<div class="heMos${cs.length<4?' one':''}">${(cs.length<4?cs.slice(0,1):cs).map(c=>`<span style="${bgc(c)}"></span>`).join('')}<em>${g.l.length} ${g.l.length>1?'edições':'edição'}</em>${g.l.length&&g.l.every(done)?'<s>✓</s>':''}</div>`};
-    return`<div class="he">${q?'':st}${car}<div><div class="heH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15-3.5 1z"/></svg><h2>Minhas coleções <em>${cols.length}</em></h2></div>
-      ${cols.length?`<div class="heCols">${cols.map(g=>`<button class="heCol" data-col="${esc(g.n)}">${mos(g)}<span>${esc(g.n)}</span><small>${colInfo(g).r}/${g.l.length} lidas</small></button>`).join('')}</div>`:none}</div></div>`;
+    return`<div class="he">${q?'':st}${car}<div><div class="heH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15-3.5 1z"/></svg><h2>Minhas coleções <em>${cols.length}</em></h2><span class="evW"><button class="evB" data-evbtn aria-haspopup="true" aria-label="Modo de exibição das coleções"><svg viewBox="0 0 24 24" aria-hidden="true">${EVI[EVM()]}</svg>${EVS[EVM()]}</button><div class="evMenu" role="menu" hidden>${Object.keys(EVN).map(k=>`<button role="menuitemradio" aria-checked="${k===EVM()}" data-ev="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${EVI[k]}</svg>${EVN[k]}</button>`).join('')}</div></span></div>
+      ${cols.length?evCols(cols,mos):none}</div></div>`;
   }
   if(h==='d'){
     return`${last?`<div class="hd" data-hold="${esc(last.id)}" style="--cov:url('${esc(last.cover||'')}')"><button class="cv" data-open="${esc(last.id)}" style="width:150px;margin:auto"><div class="img" style="${bgc(last)}"></div></button><span class="tag2">Continuar lendo</span><h2>${esc(last.title)}</h2><small>${pgTxt(last)}</small><button class="btn" data-open="${esc(last.id)}">Continuar leitura</button></div>`:''}
@@ -2623,9 +2661,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 93';
+const APP_VERSION='versão 94';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:94,novo:['No estilo Painel, o botão ao lado de “Minhas coleções” muda a exibição: ícones pequenos, médios, grandes, extra grandes, lista, detalhes, blocos ou conteúdo.']},
  {v:93,fix:['Em Editar HQ, a setinha de Coleção abre a lista de todas as coleções (antes não funcionava no celular). Ao digitar, a lista filtra.']},
  {v:92,fix:['A HQ sem número que vem junto numa ordem de leitura agora fica desmarcada e, se incluída, entra no fim da coleção. O nome sugerido não vem mais dela.']},
  {v:91,fix:['Ao juntar uma ordem de leitura, o Nicks também oferece incluir a edição completa que veio junto, em primeiro lugar na coleção.']},
