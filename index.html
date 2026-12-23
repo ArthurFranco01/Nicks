@@ -709,6 +709,14 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 #toast.on{display:flex}#toast button{color:var(--yel);font-weight:800;padding:0 8px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:95;display:none;place-items:center;color:#fff;font-weight:800;font-size:20px}
 #busy.on{display:grid}
+/* capa enchendo durante o download */
+.dlo{position:absolute;inset:0;z-index:3;border-radius:inherit;overflow:hidden;pointer-events:none;transition:opacity .4s}
+.dlo.fim{opacity:0}
+.dlv{position:absolute;left:0;right:0;top:0;height:calc(100% - var(--p,0%));background:rgba(12,10,16,.62);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);transition:height .3s ease}
+.dll{position:absolute;left:0;right:0;bottom:var(--p,0%);height:3px;background:var(--yel);box-shadow:0 0 10px var(--yel),0 0 2px #fff;transition:bottom .3s ease}
+.dlt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#fff;text-shadow:0 1px 4px #000c;line-height:1.05}
+.dlt>span{display:grid;gap:3px;padding:7px 10px 8px;border-radius:12px;background:rgba(12,10,16,.7);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.dlt small{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.9}.dlt b{font:800 24px/1 Nunito,sans-serif}
 #dlPill{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:90;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:99px;background:#16131b;color:#fff;font-weight:700;font-size:14px;overflow:hidden;transition:.25s;box-shadow:0 8px 24px #0005}
 #dlPill.on{opacity:1;transform:translate(-50%,0)}#dlPill svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--yel);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #dlPill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dlPill b{color:var(--yel)}#dlPill i{position:absolute;left:0;bottom:0;height:3px;background:var(--yel);transition:width .2s}
@@ -1213,10 +1221,11 @@ addEventListener('drop',e=>{e.preventDefault();importFiles(e.dataTransfer.files)
 /* ---------- biblioteca ---------- */
 function card(c,inCol){
   return`<button class="cv" data-open="${esc(c.id)}" aria-label="Ler ${esc(c.title)}">
-    <div class="img" style="background-image:url('${c.cover?esc(c.cover):''}')">${done(c)?'<span class="badge">Lida</span>':''}${DLS[c.id]!=null?`<span class="badge cl" data-dl="${esc(c.id)}">↓ ${DLS[c.id]}%</span>`:c.cloud?'<span class="badge cl" title="No Google Drive: toque para baixar">☁</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>
+    <div class="img" style="background-image:url('${c.cover?esc(c.cover):''}')">${done(c)?'<span class="badge">Lida</span>':''}${c.cloud&&DLS[c.id]==null?'<span class="badge cl" title="No Google Drive: toque para baixar">☁</span>':''}<div class="prog"><i style="width:${c.read?pct(c):0}%"></i></div></div>
     <b>${esc(inCol&&c.num!=null?'#'+c.num+' · '+c.title.replace(/\s#\d+$/,''):c.title)}</b><small>${c.pages} pág.${c.read?' · '+pct(c)+'%':''}</small></button>`;
 }
-function render(){
+function render(){try{renderIn()}finally{try{dlPaint()}catch(e){}}}
+function renderIn(){
   const q=$('q').value.trim().toLowerCase(),sort=$('sort').value,el=$('libView');
   if(!comics.length){el.innerHTML=`<div style="text-align:center;padding:8px 0 20px"><img class="nick" src="img/nick-detetive.png" alt="Nick, o mascote, de detetive com uma lupa" width="210" height="210"><div class="speech">Hmm… cadê as HQs? Sua estante está vazia. Toque no <b style="color:var(--acc)">+</b> que eu investigo seus arquivos CBR, CBZ ou PDF!</div><button class="ghost" id="addDemo">Ver uma HQ de demonstração</button></div>`;$('addDemo').onclick=addDemo;return}
   if(view.col!=null){
@@ -2672,9 +2681,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 96';
+const APP_VERSION='versão 97';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:97,novo:['Enquanto uma HQ baixa, a capa dela vai “enchendo” de baixo pra cima, com a porcentagem no meio. Dá pra baixar várias ao mesmo tempo, cada uma com o seu progresso.']},
  {v:96,novo:['HQ que está só no Google Drive: o toque agora só baixa, mostrando o progresso. Quando terminar, é só tocar de novo para ler.']},
  {v:95,novo:['O botão de exibição das coleções agora aparece em todos os estilos da tela inicial. Cada estilo guarda a sua escolha, e “Padrão do estilo” volta ao visual original.']},
  {v:94,novo:['No estilo Painel, o botão ao lado de “Minhas coleções” muda a exibição: ícones pequenos, médios, grandes, extra grandes, lista, detalhes, blocos ou conteúdo.']},
@@ -2990,8 +3000,15 @@ const DLS={};
 function dlShow(){let el=$('dlPill');const ids=Object.keys(DLS);
   if(!ids.length){if(el)el.classList.remove('on');return}
   if(!el){el=document.createElement('div');el.id='dlPill';el.setAttribute('role','status');document.body.appendChild(el)}
-  const c=comics.find(x=>x.id===ids[0]);el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Baixando ${ids.length>1?ids.length+' HQs':'“'+esc(c?c.title:'HQ')+'”'}</span><b>${ids.length>1?'':DLS[ids[0]]+'%'}</b><i style="width:${ids.length>1?0:DLS[ids[0]]}%"></i>`;el.classList.add('on');
-  document.querySelectorAll('[data-dl]').forEach(b=>{if(DLS[b.dataset.dl]!=null)b.textContent='↓ '+DLS[b.dataset.dl]+'%'})}
+  const c=comics.find(x=>x.id===ids[0]),avg=Math.round(ids.reduce((a,i)=>a+DLS[i],0)/ids.length);el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Baixando ${ids.length>1?ids.length+' HQs':'“'+esc(c?c.title:'HQ')+'”'}</span><b>${avg}%</b><i style="width:${avg}%"></i>`;el.classList.add('on');
+  dlPaint()}
+// capa que "enche" de baixo pra cima enquanto baixa, com a porcentagem no meio
+function dlPaint(){
+  document.querySelectorAll('.dlo').forEach(o=>{if(DLS[o.dataset.id]==null){o.classList.add('fim');setTimeout(()=>o.remove(),450)}});
+  for(const [id,v] of Object.entries(DLS))document.querySelectorAll(`[data-open="${CSS.escape(id)}"]`).forEach(b=>{
+    const im=b.classList.contains('img')?b:b.querySelector('.img');if(!im)return;
+    let o=im.querySelector('.dlo');if(!o){o=document.createElement('span');o.className='dlo';o.dataset.id=id;o.innerHTML='<span class="dlv"></span><span class="dll"></span><span class="dlt"><span><small>Baixando</small><b></b></span></span>';im.appendChild(o)}
+    o.style.setProperty('--p',v+'%');o.querySelector('b').textContent=v+'%'})}
 async function dlCloud(c){
   if(DLS[c.id]!=null)return toast(`Ainda baixando “${c.title}”: ${DLS[c.id]}%. Quando terminar, toque de novo para ler.`);
   if(!c.fid)return toast('O arquivo desta HQ não está neste aparelho.');
