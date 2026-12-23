@@ -448,6 +448,11 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 .tg input{width:48px;height:28px;accent-color:var(--acc)}
 .tg small{display:block;color:var(--mut)}
 .danger{color:#e2302a;border:2px solid #e2302a}
+.rmOps{display:grid;gap:10px;margin-bottom:6px}
+.rmOpt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;min-height:0}
+.rmOpt[hidden]{display:none}.rmOpt svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--acc,#2459d6);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.rmOpt span{display:grid;gap:3px}.rmOpt b{font-size:15.5px}.rmOpt small{color:var(--mut);font-size:13px;font-weight:600;line-height:1.35}
+.rmAll svg{stroke:#e2302a}.rmAll b{color:#e2302a}.rmAll.armed{border-color:#e2302a;background:color-mix(in srgb,#e2302a 12%,var(--card))}
 </style>
 <section id="cfg" hidden>
   <div class="cfg">
@@ -713,7 +718,6 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 .dlo{position:absolute;inset:0;z-index:3;border-radius:inherit;overflow:hidden;pointer-events:none;transition:opacity .4s}
 .dlo.fim{opacity:0}
 .dlv{position:absolute;left:0;right:0;top:0;height:calc(100% - var(--p,0%));background:rgba(12,10,16,.62);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);transition:height .3s ease}
-.dll{position:absolute;left:0;right:0;bottom:var(--p,0%);height:3px;background:var(--yel);box-shadow:0 0 10px var(--yel),0 0 2px #fff;transition:bottom .3s ease}
 .dlt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#fff;text-shadow:0 1px 4px #000c;line-height:1.05}
 .dlt>span{display:grid;gap:3px;padding:7px 10px 8px;border-radius:12px;background:rgba(12,10,16,.7);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .dlt small{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.9}.dlt b{font:800 24px/1 Nunito,sans-serif}
@@ -728,6 +732,17 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
 #delCol .dact{justify-content:center}
 #delCol .btn{background:#e2302a}
 </style>
+<dialog id="rmDlg" aria-labelledby="rmT">
+  <form method="dialog">
+    <h2 id="rmT">Remover HQ</h2>
+    <p id="rmP" class="stNote" style="margin:0 0 12px"></p>
+    <div class="rmOps">
+      <button value="dev" class="rmOpt" id="rmDev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg><span><b id="rmDevT">Tirar só deste aparelho</b><small id="rmDevS">Libera espaço. Continua na coleção com a nuvem ☁, e você baixa de novo do Google Drive quando quiser.</small></span></button>
+      <button type="button" class="rmOpt rmAll" id="rmAll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span><b id="rmAllT">Excluir de vez</b><small id="rmAllS"></small></span></button>
+    </div>
+    <div class="dact"><span></span><button value="cancel" class="ghost" autofocus>Cancelar</button></div>
+  </form>
+</dialog>
 <dialog id="delCol" aria-labelledby="dcT">
   <form method="dialog">
     <div class="warn2" aria-hidden="true">!</div>
@@ -777,7 +792,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
     <label>Coleção<span class="cpick"><input id="eSeries" autocomplete="off"><button type="button" class="cpb" aria-label="Escolher coleção">▾</button><ul class="cpl" hidden></ul></span></label>
     <label>Número da edição<input id="eNum" inputmode="numeric"></label>
     <div class="dact">
-      <button type="button" class="ghost danger" id="eDel">Excluir</button>
+      <button type="button" class="ghost danger" id="eDel">Remover</button>
       <span style="display:flex;gap:8px"><button value="cancel" class="ghost">Cancelar</button><button value="ok" class="btn" id="eSave">Salvar</button></span>
     </div>
   </form>
@@ -1232,11 +1247,11 @@ function renderIn(){
     const list=comics.filter(c=>colOf(c)===view.col).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
     if(!list.length){view.col=null;return render()}
     const r=list.filter(done).length;
-    el.innerHTML=`${LOOK.home==='d'?`<div class="hd hdCol" style="--cov:url('${esc(list[0].cover||'')}')"></div>`:''}<div class="crumb crumb-${LOOK.home||'a'}"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span style="flex:1">${r} de ${list.length} lidas</span><button class="ghost danger" id="delColBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Excluir</button></div>
+    el.innerHTML=`${LOOK.home==='d'?`<div class="hd hdCol" style="--cov:url('${esc(list[0].cover||'')}')"></div>`:''}<div class="crumb crumb-${LOOK.home||'a'}"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span style="flex:1">${r} de ${list.length} lidas</span><button class="ghost danger" id="delColBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Remover</button></div>
     ${list.some(c=>c.type==='demo')?'<p class="demo">HQ de demonstração, gerada pelo app.</p>':''}
     ${colBody(LOOK.home||'a',list)}`;
     $('up').onclick=()=>{view.col=null;render()};
-    $('delColBtn').onclick=()=>askDelCol(view.col,list);return;
+    $('delColBtn').onclick=()=>askRemove(list,view.col);return;
   }
   const reading=comics.filter(c=>c.read&&!c.noCont&&!done(c)).sort((a,b)=>b.read-a.read);
   const groups={};for(const c of comics){if(q&&!(c.title+' '+colOf(c)).toLowerCase().includes(q))continue;(groups[colOf(c)]??=[]).push(c)}
@@ -1419,10 +1434,30 @@ $('eform').addEventListener('submit',async e=>{
   const n=parseInt($('eNum').value,10);editing.num=isNaN(n)?null:n;
   await DB.put('comics',editing);view.col=editing.series;render();
 });
-$('eDel').onclick=async()=>{
-  if(!editing)return;const c=editing;$('edit').close();
-  markDeleted([c]);await DB.del('comics',c.id);await DB.del('files',c.id);comics=comics.filter(x=>x!==c);render();toast(`“${c.title}” excluída`);
-};
+$('eDel').onclick=()=>{if(!editing)return;const c=editing;$('edit').close();askRemove([c],null)};
+// remover: tirar só do aparelho (fica na nuvem) ou excluir de vez (coleção, aparelhos e Drive)
+let rmT=null;
+function askRemove(list,col){
+  const real=list.filter(c=>c.type!=='demo'),loc=real.filter(c=>c.fid&&!c.cloud),semDrive=real.filter(c=>!c.fid).length,n=list.length,um=n===1;
+  rmT={list,col,loc};
+  $('rmT').textContent=col?`Remover a coleção “${col}”?`:`Remover “${list[0].title}”?`;
+  $('rmP').textContent=col?`${n} ediç${um?'ão':'ões'}. Escolha o que fazer:`:'Escolha o que fazer:';
+  const dv=$('rmDev');dv.hidden=!loc.length;
+  $('rmDevT').textContent=col&&loc.length<real.length?`Tirar deste aparelho (${loc.length} de ${n})`:'Tirar só deste aparelho';
+  $('rmDevS').textContent=`Libera espaço. ${um?'Continua':'Continuam'} na coleção com a nuvem ☁, e você baixa de novo do Google Drive quando quiser.`+(semDrive&&loc.length?` ${semDrive} ainda não ${semDrive>1?'foram':'foi'} pro Drive e ${semDrive>1?'ficam':'fica'} no aparelho.`:'');
+  const cl=real.length&&real.every(c=>c.cloud);
+  $('rmP').textContent+=cl?(um?' Esta HQ já está só no Google Drive, não ocupa espaço aqui.':' Já estão só no Google Drive.'):(!loc.length&&semDrive?(AUTH.email?' Ainda não foi pro Google Drive, então só dá pra excluir.':' Sem conta Google conectada, a HQ fica só neste aparelho, então só dá pra excluir.'):'');
+  const a=$('rmAll');a.classList.remove('armed');$('rmAllT').textContent='Excluir de vez';
+  $('rmAllS').textContent=`${um?'Sai':'Saem'} da coleção e de todos os seus aparelhos, junto com o progresso de leitura.`+(real.some(c=>c.fid)?' No Google Drive, vai pra lixeira (dá pra recuperar lá por 30 dias).':'');
+  $('rmDlg').showModal()}
+$('rmAll').onclick=()=>{const a=$('rmAll');if(!a.classList.contains('armed')){a.classList.add('armed');$('rmAllT').textContent='Tem certeza? Toque de novo pra excluir';return}$('rmDlg').close('all')};
+$('rmDlg').addEventListener('close',async()=>{
+  const v=$('rmDlg').returnValue,t=rmT;rmT=null;if(!t||(v!=='dev'&&v!=='all'))return;
+  if(v==='dev'){for(const c of t.loc){await DB.del('files',c.id);c.cloud=true;await DB.put('comics',c,true)}
+    render();try{renderCont();storeInfo()}catch(e){}toast(t.loc.length>1?`${t.loc.length} HQs tiradas do aparelho. Continuam na coleção, na nuvem.`:'Tirada do aparelho. Continua na coleção, na nuvem ☁.');return}
+  const {list,col}=t;markDeleted(list);for(const c of list){await DB.del('comics',c.id);await DB.del('files',c.id)}
+  const ids=new Set(list.map(c=>c.id));comics=comics.filter(c=>!ids.has(c.id));
+  if(col)view.col=null;render();try{renderCont()}catch(e){}toast(col?`Coleção “${col}” excluída.`:`“${list[0].title}” excluída.`)});
 
 /* ---------- busca de fontes ---------- */
 const SRC=[
@@ -2681,9 +2716,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 97';
+const APP_VERSION='versão 98';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:98,novo:['Remover HQ ou coleção agora pergunta o que você quer: “Tirar só deste aparelho” (continua na coleção, na nuvem) ou “Excluir de vez” (com confirmação). O que é excluído vai pra lixeira do Google Drive, recuperável por 30 dias.'],fix:['Capa baixando sem a linha amarela.']},
  {v:97,novo:['Enquanto uma HQ baixa, a capa dela vai “enchendo” de baixo pra cima, com a porcentagem no meio. Dá pra baixar várias ao mesmo tempo, cada uma com o seu progresso.']},
  {v:96,novo:['HQ que está só no Google Drive: o toque agora só baixa, mostrando o progresso. Quando terminar, é só tocar de novo para ler.']},
  {v:95,novo:['O botão de exibição das coleções agora aparece em todos os estilos da tela inicial. Cada estilo guarda a sua escolha, e “Padrão do estilo” volta ao visual original.']},
@@ -2961,7 +2997,7 @@ async function syncNow(manual){
     const RL={...(R.logs||{})};delete RL[DEV];ls.set('nicks-rlogs',RL);logAllV++;
     render();renderCont();
     // 3) apagar do Drive o que foi excluído aqui
-    while(DELQ.length){const f=DELQ[0];try{await gf(`${GD}/${f}`,{method:'DELETE'})}catch(e){if(e.message==='auth')throw e}DELQ.shift();ls.set('nicks-delq',DELQ)}
+    while(DELQ.length){const f=DELQ[0];try{await gf(`${GD}/${f}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}catch(e){if(e.message==='auth')throw e}DELQ.shift();ls.set('nicks-delq',DELQ)}
     // 4) enviar as HQs novas deste aparelho
     const env=comics.filter(c=>c.type!=='demo'&&!c.fid&&!c.cloud);let i=0;
     for(const c of env){i++;const f=await DB.get('files',c.id);if(!f)continue;
@@ -3007,7 +3043,7 @@ function dlPaint(){
   document.querySelectorAll('.dlo').forEach(o=>{if(DLS[o.dataset.id]==null){o.classList.add('fim');setTimeout(()=>o.remove(),450)}});
   for(const [id,v] of Object.entries(DLS))document.querySelectorAll(`[data-open="${CSS.escape(id)}"]`).forEach(b=>{
     const im=b.classList.contains('img')?b:b.querySelector('.img');if(!im)return;
-    let o=im.querySelector('.dlo');if(!o){o=document.createElement('span');o.className='dlo';o.dataset.id=id;o.innerHTML='<span class="dlv"></span><span class="dll"></span><span class="dlt"><span><small>Baixando</small><b></b></span></span>';im.appendChild(o)}
+    let o=im.querySelector('.dlo');if(!o){o=document.createElement('span');o.className='dlo';o.dataset.id=id;o.innerHTML='<span class="dlv"></span><span class="dlt"><span><small>Baixando</small><b></b></span></span>';im.appendChild(o)}
     o.style.setProperty('--p',v+'%');o.querySelector('b').textContent=v+'%'})}
 async function dlCloud(c){
   if(DLS[c.id]!=null)return toast(`Ainda baixando “${c.title}”: ${DLS[c.id]}%. Quando terminar, toque de novo para ler.`);
