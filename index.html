@@ -2751,9 +2751,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 100';
+const APP_VERSION='versão 101';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:101,fix:['HQs importadas em um aparelho agora aparecem nos outros assim que cada uma termina de subir pro Drive, sem esperar todas.','Se uma HQ falhar no envio, as outras continuam e ela é tentada de novo.','Ao voltar pro app, ele confere na hora se chegou HQ nova de outro aparelho, e de tempos em tempos enquanto está aberto.','No computador, o navegador avisa se você tentar fechar a página no meio do envio.']},
  {v:100,fix:['Arquivos com volume e número, como “Wolverine v1 #02”, eram todos lidos como #1. Agora vale o número depois do #, e as HQs já importadas são corrigidas sozinhas.']},
  {v:99,novo:['Dentro de cada coleção também dá pra trocar a exibição das edições (ícones pequenos a extra grandes, lista, detalhes, blocos ou conteúdo), com a capa de cada uma.']},
  {v:98,novo:['Remover HQ ou coleção agora pergunta o que você quer: “Tirar só deste aparelho” (continua na coleção, na nuvem) ou “Excluir de vez” (com confirmação). O que é excluído vai pra lixeira do Google Drive, recuperável por 30 dias.'],fix:['Capa baixando sem a linha amarela.']},
@@ -3015,7 +3016,7 @@ async function syncNow(manual){
   SY.busy=true;SY.err='';SY.msg='Sincronizando…';accInfo();
   try{
     const folder=await gFolder();
-    const {id:did,data:R0}=await gReadJSON('nicks-dados.json',folder),R=R0||{};
+    let {id:did,data:R0}=await gReadJSON('nicks-dados.json',folder);const R=R0||{};
     // 1) apagadas em algum aparelho
     for(const [id,t] of Object.entries(R.del||{}))if(!DEL[id]||DEL[id]<t)DEL[id]=t;
     for(const c of comics.slice())if(DEL[c.id]&&DEL[c.id]>=(c.mt||0)){await DB.del('comics',c.id);await DB.del('files',c.id);comics=comics.filter(x=>x!==c)}
@@ -3036,11 +3037,17 @@ async function syncNow(manual){
     // 3) apagar do Drive o que foi excluído aqui
     while(DELQ.length){const f=DELQ[0];try{await gf(`${GD}/${f}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}catch(e){if(e.message==='auth')throw e}DELQ.shift();ls.set('nicks-delq',DELQ)}
     // 4) enviar as HQs novas deste aparelho
-    const env=comics.filter(c=>c.type!=='demo'&&!c.fid&&!c.cloud);let i=0;
-    for(const c of env){i++;const f=await DB.get('files',c.id);if(!f)continue;
+    // a lista no Drive é gravada a cada HQ enviada: se a página fechar no meio, o que já subiu aparece nos outros aparelhos
+    const salvar=async()=>{const out={v:1,t:Date.now(),comics:comics.filter(c=>c.type!=='demo'&&c.fid).map(cMeta),del:DEL,fin:FIN,ord:ORD,bl:BL,bcur:BCUR.slice(-400),bzpg:BZPG,logs:{...(R.logs||{}),[DEV]:LOG}};
+      const r=await gWriteJSON('nicks-dados.json',folder,did,out);if(!did){try{did=(await r.json()).id}catch(e){}}};
+    const env=comics.filter(c=>c.type!=='demo'&&!c.fid&&!c.cloud);let i=0,falhou=0;SY.pend=env.length;
+    for(const c of env){i++;const f=await DB.get('files',c.id);if(!f){SY.pend--;continue}
       SY.msg=`Enviando ${i} de ${env.length}: ${c.title}`;accInfo();
-      c.fid=await gUpload(c,f.blob,folder,p=>{SY.msg=`Enviando ${i} de ${env.length} · ${Math.round(p*100)}%`;accInfo()});
-      await DB.put('comics',c)}
+      try{c.fid=await gUpload(c,f.blob,folder,p=>{SY.msg=`Enviando ${i} de ${env.length} · ${Math.round(p*100)}%`;accInfo()});
+        await DB.put('comics',c);await salvar()}
+      catch(e){if(e.message==='auth')throw e;falhou++}
+      SY.pend--}
+    SY.pend=0;if(falhou)toast(`${falhou} HQ${falhou>1?'s não foram enviadas':' não foi enviada'} pro Google Drive. Vou tentar de novo daqui a pouco.`),setTimeout(()=>syncSoon(500),60000)
     // 5) capas
     const capIds=new Set(ls.get('nicks-capas-ids',[]));
     const falta=comics.filter(c=>c.fid&&!c.cover),sobe=comics.filter(c=>c.fid&&c.cover&&!capIds.has(c.id));
@@ -3051,14 +3058,13 @@ async function syncNow(manual){
       if(mud)await gWriteJSON('nicks-capas.json',folder,cid,C);
       ls.set('nicks-capas-ids',Object.keys(C));if(falta.length)render()}
     // 6) gravar o estado combinado
-    const out={v:1,t:Date.now(),comics:comics.filter(c=>c.type!=='demo'&&c.fid).map(cMeta),del:DEL,fin:FIN,ord:ORD,bl:BL,bcur:BCUR.slice(-400),bzpg:BZPG,logs:{...(R.logs||{}),[DEV]:LOG}};
     for(const [k,t] of Object.entries(DEL))if(Date.now()-t>90*864e5)delete DEL[k];
     ls.set('nicks-del',DEL);
-    await gWriteJSON('nicks-dados.json',folder,did,out);
+    await salvar();
     SY.last=Date.now();ls.set('nicks-sync-last',SY.last);SY.msg='';
     if(afGet())freeSpace(true).catch(()=>{});
     if(novas.length)toast(`${novas.length} ${novas.length===1?'HQ nova chegou':'HQs novas chegaram'} do Google Drive.`);
-  }catch(e){SY.msg='';SY.err=e.message==='auth'?'auth':'erro';if(e.message.startsWith('drive 404'))ls.set('nicks-gfolder','')}
+  }catch(e){SY.pend=0;SY.msg='';SY.err=e.message==='auth'?'auth':'erro';if(e.message.startsWith('drive 404'))ls.set('nicks-gfolder','')}
   SY.busy=false;accInfo();render();
   if(SY.again){SY.again=false;setTimeout(syncNow,500)}
 }
@@ -3148,7 +3154,11 @@ $('codeNo').onclick=()=>$('codeDlg').close();
     if(st[0]==='a')setTimeout(()=>{location.href=url},300)}}}
 if(isApk()){try{window.Capacitor.Plugins.Nicks.addListener('auth',e=>{const u=String(e.url||''),i=u.indexOf('?');if(i>=0)gAuthDone(u.slice(i+1))})}catch(e){}}
 accInfo();
-addEventListener('visibilitychange',()=>{if(document.hidden&&(tokOk()||AUTH.rt))syncSoon(200)});
+addEventListener('visibilitychange',()=>{if(!(tokOk()||AUTH.rt))return;if(document.hidden)syncSoon(200);else if(Date.now()-(SY.last||0)>20e3)syncSoon(600)});
+// com o app aberto, confere de tempos em tempos se chegou HQ de outro aparelho
+setInterval(()=>{if(!document.hidden&&!cur&&AUTH.email&&(tokOk()||AUTH.rt)&&Date.now()-(SY.last||0)>4*60e3)syncNow()},60e3);
+// avisa antes de fechar a página no meio do envio pro Drive
+addEventListener('beforeunload',e=>{if(SY.busy&&SY.pend>0){e.preventDefault();e.returnValue='Ainda enviando HQs pro Google Drive.';return e.returnValue}});
 setTimeout(()=>{if(AUTH.email&&(tokOk()||AUTH.rt))syncNow()},2500);
 
 const splashT=performance.now();
