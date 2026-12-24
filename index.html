@@ -2751,9 +2751,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 101';
+const APP_VERSION='versão 102';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:102,fix:['Se um aparelho tinha criado uma segunda pasta “Nicks” no Google Drive, ele não via as HQs dos outros. Agora todos usam a mesma pasta, e as HQs desse aparelho vão junto.']},
  {v:101,fix:['HQs importadas em um aparelho agora aparecem nos outros assim que cada uma termina de subir pro Drive, sem esperar todas.','Se uma HQ falhar no envio, as outras continuam e ela é tentada de novo.','Ao voltar pro app, ele confere na hora se chegou HQ nova de outro aparelho, e de tempos em tempos enquanto está aberto.','No computador, o navegador avisa se você tentar fechar a página no meio do envio.']},
  {v:100,fix:['Arquivos com volume e número, como “Wolverine v1 #02”, eram todos lidos como #1. Agora vale o número depois do #, e as HQs já importadas são corrigidas sozinhas.']},
  {v:99,novo:['Dentro de cada coleção também dá pra trocar a exibição das edições (ícones pequenos a extra grandes, lista, detalhes, blocos ou conteúdo), com a capa de cada uma.']},
@@ -2974,11 +2975,18 @@ async function gf(url,opt={}){
   return r;
 }
 const GD='https://www.googleapis.com/drive/v3/files',GU='https://www.googleapis.com/upload/drive/v3/files';
+// todos os aparelhos usam a MESMA pasta "Nicks": a mais antiga. Se algum aparelho criou uma segunda pasta por engano,
+// ele passa para a original e leva junto as HQs dele (os arquivos continuam acessíveis pelo id)
+let gFolderOk=false;
 async function gFolder(){
-  let id=ls.get('nicks-gfolder','');if(id)return id;
+  let id=ls.get('nicks-gfolder','');if(id&&gFolderOk)return id;
   const q=encodeURIComponent("mimeType='application/vnd.google-apps.folder' and name='Nicks' and trashed=false");
-  const r=await (await gf(`${GD}?q=${q}&fields=files(id)&spaces=drive`)).json();
-  id=r.files?.[0]?.id;
+  const r=await (await gf(`${GD}?q=${q}&fields=files(id,createdTime)&orderBy=createdTime&spaces=drive`)).json();
+  const fs=r.files||[];
+  gFolderOk=true;
+  if(id&&!fs.length)return id;
+  if(id&&fs[0].id!==id)ls.set('nicks-capas-ids',[]);
+  id=fs[0]?.id;
   if(!id)id=(await (await gf(GD+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Nicks',mimeType:'application/vnd.google-apps.folder'})})).json()).id;
   ls.set('nicks-gfolder',id);return id;
 }
