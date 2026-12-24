@@ -2751,9 +2751,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 103';
+const APP_VERSION='versão 104';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:104,novo:['Fica uma pasta “Nicks” só no Google Drive: as HQs das pastas extras são movidas pra principal e as extras vão pra lixeira. Todos os aparelhos leem a mesma pasta.']},
  {v:103,fix:['Se houver mais de uma pasta “Nicks” no Drive, o app junta as HQs de todas, mesmo que outro aparelho ainda não tenha atualizado.']},
  {v:102,fix:['Se um aparelho tinha criado uma segunda pasta “Nicks” no Google Drive, ele não via as HQs dos outros. Agora todos usam a mesma pasta, e as HQs desse aparelho vão junto.']},
  {v:101,fix:['HQs importadas em um aparelho agora aparecem nos outros assim que cada uma termina de subir pro Drive, sem esperar todas.','Se uma HQ falhar no envio, as outras continuam e ela é tentada de novo.','Ao voltar pro app, ele confere na hora se chegou HQ nova de outro aparelho, e de tempos em tempos enquanto está aberto.','No computador, o navegador avisa se você tentar fechar a página no meio do envio.']},
@@ -2991,6 +2992,18 @@ async function gFolder(){
   if(!id)id=(await (await gf(GD+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Nicks',mimeType:'application/vnd.google-apps.folder'})})).json()).id;
   ls.set('nicks-gfolder',id);return id;
 }
+// deixa uma pasta "Nicks" só: move as HQs das pastas extras para a principal e manda as extras pra lixeira
+async function gUnir(main){
+  const tr=id=>gf(`${GD}/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});
+  for(const of of gOtros.slice()){let tok='',ok=true;
+    do{const q=encodeURIComponent(`'${of}' in parents and trashed=false`);
+      const r=await (await gf(`${GD}?q=${q}&fields=nextPageToken,files(id,name)&pageSize=1000&spaces=drive${tok?'&pageToken='+tok:''}`)).json();
+      for(const f of r.files||[]){try{
+        if(f.name==='nicks-dados.json'||f.name==='nicks-capas.json')await tr(f.id);
+        else await gf(`${GD}/${f.id}?addParents=${main}&removeParents=${of}&fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'})}
+        catch(e){if(e.message==='auth')throw e;ok=false}}
+      tok=r.nextPageToken||''}while(tok);
+    if(ok){await tr(of);gOtros=gOtros.filter(x=>x!==of)}}}
 async function gFind(name,folder){
   const q=encodeURIComponent(`name='${name}' and '${folder}' in parents and trashed=false`);
   return (await (await gf(`${GD}?q=${q}&fields=files(id)&spaces=drive`)).json()).files?.[0]?.id||null;
@@ -3078,6 +3091,7 @@ async function syncNow(manual){
     ls.set('nicks-del',DEL);
     await salvar();
     SY.last=Date.now();ls.set('nicks-sync-last',SY.last);SY.msg='';
+    if(gOtros.length){SY.msg='Juntando as pastas do Drive numa só…';accInfo();try{await gUnir(folder)}catch(e){if(e.message==='auth')throw e}SY.msg=''}
     if(afGet())freeSpace(true).catch(()=>{});
     if(novas.length)toast(`${novas.length} ${novas.length===1?'HQ nova chegou':'HQs novas chegaram'} do Google Drive.`);
   }catch(e){SY.pend=0;SY.msg='';SY.err=e.message==='auth'?'auth':'erro';if(e.message.startsWith('drive 404'))ls.set('nicks-gfolder','')}
