@@ -743,6 +743,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 #novas .nwX svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 #novas .nwB{overflow:auto;padding:6px 18px 18px}
 #novas .nwV{margin-top:12px;font-size:13px;font-weight:800;opacity:.6}
+#novas .nwB li{margin:3px 0;font-weight:600}#novas .nwMais{margin:10px 0 0;font-size:13px;font-weight:700;opacity:.6}
 #novas h3{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:16px}
 #novas h3 i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font-style:normal;font-size:14px}
 #novas h3.nw i{background:color-mix(in srgb,var(--yel) 75%,transparent)}
@@ -2896,38 +2897,39 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 112';
+const APP_VERSION='versão 113';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
- {v:112,fix:['Cartão da ordem de leitura redesenhado pra combinar com a capa grande: nome da saga maior, a próxima HQ em destaque, página onde parou e botão maior.']},
- {v:111,fix:['Capa da ordem de leitura do mesmo tamanho da capa do Continuar lendo.']},
- {v:110,novo:['Ordens de leitura: o cartão agora mostra a capa da próxima HQ e um botão “Continuar a saga” que já abre ela.','Botão Editar na ordem de leitura, pra mudar o nome, a ordem ou incluir HQs.']},
- {v:109,fix:['Arquivos como “09 Infinito V1 04 [de 06]” viravam uma coleção cada (“09 Infinito”, “04 Infinito”…). Agora o número do começo é entendido como ordem de leitura, o “04 [de 06]” como a edição #4, e as já importadas vão pra coleção certa.']},
- {v:108,novo:['Ordens de leitura: mande um arquivo .md (ou cole a lista) com a ordem de uma história que pula entre várias HQs. Na aba Continuar, o Nicks mostra quantas você já leu, em qual está e qual vem depois.','Cada item da lista é ligado à HQ certa da sua estante. Se o nome for diferente, toque nele para escolher qual é.']},
- {v:107,novo:['O gesto de voltar do celular agora volta uma tela por vez: fecha a caixa aberta, sai da HQ, da coleção, dos ajustes ou volta pra Estante. Só na Estante é que ele sai do app.']},
- {v:106,fix:['Causa real da sincronização: o modo offline do app guardava as respostas do Google Drive, e cada aparelho ficava lendo uma lista antiga. Agora o Drive é sempre lido na hora.','Isso também libera espaço: os arquivos baixados do Drive não ficam mais duplicados no cache.']},
- {v:105,fix:['Se dois aparelhos criaram duas listas de HQs na mesma pasta do Drive, cada um lia uma diferente. Agora o app junta as duas e deixa uma só.'],novo:['Diagnóstico da sincronização em Ajustes → Sua conta.']},
- {v:104,novo:['Fica uma pasta “Nicks” só no Google Drive: as HQs das pastas extras são movidas pra principal e as extras vão pra lixeira. Todos os aparelhos leem a mesma pasta.']},
- {v:103,fix:['Se houver mais de uma pasta “Nicks” no Drive, o app junta as HQs de todas, mesmo que outro aparelho ainda não tenha atualizado.']},
- {v:102,fix:['Se um aparelho tinha criado uma segunda pasta “Nicks” no Google Drive, ele não via as HQs dos outros. Agora todos usam a mesma pasta, e as HQs desse aparelho vão junto.']},
- {v:101,fix:['HQs importadas em um aparelho agora aparecem nos outros assim que cada uma termina de subir pro Drive, sem esperar todas.','Se uma HQ falhar no envio, as outras continuam e ela é tentada de novo.','Ao voltar pro app, ele confere na hora se chegou HQ nova de outro aparelho, e de tempos em tempos enquanto está aberto.','No computador, o navegador avisa se você tentar fechar a página no meio do envio.']},
- {v:100,fix:['Arquivos com volume e número, como “Wolverine v1 #02”, eram todos lidos como #1. Agora vale o número depois do #, e as HQs já importadas são corrigidas sozinhas.']},
- {v:99,novo:['Dentro de cada coleção também dá pra trocar a exibição das edições (ícones pequenos a extra grandes, lista, detalhes, blocos ou conteúdo), com a capa de cada uma.']},
- {v:98,novo:['Remover HQ ou coleção agora pergunta o que você quer: “Tirar só deste aparelho” (continua na coleção, na nuvem) ou “Excluir de vez” (com confirmação). O que é excluído vai pra lixeira do Google Drive, recuperável por 30 dias.'],fix:['Capa baixando sem a linha amarela.']},
- {v:97,novo:['Enquanto uma HQ baixa, a capa dela vai “enchendo” de baixo pra cima, com a porcentagem no meio. Dá pra baixar várias ao mesmo tempo, cada uma com o seu progresso.']},
- {v:96,novo:['HQ que está só no Google Drive: o toque agora só baixa, mostrando o progresso. Quando terminar, é só tocar de novo para ler.']},
- {v:95,novo:['O botão de exibição das coleções agora aparece em todos os estilos da tela inicial. Cada estilo guarda a sua escolha, e “Padrão do estilo” volta ao visual original.']},
- {v:94,novo:['No estilo Painel, o botão ao lado de “Minhas coleções” muda a exibição: ícones pequenos, médios, grandes, extra grandes, lista, detalhes, blocos ou conteúdo.']},
- {v:93,fix:['Em Editar HQ, a setinha de Coleção abre a lista de todas as coleções (antes não funcionava no celular). Ao digitar, a lista filtra.']},
- {v:92,fix:['A HQ sem número que vem junto numa ordem de leitura agora fica desmarcada e, se incluída, entra no fim da coleção. O nome sugerido não vem mais dela.']},
- {v:91,fix:['Ao juntar uma ordem de leitura, o Nicks também oferece incluir a edição completa que veio junto, em primeiro lugar na coleção.']},
- {v:90,novo:['HQs numeradas em ordem de leitura (01-, 02-…) que você importa juntas: o Nicks pergunta se quer juntar numa coleção só, na ordem certa. Ele também entende nomes que começam com data, como 199208.']},
- {v:89,novo:['Zoom com a rodinha do mouse no leitor: gira para ampliar em volta do ponteiro e arraste para mover a página. A pinça do trackpad também funciona.']},
- {v:88,novo:['Nicks no computador: mais colunas e capas no tamanho certo em telas grandes, destaque ao passar o mouse e, no leitor, a página aparece inteira na tela deitada em vez de esticada.']},
- {v:87,novo:['Espaço otimizado: em Ajustes → Biblioteca, as HQs já lidas saem do aparelho sozinhas depois de 3 dias e continuam no seu Google Drive, e o botão Liberar espaço agora tira as que você não está lendo. A capa e o progresso ficam, e a HQ é baixada de novo quando você abre.']},
- {v:86,fix:['Ajustes mais diretos: Seu progresso e Aparência abrem as telas de Estatísticas e de Tema na hora, e Biblioteca e Sobre o app voltaram a aparecer abertos.']},
- {v:85,novo:['Cada tópico dos Ajustes abre numa tela própria e limpa, no estilo da tela de Tema, deslizando da direita.']},
- {v:84,novo:['Ajustes organizados em gavetas: cada tópico mostra só o título e um resumo, e abre ao tocar.']},
+ {v:113,novo:['Novidades em tópicos curtos']},
+ {v:112,fix:['Cartão da ordem de leitura mais bonito']},
+ {v:111,fix:['Capa maior na ordem de leitura']},
+ {v:110,novo:['Botão “Continuar a saga” com a capa da próxima HQ','Editar ordem de leitura']},
+ {v:109,fix:['Nomes tipo “09 Infinito 04 [de 06]” na coleção certa']},
+ {v:108,novo:['Ordens de leitura por arquivo .md (aba Continuar)']},
+ {v:107,novo:['Gesto de voltar volta uma tela por vez']},
+ {v:106,fix:['Sincronização entre aparelhos corrigida de vez']},
+ {v:105,fix:['Listas duplicadas no Drive juntadas'],novo:['Diagnóstico da sincronização']},
+ {v:104,novo:['Uma pasta “Nicks” só no Drive']},
+ {v:103,fix:['Junta HQs de pastas repetidas no Drive']},
+ {v:102,fix:['Todos os aparelhos usam a mesma pasta']},
+ {v:101,fix:['HQs chegam nos outros aparelhos mais rápido']},
+ {v:100,fix:['“Wolverine v1 #02” com o número certo']},
+ {v:99,novo:['Modos de exibição dentro das coleções']},
+ {v:98,novo:['Remover: tirar do aparelho ou excluir de vez']},
+ {v:97,novo:['Capa enche enquanto a HQ baixa']},
+ {v:96,novo:['Toque baixa a HQ do Drive; toque de novo pra ler']},
+ {v:95,novo:['Botão de exibição em todos os estilos']},
+ {v:94,novo:['Ícones pequenos, grandes, lista e mais']},
+ {v:93,fix:['Lista de coleções no Editar HQ']},
+ {v:92,fix:['HQ avulsa não entra mais sozinha na coleção']},
+ {v:91,fix:['Juntar inclui a edição que veio junto']},
+ {v:90,novo:['Junta HQs em ordem de leitura numa coleção']},
+ {v:89,novo:['Zoom com a rodinha do mouse']},
+ {v:88,novo:['Nicks melhor no computador']},
+ {v:87,novo:['Libera espaço sozinho com HQs já lidas']},
+ {v:86,fix:['Ajustes mais diretos']},
+ {v:85,novo:['Ajustes em telas próprias']},
+ {v:84,novo:['Ajustes organizados']},
  {v:82,fix:['Sair da conta agora desconecta só o aparelho em que você está. O celular e o iPad podem ficar conectados ao mesmo tempo.']},
  {v:79,novo:['Indicador da conta Google no topo da estante: bolinha verde quando você está conectado, amarela quando precisa de atenção e cinza quando não está. Em Ajustes → Sua conta aparece Conectado ou Desconectado.']},
  {v:78,novo:['Login permanente: depois de entrar com Google mais uma vez, o Nicks renova o login sozinho e só desconecta quando você tocar em Sair da conta.']},
@@ -2965,11 +2967,13 @@ function showNews(){
   const from=seen==null?now-1:seen;if(from>=now)return;   // quem já usava o app antes desta caixa vê só a versão atual
   const list=CHANGES.filter(c=>c.v>from&&c.v<=now);if(!list.length)return;
   $('nwT').textContent='Nova versão '+now;
-  const sec=(cls,ic,t,a)=>a&&a.length?`<h3 class="${cls}"><i>${ic}</i>${t}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
-  $('nwB').innerHTML=list.map(c=>(list.length>1?`<div class="nwV">Versão ${c.v}</div>`:'')+sec('nw','✨','Novidades',c.novo)+sec('fx','🔧','Correções',c.fix)).join('');
+  // curto e em tópicos: junta as versões, no máximo 6 itens
+  const nov=list.flatMap(c=>c.novo||[]),fx=list.flatMap(c=>c.fix||[]),MAX=6,nn=Math.min(nov.length,MAX),nf=Math.min(fx.length,MAX-nn),sobra=nov.length+fx.length-nn-nf;
+  const sec=(cls,ic,t,a)=>a.length?`<h3 class="${cls}"><i>${ic}</i>${t}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  $('nwB').innerHTML=sec('nw','✨','Novo',nov.slice(0,nn))+sec('fx','🔧','Corrigido',fx.slice(0,nf))+(sobra>0?`<p class="nwMais">+ ${sobra} ${sobra>1?'outras melhorias':'outra melhoria'}</p>`:'');
   $('nwB').scrollTop=0;$('novas').showModal();
 }
-$('nwX').onclick=()=>$('novas').close();
+/*nw*/$('nwX').onclick=()=>$('novas').close();
 $('novas').addEventListener('click',e=>{if(e.target===$('novas'))$('novas').close()});$('ver').textContent=APP_VERSION;
 $('updBtn').onclick=async()=>{
   const T=$('updT'),B=$('updBtn');if(B.dataset.busy)return;B.dataset.busy=1;T.textContent='Procurando…';
