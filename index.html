@@ -468,10 +468,15 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 .crumb .evW{order:1}.crumb .evW .evB{min-height:44px}
 .ordH{display:flex;align-items:center;gap:10px}.ordH h2{flex:1}.ordH .ghost{min-height:40px;padding:0 14px}
 .ordL{display:grid;gap:10px;margin-bottom:24px}
-.ordC{display:grid;gap:6px;text-align:left;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;width:100%;min-height:0}
-.ordC b{font-size:17px}.ordC small{color:var(--mut);font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ordC small em{font-style:normal;color:var(--ink)}.ordC .pbar2{height:6px}.ordC .pbar2 i{background:var(--acc)}
+.ordC{display:flex;gap:14px;align-items:flex-start;text-align:left;padding:12px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);cursor:pointer}
+.ordCv{flex:none}.ordCv .img{aspect-ratio:2/3;border-radius:8px;background:var(--card) center/cover no-repeat;border:3px solid #16131b;box-shadow:3px 3px 0 #16131b;position:relative;overflow:hidden}.ordCv .img .badge:not(.cl){display:none}.ordCv .img .prog{height:4px}
+.ordCv .ph{display:grid;place-items:center;width:74px;aspect-ratio:2/3;border:2px dashed var(--mut);border-radius:8px;color:var(--mut);font:800 26px Nunito,sans-serif;opacity:.6}
+.ordCi{flex:1;min-width:0;display:grid;gap:5px;align-content:start}
+.ordCi b{font-size:17px;line-height:1.2}.ordCi small{color:var(--mut);font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ordCi small em{font-style:normal;color:var(--ink)}.ordCi .pbar2{height:6px}.ordCi .pbar2 i{background:var(--acc)}
+.ordBtn{justify-self:start;margin-top:4px;min-height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--acc);color:#fff;font:800 14px Nunito,sans-serif;cursor:pointer;box-shadow:2px 2px 0 #16131b}
+.ordFal{font-style:italic}
 .ordE{color:var(--mut);margin:0 0 24px;font-size:14px}
-#ordPg .pgh h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ordPg .pgh .ghost{padding:0 12px}#ordPg .pgh h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ordS{padding:14px;border-radius:16px;background:var(--card);border:2px solid var(--line);display:grid;gap:8px;margin-bottom:16px}.ordS .pbar2 i{background:var(--acc)}.ordS small{color:var(--mut);font-weight:700}
 .ordGo{display:flex;align-items:center;gap:12px;text-align:left;padding:10px;border-radius:12px;background:var(--acc);color:#fff;font:inherit;border:0;width:100%;min-height:0}.ordGo span{display:grid;gap:2px;min-width:0}.ordGo small{color:#fffc!important}.ordGo b{font-size:16px}
 .oh{margin:20px 0 4px;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--acc)}
@@ -1017,7 +1022,7 @@ dialog input{min-height:44px;border:2px solid var(--line);border-radius:10px;pad
   <div class="pgb" id="statBody"></div>
 </div>
 <div id="ordPg" role="dialog" aria-modal="true" aria-labelledby="ordT">
-  <div class="pgh"><button class="ghost" id="ordBack" aria-label="Voltar">←</button><h2 id="ordT">Ordem de leitura</h2><button class="ghost danger" id="ordDel">Remover</button></div>
+  <div class="pgh"><button class="ghost" id="ordBack" aria-label="Voltar">←</button><h2 id="ordT">Ordem de leitura</h2><button class="ghost" id="ordEd">Editar</button><button class="ghost danger" id="ordDel">Remover</button></div>
   <div class="pgb" id="ordBody"></div>
 </div>
 <div id="blPg" role="dialog" aria-modal="true" aria-labelledby="blPT">
@@ -2610,7 +2615,12 @@ function ordStat(o){const its=o.items.filter(i=>!i.h).map(i=>({i,c:oMatch(i)}));
   return{its,tot:its.length,done:dn,pct:its.length?Math.round(dn/its.length*100):0,cur:ci<0?null:its[ci],next:ci<0?null:its.slice(ci+1).find(x=>!ok(x))||null,ci}}
 function renderOrds(){const el=$('ordView');if(!el)return;
   el.innerHTML=`<div class="ordH"><h2>Ordens de leitura</h2><button class="ghost" id="ordAdd">+ Nova</button></div>`+(ORDS.length?`<div class="ordL">${ORDS.map(o=>{const st=ordStat(o);
-    return`<button class="ordC" data-ord="${esc(o.id)}"><b>${esc(o.title)}</b><span class="pbar2"><i style="width:${st.pct}%"></i></span><small>${st.done} de ${st.tot} lidas${st.cur?` · agora: <em>${esc(st.cur.i.t)}</em>`:' · concluída ✓'}</small>${st.next?`<small>depois: ${esc(st.next.i.t)}</small>`:''}</button>`}).join('')}</div>`
+    const cu=st.cur,cc=cu&&cu.c;
+    return`<div class="ordC" data-ord="${esc(o.id)}" role="button" tabindex="0" aria-label="Abrir a ordem ${esc(o.title)}">
+      ${cc?`<span class="ordCv" data-open="${esc(cc.id)}">${cvImg(cc,74)}</span>`:`<span class="ordCv"><span class="ph">${cu?'?':'✓'}</span></span>`}
+      <span class="ordCi"><b>${esc(o.title)}</b><span class="pbar2"><i style="width:${st.pct}%"></i></span><small>${st.done} de ${st.tot} lidas · ${st.pct}%</small>
+      ${cu?`<small>${cc&&cc.read&&!done(cc)?'Lendo':'Próxima'}: <em>${esc(cu.i.t)}</em></small>`:'<small>Saga concluída ✓</small>'}
+      ${cc?`<button class="ordBtn" data-ogo="${esc(cc.id)}">▶ ${st.done===0&&!cc.read?'Começar':'Continuar'} a saga</button>`:cu?'<small class="ordFal">Essa HQ ainda não está na sua estante</small>':''}</span></div>`}).join('')}</div>`
     :`<p class="ordE">Tem uma leitura que pula entre várias HQs (tipo Novos Vingadores → Vingadores → Infinito)? Mande um arquivo .md com a ordem, e o Nicks mostra onde você está e qual vem depois.</p>`)}
 function renderOrdPg(){const o=ORDS.find(x=>x.id===ordCur);if(!o)return;const st=ordStat(o);$('ordT').textContent=o.title;let n=0;
   const sub=(c,it)=>!c?'Não está na sua estante · toque para escolher qual HQ é':done(c)?'Lida ✓':DLS[c.id]!=null?`Baixando ${DLS[c.id]}%`:c.cloud?'No Drive ☁ · toque para baixar':c.read?`Lendo · ${pct(c)}%`:(it.cid?'Escolhida por você · ':'')+'Na estante';
@@ -2642,12 +2652,20 @@ $('ordDel').onclick=()=>{const i=ORDS.findIndex(x=>x.id===ordCur);if(i<0)return;
 function addOrd(txt,nome){const p=parseOrd(txt);if(!p.items.some(i=>!i.h)){toast('Não achei nenhuma HQ na lista. Use uma linha por HQ, começando com “-” ou “1.”.');return null}
   const o={id:crypto.randomUUID?.()||'o'+Date.now()+Math.random().toString(36).slice(2),title:(nome||p.title||'Ordem de leitura').trim(),items:p.items,added:Date.now(),mt:Date.now()};
   ORDS.unshift(o);saveOrds();renderCont();return o}
-$('ordView').addEventListener('click',e=>{if(e.target.closest('#ordAdd')){$('ordTit').value='';$('ordTxt').value='';$('ordNew').showModal();return}
+$('ordView').addEventListener('click',e=>{if(e.target.closest('#ordAdd')){ordEdit=null;$('onT').textContent='Nova ordem de leitura';$('ordTit').value='';$('ordTxt').value='';$('ordNew').showModal();return}
+  const g=e.target.closest('[data-ogo]');if(g)return openReader(g.dataset.ogo);
   const c=e.target.closest('[data-ord]');if(c)openOrd(c.dataset.ord)});
 $('ordPick').onclick=()=>$('ordFile').click();
 $('ordFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const t=await f.text();$('ordTxt').value=t;
   if(!$('ordTit').value)$('ordTit').value=parseOrd(t).title||f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')};
-$('ordNew').addEventListener('close',()=>{if($('ordNew').returnValue!=='ok')return;const o=addOrd($('ordTxt').value,$('ordTit').value);if(o){toast(`Ordem “${o.title}” salva.`);openOrd(o.id)}});
+let ordEdit=null;
+const ordMd=o=>{let n=0;return o.items.map(i=>i.h?`\n## ${i.t}`:`${++n}. ${i.t}`).join('\n').trim()};
+$('ordEd').onclick=()=>{const o=ORDS.find(x=>x.id===ordCur);if(!o)return;ordEdit=o.id;$('onT').textContent='Editar ordem de leitura';$('ordTit').value=o.title;$('ordTxt').value=ordMd(o);$('ordNew').showModal()};
+$('ordNew').addEventListener('close',()=>{const ed=ordEdit;ordEdit=null;if($('ordNew').returnValue!=='ok')return;
+  if(ed){const o=ORDS.find(x=>x.id===ed);if(!o)return;const p=parseOrd($('ordTxt').value);if(!p.items.some(i=>!i.h))return toast('Não achei nenhuma HQ na lista. Use uma linha por HQ, começando com “-” ou “1.”.');
+    const ant=new Map(o.items.filter(i=>i.cid).map(i=>[i.t,i.cid]));for(const it of p.items)if(!it.h&&ant.has(it.t))it.cid=ant.get(it.t);
+    o.items=p.items;o.title=($('ordTit').value||p.title||o.title).trim();o.mt=Date.now();saveOrds();renderOrdPg();renderCont();return toast('Ordem atualizada.')}
+  const o=addOrd($('ordTxt').value,$('ordTit').value);if(o){toast(`Ordem “${o.title}” salva.`);openOrd(o.id)}});
 // arquivos .md mandados pelo + também viram ordem de leitura
 async function importOrdFiles(fs){let last=null;for(const f of fs){try{const t=await f.text(),o=addOrd(t,parseOrd(t).title||f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '));if(o)last=o}catch(e){}}
   if(last){toast(fs.length>1?`${fs.length} ordens de leitura salvas.`:`Ordem “${last.title}” salva.`);document.querySelector('.dock [data-tab=cont]').click();openOrd(last.id)}}
@@ -2871,9 +2889,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 109';
+const APP_VERSION='versão 110';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:110,novo:['Ordens de leitura: o cartão agora mostra a capa da próxima HQ e um botão “Continuar a saga” que já abre ela.','Botão Editar na ordem de leitura, pra mudar o nome, a ordem ou incluir HQs.']},
  {v:109,fix:['Arquivos como “09 Infinito V1 04 [de 06]” viravam uma coleção cada (“09 Infinito”, “04 Infinito”…). Agora o número do começo é entendido como ordem de leitura, o “04 [de 06]” como a edição #4, e as já importadas vão pra coleção certa.']},
  {v:108,novo:['Ordens de leitura: mande um arquivo .md (ou cole a lista) com a ordem de uma história que pula entre várias HQs. Na aba Continuar, o Nicks mostra quantas você já leu, em qual está e qual vem depois.','Cada item da lista é ligado à HQ certa da sua estante. Se o nome for diferente, toque nele para escolher qual é.']},
  {v:107,novo:['O gesto de voltar do celular agora volta uma tela por vez: fecha a caixa aberta, sai da HQ, da coleção, dos ajustes ou volta pra Estante. Só na Estante é que ele sai do app.']},
