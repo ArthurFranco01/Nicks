@@ -472,8 +472,12 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
 .ordCv{display:block;min-width:0}.ordCv .img{width:100%;aspect-ratio:2/3;border-radius:10px;background:var(--card) center/cover no-repeat;border:3px solid #16131b;box-shadow:6px 6px 0 #16131b;position:relative;overflow:hidden}.ordCv .img .badge:not(.cl){display:none}.ordCv .img .prog{height:4px}
 .ordCv .ph{display:grid;place-items:center;width:100%;aspect-ratio:2/3;border:2px dashed var(--mut);border-radius:8px;color:var(--mut);font:800 26px Nunito,sans-serif;opacity:.6}
 .ordCi{flex:1;min-width:0;display:grid;gap:5px;align-content:start}
-.ordCi{gap:8px}.ordCi b{font:400 30px/1.05 Bangers,Impact,sans-serif;letter-spacing:.02em}.ordCi small{font-size:14px!important}
-@media(max-width:480px){.ordC{grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:14px}.ordCi b{font-size:24px}}.ordCi small{color:var(--mut);font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ordCi small em{font-style:normal;color:var(--ink)}.ordCi .pbar2{height:6px}.ordCi .pbar2 i{background:var(--acc)}
+.ordCi{gap:10px;padding-top:2px}.ordCi b{font:400 38px/1 Bangers,Impact,sans-serif;letter-spacing:.02em;white-space:normal}.ordCi small{font-size:14.5px!important}
+.ordK{text-transform:uppercase;letter-spacing:.08em;font-size:12px!important;color:var(--acc)!important}
+.ordNx{display:grid;gap:3px;margin:4px 0 2px}.ordNx strong{font-size:22px;line-height:1.2;color:var(--ink)}.ordNx small em{font-style:normal;font-weight:800;color:var(--ink)}
+.ordCi .pbar2{height:10px!important;border-radius:6px}
+.ordBtn{min-height:48px!important;padding:0 22px!important;font-size:16px!important;margin-top:6px}
+@media(max-width:480px){.ordC{grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:14px}.ordCi{gap:7px}.ordCi b{font-size:26px}.ordNx strong{font-size:17px}.ordCi small{font-size:13px!important;white-space:normal!important}.ordBtn{min-height:42px!important;padding:0 14px!important;font-size:14px!important}}.ordCi small{color:var(--mut);font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ordCi small em{font-style:normal;color:var(--ink)}.ordCi .pbar2{height:6px}.ordCi .pbar2 i{background:var(--acc)}
 .ordBtn{justify-self:start;margin-top:4px;min-height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--acc);color:#fff;font:800 14px Nunito,sans-serif;cursor:pointer;box-shadow:2px 2px 0 #16131b}
 .ordFal{font-style:italic}
 .ordE{color:var(--mut);margin:0 0 24px;font-size:14px}
@@ -2619,8 +2623,10 @@ function renderOrds(){const el=$('ordView');if(!el)return;
     const cu=st.cur,cc=cu&&cu.c;
     return`<div class="ordC" data-ord="${esc(o.id)}" role="button" tabindex="0" aria-label="Abrir a ordem ${esc(o.title)}">
       ${cc?`<span class="ordCv" data-open="${esc(cc.id)}">${cvImg(cc)}</span>`:`<span class="ordCv"><span class="ph">${cu?'?':'✓'}</span></span>`}
-      <span class="ordCi"><b>${esc(o.title)}</b><span class="pbar2"><i style="width:${st.pct}%"></i></span><small>${st.done} de ${st.tot} lidas · ${st.pct}%</small>
-      ${cu?`<small>${cc&&cc.read&&!done(cc)?'Lendo':'Próxima'}: <em>${esc(cu.i.t)}</em></small>`:'<small>Saga concluída ✓</small>'}
+      <span class="ordCi"><small class="ordK">Ordem de leitura</small><b>${esc(o.title)}</b>
+      ${cu?`<span class="ordNx"><small>${cc&&cc.read&&!done(cc)?'Lendo agora':'Próxima'} · ${st.ci+1}ª de ${st.tot}</small><strong>${esc(cu.i.t)}</strong>${cc&&cc.read&&!done(cc)?`<small>Parou na página <em>${(cc.page||0)+1}</em> de ${cc.pages}</small>`:''}</span>`:'<span class="ordNx"><strong>Saga concluída ✓</strong></span>'}
+      <span class="pbar2"><i style="width:${st.pct}%"></i></span>
+      <small>${st.done} de ${st.tot} lidas · ${st.pct}%${st.next?` · depois: ${esc(st.next.i.t)}`:''}</small>
       ${cc?`<button class="ordBtn" data-ogo="${esc(cc.id)}">▶ ${st.done===0&&!cc.read?'Começar':'Continuar'} a saga</button>`:cu?'<small class="ordFal">Essa HQ ainda não está na sua estante</small>':''}</span></div>`}).join('')}</div>`
     :`<p class="ordE">Tem uma leitura que pula entre várias HQs (tipo Novos Vingadores → Vingadores → Infinito)? Mande um arquivo .md com a ordem, e o Nicks mostra onde você está e qual vem depois.</p>`)}
 function renderOrdPg(){const o=ORDS.find(x=>x.id===ordCur);if(!o)return;const st=ordStat(o);$('ordT').textContent=o.title;let n=0;
@@ -2890,9 +2896,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 111';
+const APP_VERSION='versão 112';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:112,fix:['Cartão da ordem de leitura redesenhado pra combinar com a capa grande: nome da saga maior, a próxima HQ em destaque, página onde parou e botão maior.']},
  {v:111,fix:['Capa da ordem de leitura do mesmo tamanho da capa do Continuar lendo.']},
  {v:110,novo:['Ordens de leitura: o cartão agora mostra a capa da próxima HQ e um botão “Continuar a saga” que já abre ela.','Botão Editar na ordem de leitura, pra mudar o nome, a ordem ou incluir HQs.']},
  {v:109,fix:['Arquivos como “09 Infinito V1 04 [de 06]” viravam uma coleção cada (“09 Infinito”, “04 Infinito”…). Agora o número do começo é entendido como ordem de leitura, o “04 [de 06]” como a edição #4, e as já importadas vão pra coleção certa.']},
