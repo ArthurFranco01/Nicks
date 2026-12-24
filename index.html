@@ -2751,9 +2751,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 102';
+const APP_VERSION='versão 103';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:103,fix:['Se houver mais de uma pasta “Nicks” no Drive, o app junta as HQs de todas, mesmo que outro aparelho ainda não tenha atualizado.']},
  {v:102,fix:['Se um aparelho tinha criado uma segunda pasta “Nicks” no Google Drive, ele não via as HQs dos outros. Agora todos usam a mesma pasta, e as HQs desse aparelho vão junto.']},
  {v:101,fix:['HQs importadas em um aparelho agora aparecem nos outros assim que cada uma termina de subir pro Drive, sem esperar todas.','Se uma HQ falhar no envio, as outras continuam e ela é tentada de novo.','Ao voltar pro app, ele confere na hora se chegou HQ nova de outro aparelho, e de tempos em tempos enquanto está aberto.','No computador, o navegador avisa se você tentar fechar a página no meio do envio.']},
  {v:100,fix:['Arquivos com volume e número, como “Wolverine v1 #02”, eram todos lidos como #1. Agora vale o número depois do #, e as HQs já importadas são corrigidas sozinhas.']},
@@ -2977,13 +2978,13 @@ async function gf(url,opt={}){
 const GD='https://www.googleapis.com/drive/v3/files',GU='https://www.googleapis.com/upload/drive/v3/files';
 // todos os aparelhos usam a MESMA pasta "Nicks": a mais antiga. Se algum aparelho criou uma segunda pasta por engano,
 // ele passa para a original e leva junto as HQs dele (os arquivos continuam acessíveis pelo id)
-let gFolderOk=false;
+let gFolderOk=false,gOtros=[];
 async function gFolder(){
   let id=ls.get('nicks-gfolder','');if(id&&gFolderOk)return id;
   const q=encodeURIComponent("mimeType='application/vnd.google-apps.folder' and name='Nicks' and trashed=false");
   const r=await (await gf(`${GD}?q=${q}&fields=files(id,createdTime)&orderBy=createdTime&spaces=drive`)).json();
   const fs=r.files||[];
-  gFolderOk=true;
+  gFolderOk=true;gOtros=fs.slice(1).map(f=>f.id);
   if(id&&!fs.length)return id;
   if(id&&fs[0].id!==id)ls.set('nicks-capas-ids',[]);
   id=fs[0]?.id;
@@ -3025,6 +3026,12 @@ async function syncNow(manual){
   try{
     const folder=await gFolder();
     let {id:did,data:R0}=await gReadJSON('nicks-dados.json',folder);const R=R0||{};
+    // aparelhos ainda numa pasta "Nicks" antiga: junta o que eles guardaram lá
+    for(const of of gOtros){try{const {data:O}=await gReadJSON('nicks-dados.json',of);if(!O)continue;
+      R.comics=R.comics||[];for(const oc of O.comics||[]){const i=R.comics.findIndex(x=>x.id===oc.id);if(i<0)R.comics.push(oc);else if((oc.mt||0)>(R.comics[i].mt||0))R.comics[i]=oc}
+      R.del=R.del||{};for(const [k,t] of Object.entries(O.del||{}))if(!R.del[k]||R.del[k]<t)R.del[k]=t;
+      for(const k of ['fin','ord','bzpg'])R[k]={...(O[k]||{}),...(R[k]||{})};
+      R.logs={...(O.logs||{}),...(R.logs||{})}}catch(e){if(e.message==='auth')throw e}}
     // 1) apagadas em algum aparelho
     for(const [id,t] of Object.entries(R.del||{}))if(!DEL[id]||DEL[id]<t)DEL[id]=t;
     for(const c of comics.slice())if(DEL[c.id]&&DEL[c.id]>=(c.mt||0)){await DB.del('comics',c.id);await DB.del('files',c.id);comics=comics.filter(x=>x!==c)}
@@ -3060,8 +3067,9 @@ async function syncNow(manual){
     const capIds=new Set(ls.get('nicks-capas-ids',[]));
     const falta=comics.filter(c=>c.fid&&!c.cover),sobe=comics.filter(c=>c.fid&&c.cover&&!capIds.has(c.id));
     if(falta.length||sobe.length){const {id:cid,data:C0}=await gReadJSON('nicks-capas.json',folder),C=C0||{};
+      for(const of of gOtros)if(falta.some(c=>!C[c.id])){try{const {data:O}=await gReadJSON('nicks-capas.json',of);for(const [k,v] of Object.entries(O||{}))if(!C[k]){C[k]=v;capIds.delete(k)}}catch(e){if(e.message==='auth')throw e}}
       for(const c of falta)if(C[c.id]){c.cover=C[c.id];await DB.put('comics',c,true)}
-      let mud=false;for(const c of sobe)if(C[c.id]!==c.cover){C[c.id]=c.cover;mud=true}
+      let mud=gOtros.length>0;for(const c of sobe)if(C[c.id]!==c.cover){C[c.id]=c.cover;mud=true}
       for(const k of Object.keys(C))if(!comics.some(c=>c.id===k)&&DEL[k]){delete C[k];mud=true}
       if(mud)await gWriteJSON('nicks-capas.json',folder,cid,C);
       ls.set('nicks-capas-ids',Object.keys(C));if(falta.length)render()}
