@@ -1807,6 +1807,8 @@ function toggleUI(){R.classList.contains('hide')?showUI():(R.classList.add('hide
 const Z={z:1,x:0,y:0,bw:0,bh:0,fresh:1};
 // tela deitada (computador) com página em pé: "Preencher" deformaria a página, então mostra a página inteira
 const fitOf=(W,H,iw,ih)=>S.fit==='esticar'&&W>H*1.05&&ih>iw*1.05?'inteira':S.fit;
+// onde a página nova começa: se é mais larga que a tela, no começo da leitura (esquerda; no mangá, direita)
+const startX=(W,w)=>w<=W?(W-w)/2:S.mode==='manga'?W-w:0;
 function layout(){
   const im=$('pimg');if(!im||!im.naturalWidth)return;
   const W=st.clientWidth,H=st.clientHeight,iw=im.naturalWidth,ih=im.naturalHeight;
@@ -1816,7 +1818,7 @@ function layout(){
   else if(F==='altura'){bh=H;bw=iw*H/ih}
   else{const k=Math.min(W/iw,H/ih);bw=iw*k;bh=ih*k}
   Z.bw=bw;Z.bh=bh;im.style.width=bw+'px';im.style.height=bh+'px';
-  if(Z.fresh){Z.fresh=0;Z.x=(W-bw*Z.z)/2;Z.y=0}
+  if(Z.fresh){Z.fresh=0;Z.x=startX(W,bw*Z.z);Z.y=0}
   clampZ();
 }
 function clampZ(){
@@ -1899,7 +1901,7 @@ function curlTry(G,dx,dy){
 }
 function fitBox(iw,ih){const W=st.clientWidth,H=st.clientHeight;let bw,bh;
   const F=fitOf(W,H,iw,ih);if(F==='esticar'){bw=W;bh=H}else if(F==='largura'){bw=W;bh=ih*W/iw}else if(F==='altura'){bh=H;bw=iw*H/ih}else{const k=Math.min(W/iw,H/ih);bw=iw*k;bh=ih*k}
-  return{bw,bh,x:(W-bw)/2,y:bh<=H?(H-bh)/2:0}}
+  return{bw,bh,x:startX(W,bw),y:bh<=H?(H-bh)/2:0}}
 function curlStart(G,edge,dir,ni,keepUI){
   const el=$('curl'),im=$('pimg'),W=st.clientWidth,H=st.clientHeight;
   const cl=()=>{const c=im.cloneNode();c.removeAttribute('id');c.style.cssText=`width:${im.style.width};height:${im.style.height};transform:${im.style.transform}`;return c};
@@ -2899,9 +2901,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 115';
+const APP_VERSION='versão 116';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:116,fix:['No ajuste “Altura”, a página abre do lado esquerdo']},
  {v:115,fix:['Capa volta a colorir e mostrar a porcentagem ao baixar']},
  {v:114,novo:['Comprimir HQs: ocupam bem menos espaço','Mostra quanto do Google Drive você usa'],fix:['Aviso claro quando o Drive enche']},
  {v:113,novo:['Novidades em tópicos curtos']},
