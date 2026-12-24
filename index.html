@@ -1127,10 +1127,11 @@ const IMG=/\.(jpe?g|png|gif|webp|bmp|avif)$/i;
 function parseName(fn){
   // "01-Teia do Homem-Aranha %#31 (1987)": 01 é a ordem de leitura; "199208 Homem-Aranha …": data no começo
   let base=fn.replace(/\.[^.]+$/,'').replace(/_/g,' ').trim(),ord=null;
-  const o=base.match(/^(\d{1,3})\s*[-–.]\s*(?=\D)/);if(o){ord=+o[1];base=base.slice(o[0].length)}
+  // "09 Infinito V1 04 [de 06]": número + espaço no começo também é ordem de leitura (se depois vier um nome e outro número)
+  const o=base.match(/^(\d{1,3})\s*[-–.]\s*(?=\D)/)||(/(#\s*\d|\bv(?:ol(?:ume)?)?\.?\s*\d|\d\s*[\[(]?\s*(?:de|of)\s*\d|n[ºo°]\.?\s*\d)/i.test(base.replace(/^\d+\s+/,''))?base.match(/^(\d{1,2})\s+(?=[^\d\s#][^#]*?[A-Za-zÀ-ú]{3,}.*\d)/):null);if(o){ord=+o[1];base=base.slice(o[0].length)}
   else base=base.replace(/^(?:19|20)\d{2}(?:0[1-9]|1[0-2])?(?:\d{2})?\s+(?=\D)/,'');
   base=base.replace(/%(?=#)/g,'');
-  let n=base.replace(/(\w)\.(?=\w)/g,'$1 ').replace(/\b(\d{1,4})\s*(?:de|of|\/)\s*\d{1,4}\b/i,'#$1').replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g,' ').replace(/\s+/g,' ').trim();
+  let n=base.replace(/(\w)\.(?=\w)/g,'$1 ').replace(/\b(\d{1,4})\s*[\[(]?\s*(?:de|of|\/)\s*\d{1,4}\s*[\])]?/i,'#$1 ').replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g,' ').replace(/\s+/g,' ').trim();
   let num=null,series=n;
   const k=n.match(/^(.*?)[\s-]*(?:#|n[ºo°]\.?\s*|ed(?:i[cç][aã]o)?\.?\s*|cap(?:[ií]tulo)?\.?\s*|vol(?:ume)?\.?\s*|v)(\d{1,4})\b/i);
   const t=n.match(/^(.*?)[\s#-]+(\d{1,4})(?:\s*-.*)?$/);
@@ -1493,6 +1494,12 @@ async function fixVolNums(){if(ls.get('nicks-fixvol',0))return;let n=0;
   for(const c of comics){if(!c.fname||!/v(?:ol(?:ume)?)?\.?\s*\d+\s*#\s*\d/i.test(c.fname))continue;const p=parseName(c.fname);
     if(c.num===1&&p.num!==1&&p.num!=null&&/#1$/.test(c.title)){if(c.title===c.series+' #1')c.title=p.title;c.num=p.num;await DB.put('comics',c);n++}}
   ls.set('nicks-fixvol',1);if(n){render();try{renderCont()}catch(e){}syncSoon();toast(`Numeração de ${n} HQ${n>1?'s':''} corrigida.`)}}
+// conserta HQs importadas antes como "09 Infinito" (número da ordem de leitura grudado no nome da coleção)
+async function fixOrdNums(){if(ls.get('nicks-fixord2',0))return;let n=0;
+  for(const c of comics){if(!c.fname||!/^\d{1,2}\s/.test(c.series||''))continue;const p=parseName(c.fname);
+    if(p.ord==null||p.series!==c.series.replace(/^\d{1,2}\s+/,''))continue;
+    const autoT=c.title===c.series||c.title===`${c.series} #${c.num}`;c.series=p.series;c.num=p.num;if(autoT)c.title=p.title;await DB.put('comics',c);n++}
+  ls.set('nicks-fixord2',1);if(n){render();try{renderCont()}catch(e){}syncSoon();toast(`${n} HQ${n>1?'s foram juntadas na coleção certa':' foi colocada na coleção certa'}.`)}}
 function checkJoins(cands){   // cands: HQs recém-importadas (ou antigas ainda não perguntadas)
   const asked=new Set(ls.get('nicks-join-asked',[]));
   const L=cands.filter(c=>c.type!=='demo'&&c.fname&&!asked.has(c.id)).map(c=>Object.assign(c,{ord:parseName(c.fname).ord})).filter(c=>c.ord!=null);
@@ -2864,9 +2871,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 108';
+const APP_VERSION='versão 109';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:109,fix:['Arquivos como “09 Infinito V1 04 [de 06]” viravam uma coleção cada (“09 Infinito”, “04 Infinito”…). Agora o número do começo é entendido como ordem de leitura, o “04 [de 06]” como a edição #4, e as já importadas vão pra coleção certa.']},
  {v:108,novo:['Ordens de leitura: mande um arquivo .md (ou cole a lista) com a ordem de uma história que pula entre várias HQs. Na aba Continuar, o Nicks mostra quantas você já leu, em qual está e qual vem depois.','Cada item da lista é ligado à HQ certa da sua estante. Se o nome for diferente, toque nele para escolher qual é.']},
  {v:107,novo:['O gesto de voltar do celular agora volta uma tela por vez: fecha a caixa aberta, sai da HQ, da coleção, dos ajustes ou volta pra Estante. Só na Estante é que ele sai do app.']},
  {v:106,fix:['Causa real da sincronização: o modo offline do app guardava as respostas do Google Drive, e cada aparelho ficava lendo uma lista antiga. Agora o Drive é sempre lido na hora.','Isso também libera espaço: os arquivos baixados do Drive não ficam mais duplicados no cache.']},
@@ -3346,7 +3354,7 @@ addEventListener('beforeunload',e=>{if(SY.busy&&SY.pend>0){e.preventDefault();e.
 setTimeout(()=>{if(AUTH.email&&(tokOk()||AUTH.rt))syncNow()},2500);
 
 const splashT=performance.now();
-function afterSplash(){setTimeout(()=>{try{fixVolNums()}catch(e){}try{if(!$('novas').open)checkJoins(comics)}catch(e){}},1500);if(!ls.get('gib-tour',0)){ls.set('nicks-seenver',verN(APP_VERSION));startTour()}else showNews()}
+function afterSplash(){setTimeout(()=>{try{fixVolNums()}catch(e){}try{fixOrdNums()}catch(e){}try{if(!$('novas').open)checkJoins(comics)}catch(e){}},1500);if(!ls.get('gib-tour',0)){ls.set('nicks-seenver',verN(APP_VERSION));startTour()}else showNews()}
 const hideSplash=()=>setTimeout(()=>{const sp=$('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');document.documentElement.style.background='';setTimeout(()=>{sp.remove();afterSplash()},400)},Math.max(0,4100-(performance.now()-splashT)));
 window.__nicksOk=true;
 openDB().then(db=>{idb=db;return load()}).catch(()=>{}).finally(hideSplash);
