@@ -1,5 +1,5 @@
 // Nicks: guarda o app e as bibliotecas para funcionar offline.
-const CACHE = 'nicks-v105';
+const CACHE = 'nicks-v106';
 const SHELL = ['./', './index.html', './icons/icon-96.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-any-192.png', './icons/icon-any-512.png', './img/nick-voando.png', './img/nick-detetive.png', './img/nick-guia.png', './img/nick-campeao.png', './img/home-e.png'];
 
 self.addEventListener('install', e => {
@@ -30,6 +30,9 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match('./index.html')));
     return;
   }
+  // Google (Drive, login, ponte): sempre direto da rede, nunca do cache. Antes isso fazia cada aparelho ler uma lista velha.
+  const host = new URL(req.url).hostname;
+  if (/(^|\.)(googleapis|google|googleusercontent)\.com$/.test(host)) return;
   // O manifesto sempre vem da rede, para o Android ver as mudanças de instalação.
   if (req.url.includes('.webmanifest')) return;
   // Ícones, fontes e bibliotecas (JSZip, pdf.js, unrarit): cache primeiro.

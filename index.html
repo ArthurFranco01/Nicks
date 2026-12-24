@@ -2752,9 +2752,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 105';
+const APP_VERSION='versão 106';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:106,fix:['Causa real da sincronização: o modo offline do app guardava as respostas do Google Drive, e cada aparelho ficava lendo uma lista antiga. Agora o Drive é sempre lido na hora.','Isso também libera espaço: os arquivos baixados do Drive não ficam mais duplicados no cache.']},
  {v:105,fix:['Se dois aparelhos criaram duas listas de HQs na mesma pasta do Drive, cada um lia uma diferente. Agora o app junta as duas e deixa uma só.'],novo:['Diagnóstico da sincronização em Ajustes → Sua conta.']},
  {v:104,novo:['Fica uma pasta “Nicks” só no Google Drive: as HQs das pastas extras são movidas pra principal e as extras vão pra lixeira. Todos os aparelhos leem a mesma pasta.']},
  {v:103,fix:['Se houver mais de uma pasta “Nicks” no Drive, o app junta as HQs de todas, mesmo que outro aparelho ainda não tenha atualizado.']},
@@ -2973,7 +2974,7 @@ async function ensureTok(){if(tokOk())return true;if(!AUTH.rt||!GBRIDGE)return f
 function gSignOut(){for(const k of Object.keys(AUTH))delete AUTH[k];saveAuth();ls.set('nicks-gfolder','');accInfo();toast('Você saiu da conta. As HQs continuam neste aparelho.')}
 async function gf(url,opt={}){
   if(!(await ensureTok()))throw new Error('auth');
-  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+AUTH.tok}});
+  const r=await fetch(url,{cache:'no-store',...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+AUTH.tok}});
   if(r.status===401){AUTH.exp=0;saveAuth();throw new Error('auth')}
   if(!r.ok)throw new Error('drive '+r.status);
   return r;
