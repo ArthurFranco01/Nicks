@@ -2752,9 +2752,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 106';
+const APP_VERSION='versão 107';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:107,novo:['O gesto de voltar do celular agora volta uma tela por vez: fecha a caixa aberta, sai da HQ, da coleção, dos ajustes ou volta pra Estante. Só na Estante é que ele sai do app.']},
  {v:106,fix:['Causa real da sincronização: o modo offline do app guardava as respostas do Google Drive, e cada aparelho ficava lendo uma lista antiga. Agora o Drive é sempre lido na hora.','Isso também libera espaço: os arquivos baixados do Drive não ficam mais duplicados no cache.']},
  {v:105,fix:['Se dois aparelhos criaram duas listas de HQs na mesma pasta do Drive, cada um lia uma diferente. Agora o app junta as duas e deixa uma só.'],novo:['Diagnóstico da sincronização em Ajustes → Sua conta.']},
  {v:104,novo:['Fica uma pasta “Nicks” só no Google Drive: as HQs das pastas extras são movidas pra principal e as extras vão pra lixeira. Todos os aparelhos leem a mesma pasta.']},
@@ -2855,6 +2856,22 @@ addEventListener('popstate',()=>{if($('lookPg').classList.contains('on'))closeLo
 lookSum();
 /* busca e ordenação no topo */
 const goLib=()=>document.querySelector('.dock [data-tab=lib]').click();
+// Voltar (gesto do celular, botão do Android, botão do navegador): fecha a tela de cima, uma por vez
+window.nicksBack=function(){
+  const dl=[...document.querySelectorAll('dialog[open]')].pop();if(dl){dl.close('cancel');return true}
+  const mn=document.querySelector('.evMenu:not([hidden])');if(mn){mn.hidden=true;return true}
+  const on=id=>$(id)&&$(id).classList.contains('on'),R0=$('reader');
+  const ov=(R0&&R0.classList.contains('on'))||on('statPg')||on('blPg')||on('lookPg')||gpCur;
+  if(ov){if(history.state&&(history.state.r||history.state.pg)){history.back();return true}
+    if(R0&&R0.classList.contains('on'))closeReader(true);else if(on('statPg'))closeStats();else if(on('blPg'))closeBl();else if(on('lookPg'))closeLook();else closeDrawer();return true}
+  if(view.col){view.col=null;render();scrollTo({top:0});return true}
+  const tb=document.querySelector('.dock [aria-selected=true]');if(tb&&tb.dataset.tab!=='lib'){goLib();return true}
+  return false};
+// no navegador/PWA: uma "trava" no histórico; cada voltar fecha uma tela e a trava volta. Na estante, o voltar sai.
+let nbSai=false;
+try{if(!history.state)history.pushState({g:1},'')}catch(e){}
+addEventListener('popstate',e=>{const st=e.state||{};if(st.g||st.r||st.pg||nbSai)return;
+  if(window.nicksBack())try{history.pushState({g:1},'')}catch(x){}else{nbSai=true;history.back()}});
 $('srchBtn').onclick=()=>{const open=$('srchBox').hidden;$('srchBox').hidden=!open;$('srchBtn').setAttribute('aria-expanded',open);if(open){goLib();setTimeout(()=>$('q').focus(),50)}else{$('q').value='';render()}};
 $('srchX').onclick=()=>{$('srchBox').hidden=true;$('srchBtn').setAttribute('aria-expanded',false);$('q').value='';render()};
 const syncSort=()=>document.querySelectorAll('#sortMenu [data-sort]').forEach(b=>b.setAttribute('aria-checked',b.dataset.sort===$('sort').value));
