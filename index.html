@@ -611,6 +611,8 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
           <div class="meter" aria-hidden="true"><i id="storeBar"></i></div>
         </div>
         <label class="srow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 10v6M9.5 13.5 12 16l2.5-2.5"/></svg></span><span class="rt"><b>Liberar espaço sozinho</b><small id="afS">HQs já lidas saem do aparelho depois de 3 dias e continuam no seu Google Drive</small></span><input type="checkbox" class="sw" role="switch" id="afOn"></label>
+        <label class="srow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4"/><path d="M9 9l6 6M15 9l-6 6"/></svg></span><span class="rt"><b>Comprimir HQs</b><small id="cmpS">Ao enviar pro Drive, as páginas viram WebP: a HQ fica bem menor e quase igual na tela</small></span><input type="checkbox" class="sw" role="switch" id="cmpOn"></label>
+        <button class="srow" id="cmpAll"><span class="ri"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M9 13l3 3 3-3"/></svg></span><span class="rt"><b id="cmpAT">Comprimir as HQs que já estão no Drive</b><small id="cmpAS">Libera espaço no Google Drive</small></span></button>
         <button class="srow" id="freeNow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span><span class="rt"><b>Liberar espaço agora</b><small id="freeS">Tira do aparelho as HQs que você não está lendo. Elas continuam no Drive e voltam quando você abre</small></span></button>
         <button class="srow" id="blReset"><span class="ri"><svg viewBox="0 0 24 24"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4 20l1.3-4C3.8 14.7 3 13 3 11c0-4 4-7 9-7z"/><path d="M9 10.5l2 2 4-4"/></svg></span><span class="rt"><b id="blT">Aprendizado dos balões</b><small id="blS"></small></span></button>
         <button class="srow dz" id="wipe"><span class="ri"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><span class="rt"><b id="wipeT">Apagar toda a biblioteca</b><small>Remove todas as HQs salvas neste aparelho</small></span></button>
@@ -2882,7 +2884,7 @@ const afGet=()=>ls.get('nicks-autofree',true);
 function afInfo(){const on=$('afOn');if(!on)return;on.checked=afGet();on.disabled=!AUTH.email;
   $('afS').textContent=AUTH.email?'HQs já lidas saem do aparelho depois de 3 dias e continuam no seu Google Drive':'Precisa entrar com Google: as HQs ficam guardadas no seu Drive';
   $('freeNow').disabled=!AUTH.email;$('freeNow').style.opacity=AUTH.email?'':'.5'}
-async function storeInfo(){blInfo();try{afInfo()}catch(e){}
+async function storeInfo(){blInfo();try{afInfo()}catch(e){}try{cmpInfo()}catch(e){}
   const loc=comics.filter(c=>!c.cloud),nub=comics.length-loc.length,mb=loc.reduce((s,c)=>s+(c.size||0),0)/1048576;
   let pct=0,q='';try{const e=await navigator.storage?.estimate();if(e&&e.quota){pct=Math.min(100,(e.usage||0)/e.quota*100);q=` · ${(e.quota/1073741824).toFixed(1)} GB livres`}}catch(e){}
   const fmt=mb>=1024?(mb/1024).toFixed(1)+' GB':mb.toFixed(mb<10?1:0)+' MB';
@@ -2897,9 +2899,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 113';
+const APP_VERSION='versão 114';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:114,novo:['Comprimir HQs: ocupam bem menos espaço','Mostra quanto do Google Drive você usa'],fix:['Aviso claro quando o Drive enche']},
  {v:113,novo:['Novidades em tópicos curtos']},
  {v:112,fix:['Cartão da ordem de leitura mais bonito']},
  {v:111,fix:['Capa maior na ordem de leitura']},
@@ -3202,6 +3205,48 @@ async function gWriteJSON(name,folder,id,data){
 function gXhr(method,url,body,onp,blob){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open(method,url);x.setRequestHeader('Authorization','Bearer '+AUTH.tok);if(blob)x.responseType='blob';
   (blob?x:x.upload).onprogress=e=>{if(e.lengthComputable&&onp)onp(e.loaded/e.total)};
   x.onload=()=>x.status===401?(AUTH.exp=0,saveAuth(),no(new Error('auth'))):x.status<300?ok(x.response):no(new Error('drive '+x.status));x.onerror=()=>no(new Error('rede'));x.send(body||null)})}
+/* ---------- compressão: páginas em WebP, HQ guardada como CBZ ---------- */
+const WEBP_OK=(()=>{try{const c=document.createElement('canvas');c.width=c.height=2;return c.toDataURL('image/webp').startsWith('data:image/webp')}catch(e){return false}})();
+const cmpOn=()=>WEBP_OK&&ls.get('nicks-cmp',true);
+const EXT={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','image/bmp':'bmp','image/avif':'avif'};
+const cmpTipo=c=>c&&(c.type==='rar'||c.type==='zip')&&!c.cmp&&c.type!=='demo';
+async function compressComic(c,blob,onp){
+  const src=c.type==='rar'?await rarSource(blob):await zipSource(blob);if(!src.count)throw new Error('sem imagens');
+  await needZip();const z=new JSZip(),pad=Math.max(3,String(src.count).length);
+  for(let i=0;i<src.count;i++){const b=await src.blob(i);let out=b;
+    try{const bm=await createImageBitmap(b),sc=Math.min(1,2600/Math.max(bm.width,bm.height)),w=Math.round(bm.width*sc),h=Math.round(bm.height*sc);
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(bm,0,0,w,h);if(bm.close)bm.close();
+      const wb=await new Promise(r=>cv.toBlob(r,'image/webp',0.82));cv.width=cv.height=0;if(wb&&wb.type==='image/webp'&&wb.size<b.size)out=wb}catch(e){}
+    z.file(String(i+1).padStart(pad,'0')+'.'+(EXT[out.type]||'jpg'),out);if(onp)onp((i+1)/src.count)}
+  return z.generateAsync({type:'blob',compression:'STORE',mimeType:'application/vnd.comicbook+zip'})}
+let CMP=ls.get('nicks-cmpstat',{saved:0,n:0});const cmpSave=()=>ls.set('nicks-cmpstat',CMP);
+const gb=b=>b>=2**30?(b/2**30).toFixed(1).replace('.',',')+' GB':Math.round(b/2**20)+' MB';
+async function gQuota(){try{const q=(await (await gf(`https://www.googleapis.com/drive/v3/about?fields=storageQuota`)).json()).storageQuota;return q&&{lim:+q.limit||0,uso:+q.usage||0}}catch(e){return null}}
+async function cmpInfo(){const pend=comics.filter(c=>c.fid&&cmpTipo(c)).length;
+  $('cmpOn').checked=cmpOn();$('cmpOn').disabled=!WEBP_OK;
+  $('cmpS').textContent=WEBP_OK?(CMP.n?`Já economizou ${gb(CMP.saved)} em ${CMP.n} HQ${CMP.n>1?'s':''}. As novas são comprimidas ao enviar pro Drive`:'Ao enviar pro Drive, as páginas viram WebP: a HQ fica bem menor e quase igual na tela'):'Este aparelho não consegue comprimir. Use o celular ou o computador';
+  $('cmpAll').hidden=!AUTH.email||!WEBP_OK;if(cmpJob)return;
+  $('cmpAT').textContent=pend?`Comprimir ${pend} HQ${pend>1?'s':''} que já ${pend>1?'estão':'está'} no Drive`:'HQs do Drive já comprimidas ✓';
+  const q=AUTH.email?await gQuota():null;$('cmpAS').textContent=(q&&q.lim?`Seu Google Drive: ${gb(q.uso)} de ${gb(q.lim)} usados. `:'')+(pend?'Libera espaço no Drive e no aparelho':'')}
+let cmpJob=false;
+async function compressAll(){if(cmpJob)return;if(!(await ensureTok()))return toast('Entre de novo na conta Google.','Entrar',()=>gSignIn(false));
+  const L=comics.filter(c=>c.fid&&cmpTipo(c));if(!L.length)return toast('Todas as HQs do Drive já estão comprimidas.');
+  cmpJob=true;let i=0,eco=0,ok=0;const folder=await gFolder(),set=t=>{$('cmpAT').textContent=t};
+  try{for(const c of L){i++;if(cur&&cur.id===c.id)continue;
+      set(`Comprimindo ${i} de ${L.length}…`);$('cmpAS').textContent=c.title;
+      const f=await DB.get('files',c.id),local=!!f;let blob=f&&f.blob;
+      if(!blob){blob=await gDownload(c.fid,p=>set(`Baixando ${i} de ${L.length} · ${Math.round(p*100)}%`))}
+      let nb;try{nb=await compressComic(c,blob,p=>set(`Comprimindo ${i} de ${L.length} · ${Math.round(p*100)}%`))}catch(e){c.cmp=-1;await DB.put('comics',c,true);continue}
+      if(nb.size>blob.size*0.92){c.cmp=-1;await DB.put('comics',c,true);continue}
+      const tipo=c.type;c.type='zip';
+      let nf;try{nf=await gUpload(c,nb,folder,p=>set(`Enviando ${i} de ${L.length} · ${Math.round(p*100)}%`))}catch(e){c.type=tipo;if(e.message==='auth')throw e;if(/403/.test(e.message)){toast('Seu Google Drive está cheio demais até pra trocar a HQ pela versão menor. Libere um pouco de espaço e tente de novo.');break}continue}
+      const old=c.fid;c.fid=nf;c.cmp=Date.now();c.size=nb.size;if(local)await DB.put('files',{id:c.id,blob:nb});await DB.put('comics',c);
+      try{await gf(`${GD}/${old}`,{method:'DELETE'})}catch(e){if(e.message==='auth')throw e}
+      eco+=blob.size-nb.size;ok++;CMP.saved+=blob.size-nb.size;CMP.n++;cmpSave();
+      if(ok%5===0)syncSoon(200)}}
+  catch(e){toast(e.message==='auth'?'A conta Google desconectou. Entre de novo e continue.':'A compressão parou: '+e.message)}
+  finally{cmpJob=false;syncSoon(300);cmpInfo();try{storeInfo()}catch(e){}}
+  if(ok)toast(`${ok} HQ${ok>1?'s':''} comprimida${ok>1?'s':''}. Você economizou ${gb(eco)} no Drive.`)}
 async function gUpload(c,blob,folder,onp){
   const ext=c.type==='pdf'?'.pdf':c.type==='rar'?'.cbr':'.cbz';
   const r=await gf(`${GU}?uploadType=resumable&fields=id`,{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify({name:c.title.replace(/[\\/:*?"<>|]/g,' ')+ext,parents:[folder],appProperties:{nid:c.id}})});
@@ -3236,7 +3281,7 @@ async function syncNow(manual){
     for(const rc of R.comics||[]){if(DEL[rc.id]&&DEL[rc.id]>=(rc.mt||0))continue;
       const lc=comics.find(c=>c.id===rc.id);
       if(!lc){const c={...rc,cloud:true};comics.push(c);novas.push(c);await DB.put('comics',c,true)}
-      else if((rc.mt||0)>(lc.mt||0)){for(const k in rc)lc[k]=rc[k];await DB.put('comics',lc,true)}
+      else if((rc.mt||0)>(lc.mt||0)){const c0=lc.cmp,f0=lc.fid;for(const k in rc)lc[k]=rc[k];if(rc.fid&&rc.fid!==f0&&rc.cmp&&rc.cmp!==c0&&!lc.cloud&&!(cur&&cur.id===lc.id)){await DB.del('files',lc.id);lc.cloud=true}await DB.put('comics',lc,true)}
       else if(!lc.fid&&rc.fid){lc.fid=rc.fid;await DB.put('comics',lc,true)}}
     for(const [k,v] of Object.entries(R.fin||{}))if(!(k in FIN))FIN[k]=v;ls.set('nicks-fin',FIN);
     for(const [k,v] of Object.entries(R.ord||{}))if(!(k in ORD))ORD[k]=v;ls.set('nicks-ord',ORD);
@@ -3256,11 +3301,15 @@ async function syncNow(manual){
     const env=comics.filter(c=>c.type!=='demo'&&!c.fid&&!c.cloud);let i=0,falhou=0;SY.pend=env.length;
     for(const c of env){i++;const f=await DB.get('files',c.id);if(!f){SY.pend--;continue}
       SY.msg=`Enviando ${i} de ${env.length}: ${c.title}`;accInfo();
-      try{c.fid=await gUpload(c,f.blob,folder,p=>{SY.msg=`Enviando ${i} de ${env.length} · ${Math.round(p*100)}%`;accInfo()});
+      let up=f.blob;
+      if(cmpOn()&&cmpTipo(c)&&!(cur&&cur.id===c.id)){try{SY.msg=`Comprimindo ${i} de ${env.length}: ${c.title}`;accInfo();
+        const nb=await compressComic(c,f.blob,p=>{SY.msg=`Comprimindo ${i} de ${env.length} · ${Math.round(p*100)}%`;accInfo()});
+        if(nb.size<f.blob.size*0.92){CMP.saved+=f.blob.size-nb.size;CMP.n++;cmpSave();up=nb;c.type='zip';c.cmp=Date.now();c.size=nb.size;await DB.put('files',{id:c.id,blob:nb})}else c.cmp=-1}catch(e){c.cmp=-1}}
+      try{c.fid=await gUpload(c,up,folder,p=>{SY.msg=`Enviando ${i} de ${env.length} · ${Math.round(p*100)}%`;accInfo()});
         await DB.put('comics',c);await salvar()}
-      catch(e){if(e.message==='auth')throw e;falhou++}
+      catch(e){if(e.message==='auth')throw e;if(/403/.test(e.message)){SY.cheio=true;falhou+=env.length-i+1;break}falhou++}
       SY.pend--}
-    SY.pend=0;if(falhou)toast(`${falhou} HQ${falhou>1?'s não foram enviadas':' não foi enviada'} pro Google Drive. Vou tentar de novo daqui a pouco.`),setTimeout(()=>syncSoon(500),60000)
+    SY.pend=0;if(SY.cheio){SY.cheio=false;if(!SY.cheioAv)SY.cheioAv=1,toast('Seu Google Drive está cheio. As HQs novas ficam só neste aparelho. Em Ajustes → Biblioteca, “Comprimir HQs” libera espaço.','Abrir',()=>{document.querySelector('.dock [data-tab=cfg]').click()})}else if(falhou)toast(`${falhou} HQ${falhou>1?'s não foram enviadas':' não foi enviada'} pro Google Drive. Vou tentar de novo daqui a pouco.`),setTimeout(()=>syncSoon(500),60000)
     // 5) capas
     const capIds=new Set(ls.get('nicks-capas-ids',[]));
     const falta=comics.filter(c=>c.fid&&!c.cover),sobe=comics.filter(c=>c.fid&&c.cover&&!capIds.has(c.id));
@@ -3353,6 +3402,8 @@ $('accDiag').onclick=async()=>{const S=$('accDiagS');S.textContent='Conferindo�
     S.textContent=`${APP_VERSION} · neste aparelho: ${comics.filter(c=>c.type!=='demo').length} HQs (${comics.filter(c=>c.fid).length} no Drive) · ${fs.length} pasta(s) Nicks · ${tot.join(' · ')}${SY.err?' · erro: '+SY.err:''}`}
   catch(e){S.textContent='Não deu para conferir: '+e.message}};
 $('afOn').onchange=e=>{ls.set('nicks-autofree',e.target.checked);if(e.target.checked)freeSpace(true)};
+$('cmpOn').onchange=e=>{ls.set('nicks-cmp',e.target.checked);cmpInfo()};
+$('cmpAll').onclick=()=>compressAll();
 $('freeNow').onclick=async()=>{if(!AUTH.email)return toast('Entre com Google para guardar as HQs no Drive antes de liberar espaço.');
   const pend=comics.filter(c=>c.type!=='demo'&&!c.fid&&!c.cloud).length;
   const r=await freeSpace(false);
