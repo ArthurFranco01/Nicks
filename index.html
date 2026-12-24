@@ -552,6 +552,7 @@ b.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overfl
       <h3 class="gh">Sua conta</h3>
       <div class="gcard">
         <button class="srow" id="accRow"><span class="ri"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span class="rt"><b id="accT">Entrar com Google</b><small id="accS">Guarde suas HQs no seu Google Drive e leia em qualquer aparelho</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="srow" id="accDiag" hidden><span class="ri"><svg viewBox="0 0 24 24"><path d="M4 12h3l2-5 4 10 2-5h5"/></svg></span><span class="rt"><b>Diagnóstico da sincronização</b><small id="accDiagS">Toque para conferir o Drive</small></span></button>
         <button class="srow" id="accOut" hidden><span class="ri"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></span><span class="rt"><b>Sair da conta neste aparelho</b><small>As HQs continuam aqui, e os outros aparelhos seguem conectados</small></span></button>
       </div>
     </div>
@@ -2751,9 +2752,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 104';
+const APP_VERSION='versão 105';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:105,fix:['Se dois aparelhos criaram duas listas de HQs na mesma pasta do Drive, cada um lia uma diferente. Agora o app junta as duas e deixa uma só.'],novo:['Diagnóstico da sincronização em Ajustes → Sua conta.']},
  {v:104,novo:['Fica uma pasta “Nicks” só no Google Drive: as HQs das pastas extras são movidas pra principal e as extras vão pra lixeira. Todos os aparelhos leem a mesma pasta.']},
  {v:103,fix:['Se houver mais de uma pasta “Nicks” no Drive, o app junta as HQs de todas, mesmo que outro aparelho ainda não tenha atualizado.']},
  {v:102,fix:['Se um aparelho tinha criado uma segunda pasta “Nicks” no Google Drive, ele não via as HQs dos outros. Agora todos usam a mesma pasta, e as HQs desse aparelho vão junto.']},
@@ -3004,9 +3006,17 @@ async function gUnir(main){
         catch(e){if(e.message==='auth')throw e;ok=false}}
       tok=r.nextPageToken||''}while(tok);
     if(ok){await tr(of);gOtros=gOtros.filter(x=>x!==of)}}}
+async function gFindAll(name,folder){
+  const q=encodeURIComponent(`name='${name}' and '${folder}' in parents and trashed=false`);
+  return ((await (await gf(`${GD}?q=${q}&fields=files(id)&orderBy=createdTime&spaces=drive`)).json()).files||[]).map(f=>f.id)}
+function mergeDados(R,O){if(!O)return;
+  R.comics=R.comics||[];for(const oc of O.comics||[]){const i=R.comics.findIndex(x=>x.id===oc.id);if(i<0)R.comics.push(oc);else if((oc.mt||0)>(R.comics[i].mt||0))R.comics[i]=oc}
+  R.del=R.del||{};for(const [k,t] of Object.entries(O.del||{}))if(!R.del[k]||R.del[k]<t)R.del[k]=t;
+  for(const k of ['fin','ord','bzpg'])R[k]={...(O[k]||{}),...(R[k]||{})};
+  R.logs={...(O.logs||{}),...(R.logs||{})}}
 async function gFind(name,folder){
   const q=encodeURIComponent(`name='${name}' and '${folder}' in parents and trashed=false`);
-  return (await (await gf(`${GD}?q=${q}&fields=files(id)&spaces=drive`)).json()).files?.[0]?.id||null;
+  return (await (await gf(`${GD}?q=${q}&fields=files(id)&orderBy=createdTime&spaces=drive`)).json()).files?.[0]?.id||null;
 }
 async function gReadJSON(name,folder){const id=await gFind(name,folder);if(!id)return{id:null,data:null};
   try{return{id,data:await (await gf(`${GD}/${id}?alt=media`)).json()}}catch(e){if(e.message==='auth')throw e;return{id,data:null}}}
@@ -3040,11 +3050,11 @@ async function syncNow(manual){
     const folder=await gFolder();
     let {id:did,data:R0}=await gReadJSON('nicks-dados.json',folder);const R=R0||{};
     // aparelhos ainda numa pasta "Nicks" antiga: junta o que eles guardaram lá
-    for(const of of gOtros){try{const {data:O}=await gReadJSON('nicks-dados.json',of);if(!O)continue;
-      R.comics=R.comics||[];for(const oc of O.comics||[]){const i=R.comics.findIndex(x=>x.id===oc.id);if(i<0)R.comics.push(oc);else if((oc.mt||0)>(R.comics[i].mt||0))R.comics[i]=oc}
-      R.del=R.del||{};for(const [k,t] of Object.entries(O.del||{}))if(!R.del[k]||R.del[k]<t)R.del[k]=t;
-      for(const k of ['fin','ord','bzpg'])R[k]={...(O[k]||{}),...(R[k]||{})};
-      R.logs={...(O.logs||{}),...(R.logs||{})}}catch(e){if(e.message==='auth')throw e}}
+    for(const of of gOtros){try{const {data:O}=await gReadJSON('nicks-dados.json',of);mergeDados(R,O)}catch(e){if(e.message==='auth')throw e}}
+    // dois arquivos de lista na mesma pasta (dois aparelhos criaram ao mesmo tempo): junta e depois apaga o extra
+    let dExtra=[];try{dExtra=(await gFindAll('nicks-dados.json',folder)).filter(x=>x!==did);
+      for(const x of dExtra){try{mergeDados(R,await (await gf(`${GD}/${x}?alt=media`)).json())}catch(e){if(e.message==='auth')throw e}}}catch(e){if(e.message==='auth')throw e}
+    SY.diag={pastas:1+gOtros.length,listas:1+dExtra.length,noDrive:(R.comics||[]).length};
     // 1) apagadas em algum aparelho
     for(const [id,t] of Object.entries(R.del||{}))if(!DEL[id]||DEL[id]<t)DEL[id]=t;
     for(const c of comics.slice())if(DEL[c.id]&&DEL[c.id]>=(c.mt||0)){await DB.del('comics',c.id);await DB.del('files',c.id);comics=comics.filter(x=>x!==c)}
@@ -3091,6 +3101,7 @@ async function syncNow(manual){
     ls.set('nicks-del',DEL);
     await salvar();
     SY.last=Date.now();ls.set('nicks-sync-last',SY.last);SY.msg='';
+    for(const x of dExtra){try{await gf(`${GD}/${x}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}catch(e){if(e.message==='auth')throw e}}
     if(gOtros.length){SY.msg='Juntando as pastas do Drive numa só…';accInfo();try{await gUnir(folder)}catch(e){if(e.message==='auth')throw e}SY.msg=''}
     if(afGet())freeSpace(true).catch(()=>{});
     if(novas.length)toast(`${novas.length} ${novas.length===1?'HQ nova chegou':'HQs novas chegaram'} do Google Drive.`);
@@ -3150,7 +3161,7 @@ function accChip(){const c=$('accChip');if(!c)return;const st2=accState();c.clas
   c.setAttribute('aria-label',st2==='off'?'Não conectado: entrar com Google':st2==='on'?`Conectado como ${AUTH.email}`:st2==='busy'?'Sincronizando com o Google Drive':`Conectado como ${AUTH.email}, mas precisa de atenção`);
   c.title=c.getAttribute('aria-label')}
 function accInfo(){accChip();const dS=document.querySelector('#cfg .grp[data-dw="Sua conta"] .dwS');if(dS){const a=accState();dS.textContent=a==='off'?'Desconectado · entrar com Google':a==='warn'?`${AUTH.email} · precisa de atenção`:`${AUTH.email} · conectado`}
-  const T=$('accT'),Sx=$('accS');if(!T)return;$('accOut').hidden=!AUTH.email;
+  const T=$('accT'),Sx=$('accS');if(!T)return;$('accOut').hidden=!AUTH.email;$('accDiag').hidden=!AUTH.email;
   if(!GCLIENT){T.textContent='Conta Google';accChip();Sx.textContent='Login ainda não configurado';return}
   if(!AUTH.email){T.innerHTML='Entrar com Google <span class="accBadge off">Desconectado</span>';Sx.textContent='Guarde suas HQs no seu Google Drive e leia em qualquer aparelho';return}
   const st3=accState();T.innerHTML=`${esc(AUTH.email)} <span class="accBadge ${st3==='on'||st3==='busy'?'':'w'}">${st3==='on'||st3==='busy'?'Conectado':'Atenção'}</span>`;
@@ -3158,6 +3169,14 @@ function accInfo(){accChip();const dS=document.querySelector('#cfg .grp[data-dw=
   Sx.textContent=SY.msg?SY.msg:SY.err==='auth'||!(tokOk()||AUTH.rt)?'Toque para entrar de novo e sincronizar':SY.err?'Não deu para sincronizar. Toque para tentar de novo':SY.last?`Sincronizado ${ago(SY.last)} · ${(n=>n+(n===1?' HQ':' HQs'))(comics.filter(c=>c.fid).length)} no Drive · toque para sincronizar agora`:'Toque para sincronizar'}
 $('accRow').onclick=()=>{if(!GCLIENT)return toast('O login com Google ainda não foi configurado.');if(!AUTH.email||!(tokOk()||AUTH.rt)||(GBRIDGE&&!AUTH.rt))return gSignIn(false);syncNow(true)};
 $('accOut').onclick=gSignOut;
+$('accDiag').onclick=async()=>{const S=$('accDiagS');S.textContent='Conferindo…';
+  try{if(!(await ensureTok()))throw new Error('auth');
+    const q=encodeURIComponent("mimeType='application/vnd.google-apps.folder' and name='Nicks' and trashed=false");
+    const fs=(await (await gf(`${GD}?q=${q}&fields=files(id,createdTime)&orderBy=createdTime&spaces=drive`)).json()).files||[];
+    const cur=ls.get('nicks-gfolder','');let tot=[];
+    for(const f of fs){const ids=await gFindAll('nicks-dados.json',f.id);let n=[];for(const x of ids){try{n.push(((await (await gf(`${GD}/${x}?alt=media`)).json()).comics||[]).length)}catch(e){n.push('?')}}tot.push(`pasta ${f.id.slice(-5)}${f.id===cur?' (esta)':''}: ${ids.length} lista(s) [${n.join(', ')||'-'}]`)}
+    S.textContent=`${APP_VERSION} · neste aparelho: ${comics.filter(c=>c.type!=='demo').length} HQs (${comics.filter(c=>c.fid).length} no Drive) · ${fs.length} pasta(s) Nicks · ${tot.join(' · ')}${SY.err?' · erro: '+SY.err:''}`}
+  catch(e){S.textContent='Não deu para conferir: '+e.message}};
 $('afOn').onchange=e=>{ls.set('nicks-autofree',e.target.checked);if(e.target.checked)freeSpace(true)};
 $('freeNow').onclick=async()=>{if(!AUTH.email)return toast('Entre com Google para guardar as HQs no Drive antes de liberar espaço.');
   const pend=comics.filter(c=>c.type!=='demo'&&!c.fid&&!c.cloud).length;
