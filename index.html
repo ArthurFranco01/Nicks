@@ -2899,9 +2899,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 114';
+const APP_VERSION='versão 115';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:115,fix:['Capa volta a colorir e mostrar a porcentagem ao baixar']},
  {v:114,novo:['Comprimir HQs: ocupam bem menos espaço','Mostra quanto do Google Drive você usa'],fix:['Aviso claro quando o Drive enche']},
  {v:113,novo:['Novidades em tópicos curtos']},
  {v:112,fix:['Cartão da ordem de leitura mais bonito']},
@@ -3202,8 +3203,8 @@ async function gWriteJSON(name,folder,id,data){
   const b='nicks'+Date.now(),meta=JSON.stringify({name,parents:[folder],mimeType:'application/json'});
   return gf(`${GU}?uploadType=multipart`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:`--${b}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
 }
-function gXhr(method,url,body,onp,blob){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open(method,url);x.setRequestHeader('Authorization','Bearer '+AUTH.tok);if(blob)x.responseType='blob';
-  (blob?x:x.upload).onprogress=e=>{if(e.lengthComputable&&onp)onp(e.loaded/e.total)};
+function gXhr(method,url,body,onp,blob,tam){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open(method,url);x.setRequestHeader('Authorization','Bearer '+AUTH.tok);if(blob)x.responseType='blob';
+  (blob?x:x.upload).onprogress=e=>{const t=e.lengthComputable?e.total:tam;if(t&&onp)onp(Math.min(1,e.loaded/t))};
   x.onload=()=>x.status===401?(AUTH.exp=0,saveAuth(),no(new Error('auth'))):x.status<300?ok(x.response):no(new Error('drive '+x.status));x.onerror=()=>no(new Error('rede'));x.send(body||null)})}
 /* ---------- compressão: páginas em WebP, HQ guardada como CBZ ---------- */
 const WEBP_OK=(()=>{try{const c=document.createElement('canvas');c.width=c.height=2;return c.toDataURL('image/webp').startsWith('data:image/webp')}catch(e){return false}})();
@@ -3253,7 +3254,9 @@ async function gUpload(c,blob,folder,onp){
   const loc=r.headers.get('Location');if(!loc)throw new Error('drive sem endereço de envio');
   const res=await gXhr('PUT',loc,blob,onp);return JSON.parse(res).id;
 }
-const gDownload=async(fid,onp)=>{await ensureTok();return gXhr('GET',`${GD}/${fid}?alt=media`,null,onp,true)};
+// o Drive nem sempre informa o tamanho junto com o arquivo: pergunta antes, para a porcentagem andar
+const gDownload=async(fid,onp)=>{await ensureTok();let tam=0;try{tam=+(await (await gf(`${GD}/${fid}?fields=size`)).json()).size||0}catch(e){}
+  return gXhr('GET',`${GD}/${fid}?alt=media`,null,onp,true,tam)};
 const SYNC_SKIP=new Set(['cover','cloud']);
 const cMeta=c=>{const o={};for(const k in c)if(!SYNC_SKIP.has(k))o[k]=c[k];return o};
 function mergeBL(R){for(const k in R||{}){const P=BL[k]||(BL[k]={pos:[],neg:[]}),Q=R[k];
