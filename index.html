@@ -1340,11 +1340,11 @@ function renderIn(){
     const list=comics.filter(c=>colOf(c)===view.col).sort((a,b)=>(a.num??1e9)-(b.num??1e9)||nat.compare(a.title,b.title));
     if(!list.length){view.col=null;return render()}
     const r=list.filter(done).length;
-    el.innerHTML=`${LOOK.home==='d'?`<div class="hd hdCol" style="--cov:url('${esc(list[0].cover||'')}')"></div>`:''}<div class="crumb crumb-${LOOK.home||'a'}"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span style="flex:1">${r} de ${list.length} lidas</span>${evBtn('in'+(LOOK.home||'a'))}<button class="ghost danger" id="delColBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Remover</button></div>
+    el.innerHTML=`${LOOK.home==='d'?`<div class="hd hdCol" style="--cov:url('${esc(list[0].cover||'')}')"></div>`:''}<div class="crumb crumb-${LOOK.home||'a'}"><button class="ghost" id="up">← Coleções</button><h2>${esc(view.col)}</h2><span style="flex:1">${r} de ${list.length} lidas</span>${evBtn('in'+(LOOK.home||'a'))}${list.some(c=>c.cloud)?`<button class="ghost" id="dlColBtn" title="Baixar para ler sem internet"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar ${list.filter(c=>c.cloud).length}</button>`:''}<button class="ghost danger" id="delColBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Remover</button></div>
     ${list.some(c=>c.type==='demo')?'<p class="demo">HQ de demonstração, gerada pelo app.</p>':''}
     ${EVM()!=='st'?evItems(list,EVM()):colBody(LOOK.home||'a',list)}`;
     $('up').onclick=()=>{view.col=null;render()};
-    $('delColBtn').onclick=()=>askRemove(list,view.col);return;
+    $('delColBtn').onclick=()=>askRemove(list,view.col);if($('dlColBtn'))$('dlColBtn').onclick=()=>dlMany(list);return;
   }
   const reading=comics.filter(c=>c.read&&!c.noCont&&!done(c)).sort((a,b)=>b.read-a.read);
   const groups={};for(const c of comics){if(q&&!(c.title+' '+colOf(c)).toLowerCase().includes(q))continue;(groups[colOf(c)]??=[]).push(c)}
@@ -2901,9 +2901,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 116';
+const APP_VERSION='versão 117';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:117,novo:['Baixar a coleção inteira pra ler sem internet'],fix:['Leitor de CBR e PDF funciona offline']},
  {v:116,fix:['No ajuste “Altura”, a página abre do lado esquerdo']},
  {v:115,fix:['Capa volta a colorir e mostrar a porcentagem ao baixar']},
  {v:114,novo:['Comprimir HQs: ocupam bem menos espaço','Mostra quanto do Google Drive você usa'],fix:['Aviso claro quando o Drive enche']},
@@ -3359,16 +3360,21 @@ function dlPaint(){
     const im=b.classList.contains('img')?b:b.querySelector('.img');if(!im)return;
     let o=im.querySelector('.dlo');if(!o){o=document.createElement('span');o.className='dlo';o.dataset.id=id;o.innerHTML='<span class="dlv"></span><span class="dlt"><span><small>Baixando</small><b></b></span></span>';im.appendChild(o)}
     o.style.setProperty('--p',v+'%');o.querySelector('b').textContent=v+'%'})}
-async function dlCloud(c){
-  if(DLS[c.id]!=null)return toast(`Ainda baixando “${c.title}”: ${DLS[c.id]}%. Quando terminar, toque de novo para ler.`);
-  if(!c.fid)return toast('O arquivo desta HQ não está neste aparelho.');
-  if(!(await ensureTok()))return toast('Entre de novo na conta Google para baixar esta HQ.','Entrar',()=>gSignIn(false));
+async function dlCloud(c,quiet){
+  if(DLS[c.id]!=null)return quiet?false:toast(`Ainda baixando “${c.title}”: ${DLS[c.id]}%. Quando terminar, toque de novo para ler.`);
+  if(!c.fid)return quiet?false:toast('O arquivo desta HQ não está neste aparelho.');
+  if(!(await ensureTok()))return toast('Entre de novo na conta Google para baixar esta HQ.','Entrar',()=>gSignIn(false)),false;
   DLS[c.id]=0;dlShow();render();
   try{const blob=await gDownload(c.fid,p=>{const v=Math.round(p*100);if(v!==DLS[c.id]){DLS[c.id]=v;dlShow()}});
     await DB.put('files',{id:c.id,blob});c.cloud=false;await DB.put('comics',c,true);delete DLS[c.id];dlShow();render();
-    toast(`“${c.title}” baixada. Toque nela para ler.`,'Ler',()=>openReader(c.id))}
-  catch(e){delete DLS[c.id];dlShow();render();toast(e.message==='auth'?'A conta Google desconectou. Entre de novo para baixar.':'Não foi possível baixar esta HQ agora.')}
+    if(!quiet)toast(`“${c.title}” baixada. Toque nela para ler.`,'Ler',()=>openReader(c.id));return true}
+  catch(e){delete DLS[c.id];dlShow();render();if(quiet&&e.message!=='auth')return false;toast(e.message==='auth'?'A conta Google desconectou. Entre de novo para baixar.':'Não foi possível baixar esta HQ agora.')}
 }
+// baixar a coleção inteira para ler sem internet (2 por vez)
+async function dlMany(list){const L=list.filter(c=>c.cloud&&c.fid&&DLS[c.id]==null);if(!L.length)return;
+  toast(`Baixando ${L.length} HQ${L.length>1?'s':''} para ler sem internet…`);let ok=0,i=0;
+  const w=async()=>{while(i<L.length){const c=L[i++];if(await dlCloud(c,true))ok++}};await Promise.all([w(),w()]);
+  toast(ok===L.length?`Pronto! ${ok} HQ${ok>1?'s':''} no aparelho. Dá pra ler sem internet.`:`${ok} de ${L.length} baixadas. As outras não deram agora, tente de novo.`)}
 async function ensureLocal(c){
   if(c.type==='demo'||await DB.get('files',c.id))return true;
   if(!c.fid){toast('O arquivo desta HQ não está neste aparelho.');return false}
