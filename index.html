@@ -2901,9 +2901,10 @@ $('wipe').onclick=async()=>{
   comics=[];view.col=null;wipeArm=0;$('wipeT').textContent='Apagar toda a biblioteca';$('wipe').classList.remove('arm');render();storeInfo();toast('Biblioteca apagada.');
 };
 
-const APP_VERSION='versão 117';
+const APP_VERSION='versão 118';
 /* Novidades de cada versão: aparecem numa caixa ao abrir o app depois de atualizar. */
 const CHANGES=[
+ {v:118,fix:['Abre rápido mesmo com internet fraca']},
  {v:117,novo:['Baixar a coleção inteira pra ler sem internet'],fix:['Leitor de CBR e PDF funciona offline']},
  {v:116,fix:['No ajuste “Altura”, a página abre do lado esquerdo']},
  {v:115,fix:['Capa volta a colorir e mostrar a porcentagem ao baixar']},

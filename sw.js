@@ -1,5 +1,5 @@
 // Nicks: guarda o app e as bibliotecas para funcionar offline.
-const CACHE = 'nicks-v117';
+const CACHE = 'nicks-v118';
 // bibliotecas do leitor (CBR, CBZ, PDF): ficam num cache próprio que não é apagado a cada versão, para ler sem internet
 const LIBS = 'nicks-libs';
 const LIBLIST = ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako_inflate.min.js',
@@ -31,11 +31,13 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     // O parâmetro na URL fura o cache da CDN do GitHub, para sempre pegar a versão mais nova.
     const fresh = new URL('./index.html?_=' + Date.now(), self.location);
-    e.respondWith(fetch(fresh, { cache: 'no-store' }).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put('./index.html', copy));
+    // internet fraca: se a rede não responder em 4 s, abre a cópia guardada (o app funciona sem internet)
+    const rede = fetch(fresh, { cache: 'no-store' }).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
       return res;
-    }).catch(() => caches.match('./index.html')));
+    });
+    const guardada = new Promise(r => setTimeout(r, 4000)).then(() => caches.match('./index.html'));
+    e.respondWith(Promise.race([rede.catch(() => caches.match('./index.html')), guardada.then(h => h || rede)]).then(r => r || rede));
     return;
   }
   // Google (Drive, login, ponte): sempre direto da rede, nunca do cache. Antes isso fazia cada aparelho ler uma lista velha.
